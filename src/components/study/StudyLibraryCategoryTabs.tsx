@@ -247,13 +247,17 @@ export function StudyLibraryCategoryTabs({
             role="tablist"
             aria-label="Filter examinations by category"
           >
-            {getPathwayExamBodyCategories(selectedPathway).map((catName) => {
-              const isActive =
-                selectedCategory === catName ||
-                (catName === "ATI EXAMS" && selectedCategory === "ATI") ||
-                (catName === "HESI EXAMS" && selectedCategory === "HESI") ||
-                (catName === "GENERAL EXAMS" && (selectedCategory === "RegularCourse" || selectedCategory === "Core")) ||
-                (catName === "KAP-LAN EXAMS" && selectedCategory === "Kaplan");
+            {["All", ...getPathwayExamBodyCategories(selectedPathway)].map((catName) => {
+              const isAllOption = catName === "All";
+              const isActive = isAllOption
+                ? !selectedCategory || selectedCategory === "All" || selectedCategory.toLowerCase() === "all"
+                : selectedCategory === catName ||
+                  (catName === "ATI EXAMS" && selectedCategory === "ATI") ||
+                  (catName === "HESI EXAMS" && selectedCategory === "HESI") ||
+                  (catName === "GENERAL EXAMS" && (selectedCategory === "RegularCourse" || selectedCategory === "Core")) ||
+                  (catName === "KAP-LAN EXAMS" && selectedCategory === "Kaplan");
+
+              const displayLabel = isAllOption ? "All" : catName;
 
               return (
                 <button
@@ -262,7 +266,7 @@ export function StudyLibraryCategoryTabs({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
-                    if (selectedCategory === catName) {
+                    if (isAllOption || selectedCategory === catName) {
                       onSelectCategory("All");
                     } else {
                       onSelectCategory(catName);
@@ -276,7 +280,7 @@ export function StudyLibraryCategoryTabs({
                       : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
                   )}
                 >
-                  {catName}
+                  {displayLabel}
                 </button>
               );
             })}

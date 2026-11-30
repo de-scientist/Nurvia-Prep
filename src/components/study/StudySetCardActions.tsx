@@ -179,7 +179,7 @@ export function StudySetCardActions({
             variant="outline"
             size="sm"
             disabled={checkingMode !== null}
-            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md hover:border-brand-teal/60"
+            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#EBF4F1] hover:bg-[#DCECE7] text-[#0A6265] border-[#0A6265]/25 hover:border-[#0A6265]/50 shadow-2xs dark:bg-teal-950/40 dark:text-teal-200 dark:border-teal-700/50 dark:hover:bg-teal-900/50 transition-colors"
           >
             {checkingMode === "Tutor" ? (
               <>
@@ -198,7 +198,7 @@ export function StudySetCardActions({
           size="sm"
           disabled
           title="Tutor mode is not enabled for this examination."
-          className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md opacity-50 cursor-not-allowed"
+          className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#EBF4F1]/60 text-[#0A6265]/50 border-[#0A6265]/15 dark:bg-teal-950/20 dark:text-teal-400/40 opacity-50 cursor-not-allowed"
         >
           Tutor Mode
         </Button>
