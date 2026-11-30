@@ -31,6 +31,12 @@ async function forwardToBackend(
     }
 
     const backendBaseUrl = getBackendBaseUrl();
+    if (!backendBaseUrl) {
+      return NextResponse.json(
+        { error: "Backend service is not configured." },
+        { status: 503, headers: { "Cache-Control": "no-store" } }
+      );
+    }
     const queryParams =
       method === "GET"
         ? new URL(req.url).searchParams.toString()
@@ -49,7 +55,7 @@ async function forwardToBackend(
     const headers: HeadersInit = {
       "Content-Type": "application/json",
       ...(await getSiteHeaders()),
-        ...(await getNurviaCastoSessionHeaders()),
+      ...(await getNurviaCastoSessionHeaders()),
     };
 
     if (castoLine) headers["x-casto-line"] = castoLine;
@@ -74,11 +80,12 @@ async function forwardToBackend(
 
     return NextResponse.json(responseBody, {
       status: backendResponse.status,
+      headers: { "Cache-Control": "no-store" },
     });
   } catch (err: unknown) {
     const errorMsg =
       err instanceof Error ? err.message : `Unknown ${method} error`;
-    return NextResponse.json({ error: errorMsg }, { status: 500 });
+    return NextResponse.json({ error: errorMsg }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -110,6 +117,23 @@ export async function GET(req: NextRequest) {
   const fetchtype = new URL(req.url).searchParams.get("fetchtype");
 
   if (fetchtype === "current") {
+    const castoLine = req.headers.get("x-casto-line");
+    const castoBadge = req.headers.get("x-casto-badge");
+    const cookieHeaders = await getNurviaCastoSessionHeaders();
+    const hasSession = Boolean(
+      (castoLine && castoLine.trim()) ||
+      (castoBadge && castoBadge.trim()) ||
+      cookieHeaders["x-casto-line"] ||
+      cookieHeaders["x-casto-badge"]
+    );
+
+    if (!hasSession) {
+      return NextResponse.json(
+        { error: "Authentication is required.", data: null },
+        { status: 401, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     return forwardToBackend(req, "GET", `${BASE_ROUTE}/list/current`);
   }
 

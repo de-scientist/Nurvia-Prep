@@ -30,22 +30,35 @@ export async function GET(request: NextRequest) {
     pathwayFilter = parsed;
   }
 
-  const siteMeta = extractSiteMetadataFromRequestHeaders(
-    request.headers,
-    '/api/testimonials'
-  );
+  try {
+    const siteMeta = extractSiteMetadataFromRequestHeaders(
+      request.headers,
+      '/api/testimonials'
+    );
 
-  const result = await getServerTestimonials({
-    pathway: pathwayFilter,
-    siteMeta,
-  });
+    const result = await getServerTestimonials({
+      pathway: pathwayFilter,
+      siteMeta,
+    });
 
-  return NextResponse.json(
-    {
-      success: true,
-      message: 'OK',
-      data: result,
-    },
-    { status: 200, headers: NO_STORE_HEADERS }
-  );
+    return NextResponse.json(
+      {
+        success: true,
+        message: 'OK',
+        data: result,
+      },
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to retrieve testimonials.';
+    console.error('❌ [/api/testimonials] GET failed:', errorMsg);
+    return NextResponse.json(
+      {
+        success: false,
+        message: errorMsg,
+        errorCode: 'INTERNAL_ERROR',
+      },
+      { status: 500, headers: NO_STORE_HEADERS }
+    );
+  }
 }
