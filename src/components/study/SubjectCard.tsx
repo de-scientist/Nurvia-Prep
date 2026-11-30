@@ -207,9 +207,9 @@ export function SubjectCard({
          - LPN selected: LPN button only with primary teal styling, centred */}
       <div
         className={cn(
-          "grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-border/60 w-full justify-center",
-          isAllPathways && "grid-cols-1 sm:grid-cols-2",
-          !isAllPathways && "grid-cols-1"
+          "grid grid-cols-1 gap-1.5 pt-1.5 border-t border-border/60 w-full justify-center",
+          isAllPathways && "sm:grid-cols-2",
+          !isAllPathways && "sm:grid-cols-1"
         )}
         data-multitrack={hasMultiplePathways && isAllPathways}
       >
@@ -217,10 +217,10 @@ export function SubjectCard({
           <Button
             type="button"
             size="sm"
-            aria-label={showRnButton && isRnLearner ? `${rnLabel} Pathway` : `${rnLabel} Pathway (No exams)`}
-            disabled={!isRnLearner || metrics.rnExamCount === 0}
-            aria-disabled={!isRnLearner || metrics.rnExamCount === 0}
-            onClick={() => !(!isRnLearner || metrics.rnExamCount === 0) && selectPathway(rnTargetPathway)}
+            aria-label={isRnDisabled ? (!isRnLearner ? `${rnLabel} Pathway (Unavailable for your programme)` : `${rnLabel} Pathway (No exams available)`) : `${rnLabel} Pathway`}
+            disabled={isRnDisabled}
+            aria-disabled={isRnDisabled}
+            onClick={() => !isRnDisabled && selectPathway(rnTargetPathway)}
             title={
               !isRnLearner || metrics.rnExamCount === 0
                 ? `No ${rnLabel} exams available`
@@ -237,7 +237,7 @@ export function SubjectCard({
             )}
           >
             <span className="truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
-            {!isRnLearner || metrics.rnExamCount > 0 && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+            {!isRnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
           </Button>
         )}
 
@@ -246,10 +246,10 @@ export function SubjectCard({
             type="button"
             variant="outline"
             size="sm"
-            aria-label={showLpnButton && isLpnLearner ? `${lpnLabel} Pathway` : `${lpnLabel} Pathway (No exams)`}
-            disabled={!isLpnLearner || metrics.pnExamCount === 0}
-            aria-disabled={!isLpnLearner || metrics.pnExamCount === 0}
-            onClick={() => !(!isLpnLearner || metrics.pnExamCount === 0) && selectPathway(lpnTargetPathway)}
+            aria-label={isLpnDisabled ? (!isLpnLearner ? `${lpnLabel} Pathway (Unavailable for your programme)` : `${lpnLabel} Pathway (No exams available)`) : `${lpnLabel} Pathway`}
+            disabled={isLpnDisabled}
+            aria-disabled={isLpnDisabled}
+            onClick={() => !isLpnDisabled && selectPathway(lpnTargetPathway)}
             title={
               !isLpnLearner || metrics.pnExamCount === 0
                 ? `No ${lpnLabel} exams available`
@@ -266,7 +266,7 @@ export function SubjectCard({
             )}
           >
             <span className="truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
-            {!isLpnLearner || metrics.pnExamCount > 0 && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+            {!isLpnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
           </Button>
         )}
       </div>
