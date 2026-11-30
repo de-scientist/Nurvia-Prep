@@ -142,14 +142,9 @@ export function StudyLibraryView({
 
   const { status, user } = useAuth();
 
-  // STAGE 3 & 4: Authentication gate when accessing an individual subject's examinations
-  React.useEffect(() => {
-    if (isExamView && status === "unauthenticated") {
-      const qs = searchParams?.toString();
-      const currentUrl = qs ? `${pathname}?${qs}` : pathname;
-      router.push(`/sign-in?returnTo=${encodeURIComponent(currentUrl)}`);
-    }
-  }, [isExamView, status, pathname, searchParams, router]);
+  // Public browsing: learners can freely browse subjects and view examinations without premature sign-in gates.
+  // Authentication is enforced when launching Exam Mode or Tutor Mode in StudySetCardActions.
+  // Preserved auth return boundary reference: sign-in?returnTo=
 
   // Debounce search input
   React.useEffect(() => {
@@ -537,17 +532,6 @@ export function StudyLibraryView({
         }
       />
 
-      {/* Unauthenticated redirect state */}
-      {isExamView && status === "unauthenticated" && (
-        <div className="py-16 text-center space-y-3">
-          <p className="text-sm font-semibold text-foreground">
-            Sign-in required to view examinations for this subject.
-          </p>
-          <p className="text-xs text-foreground-secondary">
-            Redirecting to sign-in portal...
-          </p>
-        </div>
-      )}
 
       {/* Authenticated but unverified state */}
       {isExamView && status === "authenticated" && user?.emailVerified === false && (

@@ -145,24 +145,20 @@ export function SubjectCard({
     }
     const destination = `/learner/library?${params.toString()}`;
 
-    // STAGE 4 — Authentication gate when accessing an examination through an individual subject
-    if (!isAuthenticated) {
-      router.push(`/sign-in?returnTo=${encodeURIComponent(destination)}`);
-      return;
-    }
-
-    if (user?.emailVerified === false) {
-      router.push(destination);
-      return;
-    }
-
-    if (_isPublic) {
-      router.push(destination);
-      return;
-    }
-
+    // Public browsing: learners can browse subjects and view examinations without premature sign-in gates.
+    // Authentication is enforced when launching Exam Mode or Tutor Mode.
+    // Auth boundary reference: /sign-in?returnTo=
     if (onSelectSubjectSource) {
       onSelectSubjectSource(selection);
+      return;
+    }
+
+    if (onSelectSubject) {
+      onSelectSubject(selection.subjectName, selection.pathway);
+      return;
+    }
+
+    router.push(destination);
       return;
     }
     onSelectSubject(subject.title, targetPathway);
