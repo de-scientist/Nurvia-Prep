@@ -40,13 +40,25 @@ export default function LearnerDashboardPage() {
   const [subjects, setSubjects] = React.useState<SubjectCardDto[]>([]);
   const [summaryData, setSummaryData] = React.useState<StudyLibrarySummaryDto | null>(null);
   const [subscription, setSubscription] = React.useState<UserSubscriptionDto | null>(null);
+  const [subStatus, setSubStatus] = React.useState<{
+    status: string;
+    allowed: boolean;
+    planName?: string;
+    programName?: string;
+    activeSubscriptions?: Array<{
+      packageName: string;
+      programCode: string;
+      programName: string;
+      pathways: string[];
+    }>;
+  } | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
   React.useEffect(() => {
     let active = true;
     async function loadDashboard() {
-      const [attemptResponse, examResponse, subjectsResponse, summaryResponse, subResponse] = await Promise.all([
+      const [attemptResponse, examResponse, subjectsResponse, summaryResponse, subResponse, statusResponse] = await Promise.all([
         nurviaApi.getAttemptHistory().catch(() => ({
           success: false,
           data: [] as ExamAttemptSummaryDto[],
@@ -59,6 +71,9 @@ export default function LearnerDashboardPage() {
           success: false,
           data: null,
         })),
+        fetch("/api/subscriptions/status", { headers: { "Cache-Control": "no-store" } })
+          .then((r) => r.json())
+          .catch(() => null),
       ]);
       if (!active) return;
 
@@ -76,6 +91,9 @@ export default function LearnerDashboardPage() {
       }
       if (subResponse.success && subResponse.data) {
         setSubscription(subResponse.data.activeSubscription);
+      }
+      if (statusResponse && typeof statusResponse === "object") {
+        setSubStatus(statusResponse);
       }
 
       if (!examResponse.success && !attemptResponse.success) {
@@ -95,6 +113,27 @@ export default function LearnerDashboardPage() {
   const activeAttempts = attempts.filter((attempt) => attempt.status === "InProgress");
   const totalEligibleExams = summaryData?.totalPublishedStudySets ?? 0;
 
+  const isAuthoritativeActive =
+    subStatus?.status?.toLowerCase() === "active" ||
+    (subscription?.status?.toLowerCase() === "active" && Boolean(subscription?.planName));
+
+  const activePathwaysSummary = React.useMemo(() => {
+    if (!subStatus?.activeSubscriptions || subStatus.activeSubscriptions.length === 0) {
+      if (isAuthoritativeActive) return subscription?.planName || "Active Plan";
+      return null;
+    }
+    const hasRn = subStatus.activeSubscriptions.some(
+      (s) => s.programCode === "RN" || s.pathways?.includes("RN") || s.programCode === "ALL"
+    );
+    const hasLpn = subStatus.activeSubscriptions.some(
+      (s) => s.programCode === "PN_LPN" || s.pathways?.includes("PN_LPN") || s.programCode === "ALL"
+    );
+    if (hasRn && hasLpn) return "RN & LPN Active";
+    if (hasRn) return "RN Active";
+    if (hasLpn) return "LPN Active";
+    return subStatus.planName || "Active Plan";
+  }, [subStatus, isAuthoritativeActive, subscription?.planName]);
+
   return (
     <LearnerShell>
       <div className="space-y-8">
@@ -105,7 +144,7 @@ export default function LearnerDashboardPage() {
               <span>Learner Workspace</span>
             </div>
             <h1 className="mt-1 font-brand text-2xl font-bold text-foreground sm:text-3xl">
-              {getPersonalizedGreeting(user?.name) || "Welcome to NURVIA"}
+              {getPersonalizedGreeting(user?.name) || "Welcome to QuizNurse"}
             </h1>
             <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground-secondary">
               Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
@@ -273,31 +312,39 @@ export default function LearnerDashboardPage() {
                     <span
                       className={cn(
                         "rounded-full px-2.5 py-0.5 text-xs font-bold uppercase",
-                        subscription?.status?.toLowerCase() === "active"
+                        isAuthoritativeActive
                           ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-                          : "bg-surface-muted text-foreground-secondary border border-border"
+                          : subStatus?.status === "Pending"
+                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                            : subStatus?.status === "Expired"
+                              ? "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+                              : "bg-surface-muted text-foreground-secondary border border-border"
                       )}
                     >
-                      {subscription?.status?.toLowerCase() === "active"
-                        ? `${subscription.planName || "Active Plan"}`
-                        : "Starter / Inactive"}
+                      {isAuthoritativeActive
+                        ? activePathwaysSummary
+                        : subStatus?.status === "Pending"
+                          ? "Pending Payment"
+                          : subStatus?.status === "Expired"
+                            ? "Subscription Expired"
+                            : subStatus?.status === "Cancelled"
+                              ? "Subscription Cancelled"
+                              : "Starter / Inactive"}
                     </span>
                   </div>
                 </div>
                 <Link href="/learner/subscription" className="mt-3 block">
                   <Button
-                    variant={subscription?.status?.toLowerCase() === "active" ? "outline" : "primary"}
+                    variant={isAuthoritativeActive ? "outline" : "primary"}
                     size="sm"
                     className={cn(
                       "w-full text-xs h-8 font-semibold rounded-lg",
-                      subscription?.status?.toLowerCase() === "active"
+                      isAuthoritativeActive
                         ? "border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
                         : "bg-primary hover:bg-primary-hover text-white shadow-xs"
                     )}
                   >
-                    {subscription?.status?.toLowerCase() === "active"
-                      ? "Active"
-                      : "Subscribe"}
+                    {isAuthoritativeActive ? "Active" : "Upgrade Now"}
                   </Button>
                 </Link>
               </Card>

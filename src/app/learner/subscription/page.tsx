@@ -147,8 +147,26 @@ function SubscriptionContent() {
   const [resuming, setResuming] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
 
-  // Pathway filter for package discovery ("ALL" displays every backend package)
-  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<PathwayFilterKey>("ALL");
+  // Pathway filter for package discovery ("RN" default, toggleable to "PN_LPN")
+  const defaultPathwayFilter: PathwayFilterKey =
+    pathway && (pathway.toUpperCase().includes("PN") || pathway.toUpperCase().includes("LPN"))
+      ? "PN_LPN"
+      : "RN";
+  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<PathwayFilterKey>(defaultPathwayFilter);
+
+  const isRnActive = React.useMemo(() => {
+    return activeSubSummaries.some(
+      (s) => s.programCode === "RN" || s.programCode === "ALL" || s.pathways.includes("RN")
+    );
+  }, [activeSubSummaries]);
+
+  const isLpnActive = React.useMemo(() => {
+    return activeSubSummaries.some(
+      (s) => s.programCode === "PN_LPN" || s.programCode === "ALL" || s.pathways.includes("PN_LPN")
+    );
+  }, [activeSubSummaries]);
+
+  const isSelectedPathwayActive = selectedPathwayFilter === "PN_LPN" ? isLpnActive : isRnActive;
 
   const programDisplayName = React.useMemo(() => {
     if (selectedPathwayFilter === "PN_LPN" || pathway.toUpperCase().includes("PN") || pathway.toUpperCase().includes("LPN")) {
@@ -951,6 +969,73 @@ function SubscriptionContent() {
         <Badge variant={providerConfigured ? "success" : "outline"}>
           {providerConfigured ? "Live Provisioning Active" : "Catalogue Standby"}
         </Badge>
+      </Card>
+
+      {/* 7. MANDATORY RN AND LPN SUBSCRIPTION TOGGLE */}
+      <Card className="p-6 rounded-2xl border border-border/80 bg-gradient-to-br from-surface via-surface to-teal-50/20 shadow-xs dark:to-teal-950/20 text-center space-y-3.5">
+        <div>
+          <p className="text-[11px] font-bold uppercase tracking-wider text-brand-teal">
+            CHOOSE YOUR LEARNING PATHWAY
+          </p>
+          <div
+            className="mt-2.5 inline-flex items-center rounded-xl bg-surface-muted p-1 border border-border/60"
+            role="tablist"
+            aria-label="Choose your learning pathway"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedPathwayFilter === "RN"}
+              onClick={() => {
+                setSelectedPathwayFilter("RN");
+                learningContext.pathway = "RN";
+              }}
+              className={cn(
+                "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
+                selectedPathwayFilter === "RN"
+                  ? "bg-[#0A6265] text-white shadow-xs font-extrabold"
+                  : "text-foreground-secondary hover:text-foreground"
+              )}
+            >
+              RN
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selectedPathwayFilter === "PN_LPN"}
+              onClick={() => {
+                setSelectedPathwayFilter("PN_LPN");
+                learningContext.pathway = "PN_LPN";
+              }}
+              className={cn(
+                "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
+                selectedPathwayFilter === "PN_LPN"
+                  ? "bg-[#0A6265] text-white shadow-xs font-extrabold"
+                  : "text-foreground-secondary hover:text-foreground"
+              )}
+            >
+              LPN
+            </button>
+          </div>
+        </div>
+
+        <div className="max-w-md mx-auto space-y-1">
+          <div className="flex items-center justify-center gap-2">
+            <h2 className="font-brand text-lg font-bold text-foreground tracking-tight">
+              {selectedPathwayFilter === "PN_LPN" ? "LPN SUBSCRIPTION" : "RN SUBSCRIPTION"}
+            </h2>
+            {isSelectedPathwayActive && (
+              <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 px-2.5 py-0.5 text-[10px] font-bold uppercase text-emerald-800 dark:text-emerald-300">
+                Active
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-foreground-secondary leading-relaxed">
+            {selectedPathwayFilter === "PN_LPN"
+              ? "Access your eligible Licensed Practical Nurse examination preparation resources."
+              : "Access your eligible Registered Nurse examination preparation resources."}
+          </p>
+        </div>
       </Card>
 
       {/* Curriculum Track Filter & Search Bar */}
