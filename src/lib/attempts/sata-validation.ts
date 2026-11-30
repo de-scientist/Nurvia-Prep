@@ -1,3 +1,5 @@
+import { resolveNormalizedQuestionType } from "./strata-answer-core.mjs";
+
 /**
  * Frontend SATA (Select All That Apply) Selection Validation
  * 
@@ -32,12 +34,20 @@ function parseNumOrWord(token: string): number | null {
 
 export function isSataQuestion(questionType: string | number | undefined | null): boolean {
   if (questionType === undefined || questionType === null) return false;
-  const normalized = String(questionType).trim().toLowerCase().replace(/[-_ ]/g, '');
+
+  // Numeric strings must follow the same canonical mapping as numeric enums.
+  const normalizedInput =
+    typeof questionType === "string" && /^\d+$/.test(questionType.trim())
+      ? Number(questionType.trim())
+      : questionType;
+
+  const { baseType } = resolveNormalizedQuestionType(normalizedInput);
+
   return (
-    normalized === 'multipleselect' ||
-    normalized === 'multipleresponse' ||
-    normalized === 'selectallthatapply' ||
-    normalized === 'sata'
+    baseType === "multipleselect" ||
+    baseType === "multipleresponse" ||
+    baseType === "selectallthatapply" ||
+    baseType === "sata"
   );
 }
 
@@ -212,6 +222,7 @@ export function validateSataSelection(
     requiredSelections?: number;
     expectedCount?: number;
     correctCount?: number;
+    maxSelections?: number;
   },
   serializedAnswer: string | null | undefined
 ): SataValidationResult {
@@ -238,15 +249,13 @@ export function validateSataSelection(
     return { isValid: true, requiredCount, selectedCount };
   }
 
-  // Fallback: when required count is not specified, require at least 1 selection
-  if (selectedCount < 1) {
-    return {
-      isValid: false,
-      requiredCount: null,
-      selectedCount,
-      message: 'Please select at least 1 answer before submitting.',
-    };
-  }
-
-  return { isValid: true, requiredCount: null, selectedCount };
+  // Fail closed: SATA must never be evaluated when its exact required
+  // selection count cannot be established from authoritative metadata or text.
+  return {
+    isValid: false,
+    requiredCount: null,
+    selectedCount,
+    message:
+      "The required number of answers could not be verified for this question. Please contact support rather than submitting an incomplete response.",
+  };
 }

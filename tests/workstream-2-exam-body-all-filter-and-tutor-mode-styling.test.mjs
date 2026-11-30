@@ -74,16 +74,16 @@ const cardActionsSrc = fs.readFileSync(
   "utf8"
 );
 
-// Light colour treatment for Tutor Mode button
+// Tutor Mode button with filled Soft Sage background and slate text
 assert.ok(
-  cardActionsSrc.includes("bg-[#EBF4F1]") && cardActionsSrc.includes("text-[#0A6265]"),
-  "Tutor Mode button uses soft sage background with Deep Teal text"
+  cardActionsSrc.includes("bg-[#D6E9E3]") && cardActionsSrc.includes("text-[#193B42]"),
+  "Tutor Mode button uses filled Soft Sage background with Forest Slate text"
 );
 assert.ok(
-  cardActionsSrc.includes("border-[#0A6265]/25"),
-  "Tutor Mode button has subtle clinical teal stroke"
+  cardActionsSrc.includes("border-[#0A6265]/30"),
+  "Tutor Mode button has visible complementary teal stroke"
 );
-console.log("[PASS] 6. Tutor Mode button applies light-colour treatment from Clinical Warmth palette.");
+console.log("[PASS] 6. Tutor Mode button has filled Soft Sage background with slate text and visible teal border.");
 
 // Distinguishable from Exam Mode
 assert.ok(

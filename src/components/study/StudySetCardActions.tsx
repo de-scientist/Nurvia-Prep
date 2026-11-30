@@ -179,7 +179,7 @@ export function StudySetCardActions({
             variant="outline"
             size="sm"
             disabled={checkingMode !== null}
-            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#EBF4F1] hover:bg-[#DCECE7] text-[#0A6265] border-[#0A6265]/25 hover:border-[#0A6265]/50 shadow-2xs dark:bg-teal-950/40 dark:text-teal-200 dark:border-teal-700/50 dark:hover:bg-teal-900/50 transition-colors"
+            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D6E9E3] hover:bg-[#E5EFF7] text-[#193B42] border-[#0A6265]/30 hover:border-[#0A6265] shadow-xs dark:bg-teal-950/30 dark:text-teal-200 dark:border-teal-800/50 dark:hover:bg-teal-900/40 transition-colors"
           >
             {checkingMode === "Tutor" ? (
               <>

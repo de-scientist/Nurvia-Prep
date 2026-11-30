@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { Suspense } from "react";
@@ -75,9 +75,9 @@ type DeliveryMode = "Review" | "Exam" | "Tutor";
 type LayoutPolicy = "AllInOneOnly" | "SequentialOnly" | "Both" | null;
 
 function formatUtcTimestamp(iso?: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "â€”";
   const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "—";
+  if (Number.isNaN(parsed.getTime())) return "â€”";
   return parsed.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -93,7 +93,7 @@ function formatAllocatedMinutes(minutes?: number | null): string {
 
 function formatElapsedDuration(seconds?: number | null): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
-    return "—";
+    return "â€”";
   }
   const total = Math.floor(seconds);
   const mins = Math.floor(total / 60);
@@ -219,7 +219,7 @@ function ExamSessionContent() {
   const [loadingStage, setLoadingStage] = React.useState<number>(1);
   const [isSubmitting, setIsSubmitting] = React.useState<boolean>(false);
 
-  // Layout state — defaults to Sequential during active exams and AllInOne during Review.
+  // Layout state â€” defaults to Sequential during active exams and AllInOne during Review.
   const [layout, setLayout] = React.useState<ExamLayout>(
     layoutParam || (modeParam === "Review" || modeParam === "Preview" ? "AllInOne" : "Sequential")
   );
@@ -1110,6 +1110,33 @@ function ExamSessionContent() {
   };
 
   // 4. Submit Examination Handler (Transitions into Results Dashboard first)
+  const canAdvancePastCurrentQuestion = (targetIndex: number): boolean => {
+    if (
+      deliveryMode !== "Exam" ||
+      stage !== "assessment" ||
+      targetIndex <= currentIndex ||
+      !currentQ ||
+      !isSataQuestion(currentQ.questionType)
+    ) {
+      return true;
+    }
+
+    const answer =
+      latestAnswersRef.current[currentQ.id] ?? answers[currentQ.id] ?? null;
+    const validation = validateSataSelection(currentQ, answer);
+
+    if (validation.isValid) return true;
+
+    const message =
+      validation.message ||
+      (validation.requiredCount !== null
+        ? `Please select exactly ${validation.requiredCount} answers before continuing.`
+        : "Please complete the required SATA selection before continuing.");
+
+    feedback.warn(message);
+    return false;
+  };
+
   const handleSubmitExam = async () => {
     if (isSubmitting) return;
     setSubmissionError(null);
@@ -1186,7 +1213,13 @@ function ExamSessionContent() {
   const flaggedCount = Object.values(flags).filter(Boolean).length;
 
   const isTutorRevealed = (q: RendererQuestion) =>
-    deliveryMode === "Tutor" && !isSubmitted && Boolean(tutorEvaluations[q.id]);
+    deliveryMode === "Tutor" &&
+    !isSubmitted &&
+    Boolean(
+      tutorEvaluations[q.id] &&
+      tutorResponseJsons[q.id] !== null &&
+      tutorResponseJsons[q.id] === (answers[q.id] ?? null)
+    );
 
   const isAssessmentRevealed = (q: RendererQuestion) => {
     if (deliveryMode !== "Exam" || stage !== "assessment") return false;
@@ -1424,7 +1457,7 @@ function ExamSessionContent() {
               value={answers[q.id] ?? null}
               onChange={(val) => handleAnswerChange(q.id, val)}
               disabled={isSubmitted || isReviewContent}
-              isReview={deliveryMode === "Tutor" && !isSubmitted ? false : showReview}
+              isReview={showReview}
               hideRationaleBox={deliveryMode === "Tutor" || !showReview}
               canAskTutor={stageAvailability.tutor.canEnter}
               onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
@@ -1452,9 +1485,14 @@ function ExamSessionContent() {
                     return { ...prev, [q.id]: [...existing, hint] };
                   })
                 }
-                onEvaluated={(result) =>
-                  setTutorEvaluations((prev) => ({ ...prev, [q.id]: result }))
-                }
+                onEvaluated={(result) => {
+                  const evaluatedAnswer = answers[q.id] ?? null;
+                  setTutorEvaluations((prev) => ({ ...prev, [q.id]: result }));
+                  setTutorResponseJsons((prev) => ({
+                    ...prev,
+                    [q.id]: evaluatedAnswer,
+                  }));
+                }}
               />
             )}
 
@@ -1536,7 +1574,7 @@ function ExamSessionContent() {
         stage === "assessment" ? () => setIsQuestionGridOpen(true) : undefined
       }
       showTimer={!isReviewContent && !isSubmitted}
-      showSubmitExam={!isReviewContent && !isSubmitted}
+      showSubmitExam={!isReviewContent && !isSubmitted && deliveryMode === "Tutor" && stage === "tutor"}
       showFlag={stage === "assessment" && layout === "Sequential" && !isReviewContent && !isSubmitted}
       modeBadge={
         stage === "results"
@@ -1544,7 +1582,7 @@ function ExamSessionContent() {
           : stage === "tutor"
             ? "Contextual Tutor"
             : deliveryMode === "Tutor"
-              ? "Tutor Mode · Immediate Feedback"
+              ? "Tutor Mode Â· Immediate Feedback"
               : undefined
       }
       stageBar={
@@ -1654,7 +1692,7 @@ function ExamSessionContent() {
                 <CheckCircle2 className="w-5 h-5 text-brand-teal shrink-0 mt-0.5" />
                 <div className="text-xs text-foreground-secondary space-y-1">
                   <p className="font-brand font-bold text-sm text-foreground">
-                    {isPreview ? "Admin Preview — Content Validation" : "Review Mode — Study Session"}
+                    {isPreview ? "Admin Preview â€” Content Validation" : "Review Mode â€” Study Session"}
                   </p>
                   <p>
                     {isPreview
@@ -1699,7 +1737,25 @@ function ExamSessionContent() {
             keysReleased={
               isSubmitted
                 ? Boolean(submittedResult?.reviewReleased)
-                : Boolean(tutorEvaluations[activeTutorEntry.question.questionId])
+                : Boolean(
+                    tutorEvaluations[activeTutorEntry.question.questionId] &&
+                    tutorResponseJsons[activeTutorEntry.question.questionId] !== null &&
+                    tutorResponseJsons[activeTutorEntry.question.questionId] ===
+                      (answers[activeTutorEntry.question.questionId] ??
+                        activeTutorEntry.question.learnerResponse ??
+                        null)
+                  )
+            }
+            initialEvaluation={
+              tutorEvaluations[activeTutorEntry.question.questionId] ?? null
+            }
+            initialResponseJson={
+              tutorResponseJsons[activeTutorEntry.question.questionId] ??
+              activeTutorEntry.question.learnerResponse ??
+              null
+            }
+            initialHints={
+              tutorHints[activeTutorEntry.question.questionId] ?? []
             }
             returnLabel={
               isSubmitted || isReviewContent
@@ -1803,8 +1859,15 @@ function ExamSessionContent() {
                       size="sm"
                       disabled={currentIndex === questions.length - 1}
                       onClick={async () => {
+                        const nextIndex = Math.min(
+                          questions.length - 1,
+                          currentIndex + 1
+                        );
+
+                        if (!canAdvancePastCurrentQuestion(nextIndex)) return;
+
                         if (currentQ) await flushPendingAutosave(currentQ.id);
-                        setCurrentIndex((prev) => Math.min(questions.length - 1, prev + 1));
+                        setCurrentIndex(nextIndex);
                       }}
                       className="text-xs gap-1 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal"
                     >
@@ -1834,7 +1897,7 @@ function ExamSessionContent() {
                 <div className="sticky top-[62px] z-30 rounded-xl border border-border bg-surface/95 backdrop-blur-md p-3 shadow-xs space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant="outline" className="text-xs font-mono">
-                      All-in-One View · {questions.length} items
+                      All-in-One View Â· {questions.length} items
                     </Badge>
                     <button
                       type="button"
@@ -1879,6 +1942,8 @@ function ExamSessionContent() {
         }))}
         currentIndex={currentIndex}
         onSelectIndex={(idx) => {
+          if (!canAdvancePastCurrentQuestion(idx)) return;
+
           setCurrentIndex(idx);
           const targetQ = questions[idx];
           if (layout === "AllInOne" && targetQ) {

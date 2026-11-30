@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import { QuestionRendererProps } from "./types";
@@ -7,7 +7,9 @@ import { CheckSquare, Square, CheckCircle2, XCircle, Info } from "lucide-react";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ContentIntegrityAlert } from "./ContentIntegrityAlert";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
+import { feedback } from "@/lib/feedback/feedback-context";
 import {
+  isSataQuestion,
   normalizeSelectedOptionIds,
   validateSataSelection,
 } from "@/lib/attempts/sata-validation";
@@ -26,10 +28,29 @@ export function MultipleResponseRenderer({
 
   const handleToggle = (optId: string) => {
     if (disabled) return;
+
     const exists = selectedIds.includes(optId);
-    const updated = exists ? selectedIds.filter((id) => id !== optId) : [...selectedIds, optId];
+    const updated = exists
+      ? selectedIds.filter((id) => id !== optId)
+      : [...selectedIds, optId];
+
     const deduplicated = Array.from(new Set(updated));
-    onChange?.(JSON.stringify({ SelectedOptionIds: deduplicated }));
+    const nextValue = JSON.stringify({ SelectedOptionIds: deduplicated });
+
+    if (isSataQuestion(question.questionType)) {
+      const nextValidation = validateSataSelection(question, nextValue);
+
+      if (!nextValidation.isValid && nextValidation.selectedCount > 0) {
+        feedback.warn(
+          nextValidation.message ||
+            (nextValidation.requiredCount !== null
+              ? `Select exactly ${nextValidation.requiredCount} answers.`
+              : "The required number of answers could not be verified.")
+        );
+      }
+    }
+
+    onChange?.(nextValue);
   };
 
   const validation = React.useMemo(() => {
@@ -62,23 +83,22 @@ export function MultipleResponseRenderer({
               : validation.selectedCount > validation.requiredCount
                 ? "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300"
                 : "border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300"
-            : "border-brand-teal/20 bg-brand-teal/10 text-brand-teal"
+            : validation.isValid
+              ? "border-brand-teal/20 bg-brand-teal/10 text-brand-teal"
+              : "border-rose-500/40 bg-rose-500/10 text-rose-800 dark:text-rose-300"
         )}
       >
         <div className="flex items-center gap-2">
-          {validation.requiredCount !== null ? (
-            validation.isValid ? (
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-            ) : (
-              <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
-            )
+          {validation.isValid ? (
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
           ) : (
-            <Info className="w-4 h-4 text-brand-teal shrink-0" />
+            <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           )}
           <span>
             {validation.requiredCount !== null
               ? `Select exactly ${validation.requiredCount} answers.`
-              : "Select All That Apply (SATA). One, multiple, or all options may be correct."}
+              : validation.message ||
+                "The required number of answers could not be verified. This question cannot be evaluated yet."}
           </span>
         </div>
 
@@ -89,7 +109,7 @@ export function MultipleResponseRenderer({
               {validation.isValid && " · Complete"}
             </span>
           ) : (
-            <span>{validation.selectedCount} selected</span>
+            <span>{validation.selectedCount} selected · Count unavailable</span>
           )}
         </div>
       </div>

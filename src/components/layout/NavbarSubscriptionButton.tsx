@@ -129,7 +129,7 @@ export function NavbarSubscriptionButton() {
       title="Unlock full examination and AI tutor access"
     >
       <Sparkles className="h-3.5 w-3.5 shrink-0" />
-      <span>Subscribe</span>
+      <span>Upgrade Now</span>
     </Link>
   );
 }

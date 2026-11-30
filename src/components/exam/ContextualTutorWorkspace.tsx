@@ -177,6 +177,9 @@ interface ContextualTutorWorkspaceProps {
   questionNumber: number;
   totalQuestions: number;
   keysReleased: boolean;
+  initialEvaluation?: TutorEvaluateResponseDto | null;
+  initialResponseJson?: string | null;
+  initialHints?: TutorHintResponseDto[];
   returnLabel?: string;
   onReturnToReview: () => void;
   onBackToResults?: () => void;
@@ -190,6 +193,9 @@ export function ContextualTutorWorkspace({
   questionNumber,
   totalQuestions,
   keysReleased,
+  initialEvaluation,
+  initialResponseJson,
+  initialHints,
   returnLabel,
   onReturnToReview,
   onBackToResults,
@@ -218,11 +224,15 @@ export function ContextualTutorWorkspace({
   const [checkingPracticeId, setCheckingPracticeId] = React.useState<string | null>(null);
 
   // Progressive hint & immediate answer evaluation state (/tutor/hint, /tutor/evaluate, /tutor/session)
-  const [tutorEval, setTutorEval] = React.useState<TutorEvaluateResponseDto | null>(null);
-  const [tutorRespJson, setTutorRespJson] = React.useState<string | null>(
-    question.learnerResponse ?? null
+  const [tutorEval, setTutorEval] = React.useState<TutorEvaluateResponseDto | null>(
+    initialEvaluation ?? null
   );
-  const [tutorHints, setTutorHints] = React.useState<TutorHintResponseDto[]>([]);
+  const [tutorRespJson, setTutorRespJson] = React.useState<string | null>(
+    initialResponseJson ?? question.learnerResponse ?? null
+  );
+  const [tutorHints, setTutorHints] = React.useState<TutorHintResponseDto[]>(
+    initialHints ?? []
+  );
 
   const feedEndRef = React.useRef<HTMLDivElement | null>(null);
 
@@ -240,9 +250,9 @@ export function ContextualTutorWorkspace({
     setIsLoadingInitial(true);
     setErrorMsg(null);
     setLastFailedAction(null);
-    setTutorEval(null);
-    setTutorRespJson(question.learnerResponse ?? null);
-    setTutorHints([]);
+    setTutorEval(initialEvaluation ?? null);
+    setTutorRespJson(initialResponseJson ?? question.learnerResponse ?? null);
+    setTutorHints(initialHints ?? []);
 
     nurviaApi
       .getTutorConversations(attemptId, question.questionId)
@@ -280,11 +290,19 @@ export function ContextualTutorWorkspace({
             (question.guidId && q.questionId === question.guidId)
         );
         if (match) {
-          if (match.evaluation) setTutorEval(match.evaluation);
-          if (match.responseJson !== undefined) {
+          // Parent-provided state is authoritative when already available.
+          // The server session remains the fallback for restored/older attempts.
+          if (!initialEvaluation && match.evaluation) {
+            setTutorEval(match.evaluation);
+          }
+          if (!initialResponseJson && match.responseJson !== undefined) {
             setTutorRespJson(match.responseJson ?? question.learnerResponse ?? null);
           }
-          if (Array.isArray(match.hints) && match.hints.length > 0) {
+          if (
+            (!initialHints || initialHints.length === 0) &&
+            Array.isArray(match.hints) &&
+            match.hints.length > 0
+          ) {
             setTutorHints(match.hints);
           }
         }
@@ -296,7 +314,16 @@ export function ContextualTutorWorkspace({
     return () => {
       active = false;
     };
-  }, [attemptId, question.questionId, question.numericId, question.guidId, question.learnerResponse]);
+  }, [
+    attemptId,
+    question.questionId,
+    question.numericId,
+    question.guidId,
+    question.learnerResponse,
+    initialEvaluation,
+    initialResponseJson,
+    initialHints,
+  ]);
 
   React.useEffect(() => {
     if (messages.length > 0) {

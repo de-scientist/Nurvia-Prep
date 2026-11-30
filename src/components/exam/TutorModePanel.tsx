@@ -4,13 +4,11 @@ import * as React from "react";
 import {
   AlertTriangle,
   CheckCircle2,
-  HelpCircle,
   Lightbulb,
   Lock,
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { nurviaApi } from "@/lib/api-client";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { wasCanonicalOptionSelected } from "@/lib/attempts/strata-answer-core.mjs";
@@ -19,7 +17,6 @@ import { feedback } from "@/lib/feedback/feedback-context";
 import type {
   TutorEvaluateResponseDto,
   TutorHintResponseDto,
-  TutorStage,
 } from "@/lib/api-types";
 
 interface TutorModePanelProps {
@@ -55,20 +52,36 @@ export function TutorModePanel({
   onEvaluated,
 }: TutorModePanelProps) {
   const [hints, setHints] = React.useState<TutorHintResponseDto[]>(initialHints ?? []);
-  const [loadingStage, setLoadingStage] = React.useState<TutorStage | "evaluate" | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [pendingHintStage, setPendingHintStage] = React.useState<TutorStage | null>(null);
   const [isEvaluating, setIsEvaluating] = React.useState<boolean>(false);
-  const [lastEvaluatedAnswer, setLastEvaluatedAnswer] = React.useState<string | null>(responseJson || null);
+  const [lastEvaluatedAnswer, setLastEvaluatedAnswer] = React.useState<string | null>(
+    evaluation && responseJson ? responseJson : null
+  );
 
-  // Reset per-question hint state and evaluation loading state whenever active question changes
+  // Track the current answer independently of an in-flight API request.
+  const currentAnswerRef = React.useRef<string | null>(serializedAnswer);
+  const evaluationRequestRef = React.useRef<string | null>(null);
+
+  currentAnswerRef.current = serializedAnswer;
+
+  // Reset question-specific state when the active question changes.
   React.useEffect(() => {
     setHints(initialHints ?? []);
-    setLoadingStage(null);
     setError(null);
-    setPendingHintStage(null);
     setLastEvaluatedAnswer(responseJson || null);
-  }, [questionId, responseJson, initialHints]);
+    evaluationRequestRef.current = null;
+  }, [attemptId, questionId]);
+
+  React.useEffect(() => {
+    setHints(initialHints ?? []);
+  }, [initialHints]);
+
+  // Keep the evaluated-answer marker aligned with parent/session restoration.
+  React.useEffect(() => {
+    if (evaluation && responseJson) {
+      setLastEvaluatedAnswer(responseJson);
+    }
+  }, [evaluation, responseJson]);
 
   const isCurrentAnswerEvaluated = Boolean(
     evaluation && lastEvaluatedAnswer && serializedAnswer === lastEvaluatedAnswer
@@ -78,146 +91,95 @@ export function TutorModePanel({
     feedback.warn("Select your answer before viewing the learning guidance.");
   };
 
-  const handleRequestHint = async (stage: TutorStage) => {
-    if (!hasSelectedAnswer) {
-      feedback.warn("Select your answer before viewing the learning guidance.");
-      return;
-    }
-    // Prevent concurrent hint requests
-    if (pendingHintStage !== null) return;
-    setPendingHintStage(stage);
-    setLoadingStage(stage);
-    setError(null);
-    try {
-      const res = await nurviaApi.requestTutorHint(attemptId, { questionId, stage });
-      if (res.success && res.data) {
-        const nextHint = res.data;
-        setHints((prev) => {
-          const filtered = prev.filter((h) => h.stage !== stage);
-          return [...filtered, nextHint];
-        });
-        onHintReceived?.(nextHint, questionId);
-      } else {
-        setError(res.message || "Unable to load tutor hint.");
-      }
-    } catch {
-      setError("Unable to load tutor hint. Please try again.");
-    } finally {
-      setPendingHintStage(null);
-      setLoadingStage(null);
-    }
-  };
+  // Tutor evaluation is triggered by a valid answer selection.
+  // The request key prevents duplicate calls for the same answer.
+  React.useEffect(() => {
+    if (!hasSelectedAnswer || !serializedAnswer || isEvaluating) return;
 
-  const handleShowCorrectAnswers = () => {
-    if (!isCurrentAnswerEvaluated) {
-      feedback.warn("Select your answer before viewing the learning guidance.");
-      return;
-    }
-    const el = document.getElementById(`correct-answers-${questionId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  };
-
-  const handleEvaluate = async () => {
-    if (!hasSelectedAnswer || !serializedAnswer) {
-      feedback.warn("Select your answer before viewing the learning guidance.");
-      return;
-    }
-
-    // Frontend SATA validation enforcement
     if (question && isSataQuestion(question.questionType)) {
       const validation = validateSataSelection(question, serializedAnswer);
+
       if (!validation.isValid) {
-        const msg = validation.message || (validation.requiredCount ? `Please select exactly ${validation.requiredCount} answers before submitting.` : "Please select the required number of answers before submitting.");
-        feedback.warn(msg);
-        setError(msg);
+        setError(
+          validation.message ||
+            (validation.requiredCount
+              ? `Please select exactly ${validation.requiredCount} answers.`
+              : "Please select the required number of answers.")
+        );
         return;
       }
     }
 
-    if (isEvaluating) return;
+    if (evaluation && lastEvaluatedAnswer === serializedAnswer) return;
+
+    const requestKey = `${attemptId}:${questionId}:${serializedAnswer}`;
+    if (evaluationRequestRef.current === requestKey) return;
+
+    evaluationRequestRef.current = requestKey;
     setIsEvaluating(true);
-    setLoadingStage("evaluate");
     setError(null);
 
-    try {
-      const res = await nurviaApi.evaluateTutorAnswer(attemptId, {
-        questionId,
-        responseJson: serializedAnswer,
-      });
-      if (res.success && res.data) {
-        onEvaluated(res.data);
-        setLastEvaluatedAnswer(serializedAnswer);
-      } else {
-        setError(res.message || "Unable to evaluate your answer.");
+    const answerBeingEvaluated = serializedAnswer;
+
+    void (async () => {
+      let evaluationSucceeded = false;
+
+      try {
+        const res = await nurviaApi.evaluateTutorAnswer(attemptId, {
+          questionId,
+          responseJson: answerBeingEvaluated,
+        });
+
+        // Ignore stale results if the learner has already changed the answer.
+        if (currentAnswerRef.current !== answerBeingEvaluated) return;
+
+        if (res.success && res.data) {
+          evaluationSucceeded = true;
+          onEvaluated(res.data);
+          setLastEvaluatedAnswer(answerBeingEvaluated);
+        } else {
+          setError(res.message || "Unable to evaluate your answer.");
+        }
+      } catch {
+        if (currentAnswerRef.current === answerBeingEvaluated) {
+          setError("Unable to evaluate your answer. Please try again.");
+        }
+      } finally {
+        // Failed requests must be retryable for the same selected answer.
+        if (!evaluationSucceeded && evaluationRequestRef.current === requestKey) {
+          evaluationRequestRef.current = null;
+        }
+        setIsEvaluating(false);
       }
-    } catch {
-      setError("Unable to evaluate your answer. Please try again.");
-    } finally {
-      setIsEvaluating(false);
-      setLoadingStage(null);
-    }
-  };
+    })();
+  }, [
+    attemptId,
+    questionId,
+    question,
+    hasSelectedAnswer,
+    serializedAnswer,
+    evaluation,
+    lastEvaluatedAnswer,
+    isEvaluating,
+    onEvaluated,
+  ]);
 
   return (
     <div className="space-y-4 rounded-xl border border-brand-teal/25 bg-brand-teal/5 p-4">
-      {/* Header and Pedagogical Action Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-teal/15 pb-3">
         <div className="flex items-center gap-2 text-xs font-bold text-brand-teal">
           <Sparkles className="h-4 w-4" aria-hidden="true" />
           <span>Guided Tutor Mode</span>
+          {isEvaluating && (
+            <span role="status" className="text-[10px] font-normal">
+              Evaluating your answer?
+            </span>
+          )}
           {isCurrentAnswerEvaluated && (
             <span className="text-[10px] font-normal px-2 py-0.5 rounded-full bg-brand-teal/15 text-brand-teal">
               Evaluated
             </span>
           )}
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            isLoading={loadingStage === "FirstHint"}
-            onClick={() => void handleRequestHint("FirstHint")}
-            className="h-8 text-xs"
-          >
-            <Lightbulb className="mr-1.5 h-3.5 w-3.5 text-amber-500" />
-            Ask for a Hint
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            isLoading={loadingStage === "GuidedReasoning"}
-            onClick={() => void handleRequestHint("GuidedReasoning")}
-            className="h-8 text-xs"
-          >
-            <HelpCircle className="mr-1.5 h-3.5 w-3.5 text-brand-teal" />
-            Help Me Understand
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            onClick={handleShowCorrectAnswers}
-            className="h-8 text-xs"
-          >
-            <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
-            Show Correct Answers
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={isCurrentAnswerEvaluated ? "outline" : "primary"}
-            disabled={isCurrentAnswerEvaluated}
-            isLoading={loadingStage === "evaluate"}
-            onClick={() => void handleEvaluate()}
-            className="h-8 text-xs"
-          >
-            {isCurrentAnswerEvaluated ? "Answer Evaluated" : "Submit My Answer"}
-          </Button>
         </div>
       </div>
 
@@ -244,7 +206,7 @@ export function TutorModePanel({
             <div
               role="button"
               tabIndex={0}
-              aria-label="Hint locked. Select and submit your answer to unlock."
+              aria-label="Hint locked. Select an answer to unlock."
               onClick={handleLockedGuidanceClick}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -326,7 +288,7 @@ export function TutorModePanel({
             <div
               role="button"
               tabIndex={0}
-              aria-label="Correct answers locked. Select and submit your answer to unlock."
+              aria-label="Correct answers locked. Select an answer to unlock."
               onClick={handleLockedGuidanceClick}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
@@ -433,7 +395,7 @@ export function TutorModePanel({
             <div
               role="button"
               tabIndex={0}
-              aria-label="Rationale locked. Select and submit your answer to unlock."
+              aria-label="Rationale locked. Select an answer to unlock."
               onClick={handleLockedGuidanceClick}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {

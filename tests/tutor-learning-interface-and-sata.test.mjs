@@ -24,15 +24,27 @@ import {
 } from "../src/lib/attempts/sata-validation.ts";
 
 describe("Phase 7 — Tutor Mode Learning Interface", () => {
-  it("TutorModePanel source replaces Explain the Concept with Show Correct Answers", () => {
+  it("TutorModePanel automatically evaluates selected answers without legacy action buttons", () => {
     const src = readRel("src/components/exam/TutorModePanel.tsx");
+
     assert.ok(
-      src.includes("Show Correct Answers"),
-      "TutorModePanel must include 'Show Correct Answers' button text"
+      src.includes("nurviaApi.evaluateTutorAnswer"),
+      "TutorModePanel must automatically evaluate the selected answer"
     );
     assert.ok(
-      !src.includes("Explain the Concept"),
-      "TutorModePanel must NOT contain 'Explain the Concept' button"
+      src.includes("validateSataSelection"),
+      "TutorModePanel must validate SATA selection counts before evaluation"
+    );
+    assert.ok(
+      !src.includes("Ask for a Hint") &&
+      !src.includes("Help Me Understand") &&
+      !src.includes("Show Correct Answers") &&
+      !src.includes("Submit My Answer"),
+      "TutorModePanel must not render the removed manual action buttons"
+    );
+    assert.ok(
+      src.includes("evaluationRequestRef.current = null"),
+      "A failed evaluation must release its request key so the learner can retry"
     );
   });
 
@@ -189,29 +201,41 @@ describe("Phase 8 — Frontend SATA Selection Validation", () => {
       assert.strictEqual(res5.message, "Please select exactly 4 answers before submitting.");
     });
 
-    it("falls back to requiring at least 1 selection when required count is unspecified", () => {
+    it("fails closed when the exact required selection count is unspecified", () => {
       const q = {
         questionType: "SelectAllThatApply",
         stem: "Select all that apply.",
       };
 
+      const expectedMessage =
+        "The required number of answers could not be verified for this question. Please contact support rather than submitting an incomplete response.";
+
       // 0 selected -> invalid
       const res0 = validateSataSelection(q, JSON.stringify([]));
       assert.strictEqual(res0.isValid, false);
-      assert.strictEqual(res0.message, "Please select at least 1 answer before submitting.");
+      assert.strictEqual(res0.requiredCount, null);
+      assert.strictEqual(res0.selectedCount, 0);
+      assert.strictEqual(res0.message, expectedMessage);
 
       // null answer -> invalid
       const resNull = validateSataSelection(q, null);
       assert.strictEqual(resNull.isValid, false);
-      assert.strictEqual(resNull.message, "Please select at least 1 answer before submitting.");
+      assert.strictEqual(resNull.requiredCount, null);
+      assert.strictEqual(resNull.message, expectedMessage);
 
-      // 1 selected -> valid
+      // 1 selected -> still invalid: exact count is unknown
       const res1 = validateSataSelection(q, JSON.stringify(["o1"]));
-      assert.strictEqual(res1.isValid, true);
+      assert.strictEqual(res1.isValid, false);
+      assert.strictEqual(res1.requiredCount, null);
+      assert.strictEqual(res1.selectedCount, 1);
+      assert.strictEqual(res1.message, expectedMessage);
 
-      // 2 selected -> valid
+      // 2 selected -> still invalid: exact count is unknown
       const res2 = validateSataSelection(q, JSON.stringify(["o1", "o2"]));
-      assert.strictEqual(res2.isValid, true);
+      assert.strictEqual(res2.isValid, false);
+      assert.strictEqual(res2.requiredCount, null);
+      assert.strictEqual(res2.selectedCount, 2);
+      assert.strictEqual(res2.message, expectedMessage);
     });
   });
 });

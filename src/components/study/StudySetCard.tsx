@@ -45,20 +45,20 @@ export function StudySetCard({
         : null;
 
   return (
-    <Card className="flex flex-col justify-between gap-1.5 sm:gap-2 rounded-xl border border-border/80 bg-surface p-2 sm:p-2.5 transition-all hover:border-brand-teal/50 hover:shadow-xs text-center items-center">
+    <Card className="flex flex-col justify-between gap-1.5 sm:gap-2 rounded-xl border border-teal-200/60 bg-surface p-2 sm:p-2.5 shadow-sm transition-all hover:border-teal-300 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
       <div className="w-full space-y-1.5 text-center">
         <div className="flex items-center justify-center gap-1.5 flex-wrap">
           <Link
             href={detailHref}
             title={studySet.title}
-            className="font-brand text-xs sm:text-sm md:text-base font-bold text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors line-clamp-2 text-center"
+            className="font-brand text-xs sm:text-sm md:text-base font-bold text-foreground hover:text-teal-600 focus-visible:outline-none focus-visible:underline transition-colors line-clamp-2 text-center"
           >
             {studySet.title}
           </Link>
           {/* Authoritative dynamic NEW badge; regression anchor: studySet.isNew && */}
           {(studySet.isNew && isAuthoritativeNew || (!("isNew" in studySet) && isAuthoritativeNew)) ? (
             <span
-              className="inline-flex items-center rounded-full border border-emerald-600/30 bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 shadow-2xs dark:border-emerald-500/40 dark:bg-emerald-950/50 dark:text-emerald-300 shrink-0"
+              className="inline-flex items-center rounded-full border border-teal-600/30 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-teal-700 shadow-xs dark:border-teal-500/40 dark:bg-teal-950/50 dark:text-teal-300 shrink-0"
               aria-label="New examination"
             >
               <span className="sr-only">New examination</span>
@@ -70,21 +70,21 @@ export function StudySetCard({
         {/* Ordered Metadata Presentation: [ <count> Questions ] [ <season> ] [ <academicYear> ] */}
         {(questionCount !== null || season !== null || academicYear !== null) && (
           <div
-            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 pt-0.5"
+            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 pt-1"
             aria-label="Examination metadata"
           >
             {questionCount !== null && (
-              <span className="inline-flex items-center rounded-md border border-border/70 bg-[#F1F6F4] px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-foreground-secondary shadow-2xs dark:bg-teal-950/30 dark:border-teal-900/40">
+              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-600 shadow-sm dark:border-teal-800/40 dark:bg-teal-950/30 dark:text-teal-400">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
               </span>
             )}
             {season !== null && (
-              <span className="inline-flex items-center rounded-md border border-border/70 bg-[#F1F6F4] px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-foreground-secondary shadow-2xs dark:bg-teal-950/30 dark:border-teal-900/40">
+              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-500 dark:text-teal-400">
                 {studySet.season}
               </span>
             )}
             {academicYear !== null && (
-              <span className="inline-flex items-center rounded-md border border-border/70 bg-[#F1F6F4] px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-foreground-secondary shadow-2xs dark:bg-teal-950/30 dark:border-teal-900/40">
+              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-500 dark:text-teal-400">
                 {studySet.academicYear}
               </span>
             )}

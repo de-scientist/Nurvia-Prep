@@ -700,25 +700,9 @@ export function StudyLibraryView({
                 <div className="flex items-center gap-1.5 shrink-0" role="group" aria-label="Exit examination provider filters">
                   <button
                     type="button"
-                    aria-pressed={exitFilter === "All"}
-                    onClick={() => {
-                      setExitFilter("All");
-                      setPageNumber(1);
-                    }}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors border shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
-                      exitFilter === "All"
-                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
-                        : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
-                    )}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
                     aria-pressed={exitFilter === "ATI"}
                     onClick={() => {
-                      setExitFilter((prev) => (prev === "ATI" ? "All" : "ATI"));
+                      setExitFilter("ATI");
                       setPageNumber(1);
                     }}
                     className={cn(
@@ -734,7 +718,7 @@ export function StudyLibraryView({
                     type="button"
                     aria-pressed={exitFilter === "HESI"}
                     onClick={() => {
-                      setExitFilter((prev) => (prev === "HESI" ? "All" : "HESI"));
+                      setExitFilter("HESI");
                       setPageNumber(1);
                     }}
                     className={cn(

@@ -220,7 +220,7 @@ assert.ok(
 );
 assert.ok(
   tutorPanelSrc.includes("<span>1. Hint</span>") &&
-  tutorPanelSrc.includes('aria-label="Hint locked. Select and submit your answer to unlock."'),
+  tutorPanelSrc.includes('aria-label="Hint locked. Select an answer to unlock."'),
   "Hint section heading must remain outside the blurred container and hint content must be blurred before submission"
 );
 assert.ok(
@@ -248,14 +248,18 @@ console.log("[PASS] 10. All correct answers are rendered in Section 2 for single
 
 // 11. Elimination of repeated content in question area
 assert.ok(
-  examSessionSrc.includes("isReview={deliveryMode === \"Tutor\" && !isSubmitted ? false : showReview}"),
-  "exam-session must not set isReview=true in question area before submission in Tutor mode"
+  examSessionSrc.includes("isReview={showReview}"),
+  "Question-area feedback must follow the guarded review state."
+);
+assert.ok(
+  examSessionSrc.includes("isTutorRevealed(q)"),
+  "Tutor question-area feedback must only appear after the current answer is evaluated."
 );
 assert.ok(
   examSessionSrc.includes("hideRationaleBox={deliveryMode === \"Tutor\" || !showReview}"),
   "exam-session must suppress ReviewRationaleBox in question area during Tutor mode"
 );
-console.log("[PASS] 11. Question area duplication eliminated: rationale and correct answers appear exclusively in TutorModePanel.");
+console.log("[PASS] 11. Tutor question-area feedback is evaluation-gated and the separate rationale box remains suppressed.");
 
 // -------------------------------------------------------------
 // D. EXACT SATA ANSWER-SELECTION VALIDATION VERIFICATION
@@ -480,7 +484,7 @@ console.log("[PASS] 25. Authoritative metadata (NEW badge, total questions, seas
 // 26. Tutor hint protection before reveal
 assert.ok(
   tutorPanelSrc.includes("1. Hint") &&
-  tutorPanelSrc.includes("Hint locked. Select and submit your answer to unlock."),
+  tutorPanelSrc.includes("Hint locked. Select an answer to unlock."),
   "Hint content must be locked and blurred before evaluation"
 );
 assert.ok(

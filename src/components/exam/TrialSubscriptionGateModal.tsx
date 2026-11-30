@@ -61,7 +61,7 @@ export function TrialSubscriptionGateModal({
             10 Free Questions Answered
           </h2>
           <p className="text-xs sm:text-sm text-foreground-secondary leading-relaxed">
-            You have experienced your account-wide allowance of 10 free trial questions. Subscribe now to continue this examination and unlock unlimited access to the complete {normalizedPathway} curriculum.
+            You have experienced your account-wide allowance of 10 free trial questions. Upgrade Now to continue this examination and unlock unlimited access to the complete {normalizedPathway} curriculum.
           </p>
         </div>
 

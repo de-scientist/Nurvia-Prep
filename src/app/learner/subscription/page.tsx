@@ -51,8 +51,6 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { feedback } from "@/lib/feedback/feedback-context";
 import { cn } from "@/lib/utils";
 
-type PathwayFilterKey = "ALL" | "RN" | "PN_LPN";
-
 function extractRecordsArray(payload: unknown): Record<string, unknown>[] {
   if (!payload || typeof payload !== "object") return [];
   const rec = payload as Record<string, unknown>;
@@ -147,12 +145,10 @@ function SubscriptionContent() {
   const [resuming, setResuming] = React.useState(false);
   const [searchTerm, setSearchTerm] = React.useState("");
 
-  // Pathway filter for package discovery ("RN" default, toggleable to "PN_LPN")
-  const defaultPathwayFilter: PathwayFilterKey =
-    pathway && (pathway.toUpperCase().includes("PN") || pathway.toUpperCase().includes("LPN"))
-      ? "PN_LPN"
-      : "RN";
-  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<PathwayFilterKey>(defaultPathwayFilter);
+  // Phase 2: Single authoritative RN/LPN pathway toggle
+  // The selectedPathwayFilter is the single source of truth for subscription pathway.
+  // Removed redundant filter tabs - the RN/LPN toggle below is the authoritative selector.
+  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<"RN" | "PN_LPN">("RN");
 
   const isRnActive = React.useMemo(() => {
     return activeSubSummaries.some(
@@ -169,11 +165,11 @@ function SubscriptionContent() {
   const isSelectedPathwayActive = selectedPathwayFilter === "PN_LPN" ? isLpnActive : isRnActive;
 
   const programDisplayName = React.useMemo(() => {
-    if (selectedPathwayFilter === "PN_LPN" || pathway.toUpperCase().includes("PN") || pathway.toUpperCase().includes("LPN")) {
+    if (selectedPathwayFilter === "PN_LPN") {
       return "LPN Nursing Exams";
     }
     return "RN Nursing Exams";
-  }, [selectedPathwayFilter, pathway]);
+  }, [selectedPathwayFilter]);
 
   const handleResume = async (e?: React.MouseEvent) => {
     if (e) e.preventDefault();
@@ -343,7 +339,7 @@ function SubscriptionContent() {
         ? cataloguePackages
         : plans
             .map((plan, idx) =>
-              normalizeFallbackPlanDto(plan, programDisplayName, pathway, activeSub?.planCode, idx)
+              normalizeFallbackPlanDto(plan, programDisplayName, selectedPathwayFilter, activeSub?.planCode, idx)
             )
             .filter(isPermittedLearnerCataloguePackage);
 
@@ -383,7 +379,7 @@ function SubscriptionContent() {
 
       return true;
     });
-  }, [cataloguePackages, plans, programDisplayName, pathway, activeSub?.planCode, activeSubSummaries, selectedPathwayFilter, searchTerm]);
+  }, [cataloguePackages, plans, programDisplayName, selectedPathwayFilter, activeSub?.planCode, activeSubSummaries, searchTerm]);
 
   // Phase F: Authoritative active subscription notification
   const showActiveSubscriptionToast = React.useCallback(
@@ -994,7 +990,7 @@ function SubscriptionContent() {
                 "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
                 selectedPathwayFilter === "RN"
                   ? "bg-[#0A6265] text-white shadow-xs font-extrabold"
-                  : "text-foreground-secondary hover:text-foreground"
+                  : "border-[#0A6265] text-[#0A6265] hover:bg-[#F1F6F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
               )}
             >
               RN
@@ -1011,7 +1007,7 @@ function SubscriptionContent() {
                 "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
                 selectedPathwayFilter === "PN_LPN"
                   ? "bg-[#0A6265] text-white shadow-xs font-extrabold"
-                  : "text-foreground-secondary hover:text-foreground"
+                  : "border-[#0A6265] text-[#0A6265] hover:bg-[#F1F6F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
               )}
             >
               LPN
@@ -1038,34 +1034,8 @@ function SubscriptionContent() {
         </div>
       </Card>
 
-      {/* Curriculum Track Filter & Search Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border pb-3">
-        <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Filter packages by program">
-          {(
-            [
-              { key: "ALL", label: "All RN & LPN Plans" },
-              { key: "RN", label: "RN Nursing Exams" },
-              { key: "PN_LPN", label: "LPN Nursing Exams" },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={selectedPathwayFilter === tab.key}
-              onClick={() => setSelectedPathwayFilter(tab.key)}
-              className={cn(
-                "px-3.5 py-1.5 rounded-xl text-xs font-bold transition",
-                selectedPathwayFilter === tab.key
-                  ? "bg-[#0A6265] text-white shadow-2xs"
-                  : "bg-surface-muted text-foreground-secondary hover:text-foreground"
-              )}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-
+      {/* Search Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3">
         <div className="relative w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground-muted" />
           <input
@@ -1092,22 +1062,22 @@ function SubscriptionContent() {
           </p>
           <p className="text-xs text-foreground-secondary max-w-md mx-auto">
             {catalogueError ||
-              (selectedPathwayFilter !== "ALL" || searchTerm
-                ? "Try switching to 'All Packages' or clearing your search filter to view every available plan."
+              (selectedPathwayFilter === "RN" || selectedPathwayFilter === "PN_LPN"
+                ? "Try resetting to a pathway or clearing your search filter to view available plans."
                 : "No subscription packages are currently published by the backend for this workspace.")}
           </p>
-          {(selectedPathwayFilter !== "ALL" || searchTerm) && (
+          {(selectedPathwayFilter === "RN" || searchTerm) && (
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => {
-                setSelectedPathwayFilter("ALL");
+                setSelectedPathwayFilter("RN");
                 setSearchTerm("");
               }}
               className="text-xs"
             >
-              Show All Packages
+              Reset to RN
             </Button>
           )}
         </Card>

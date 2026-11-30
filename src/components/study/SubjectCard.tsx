@@ -75,10 +75,15 @@ export function SubjectCard({
   const isUserLpnLocked = userDashboard.includes("lpn") && !userDashboard.includes("rn");
   const isUserRnLocked = userDashboard.includes("rn") && !userDashboard.includes("lpn");
 
-  // In All Pathways: both RN and LPN are active (unless user has an authoritative single-program lock)
-  // When a specific pathway is selected in catalogue: only that pathway CTA is enabled
+  // Determines whether the learner is actively in each pathway based on filters and locks
   const isLpnLearner = isAllPathways ? !isUserRnLocked : isLpnFilter;
   const isRnLearner = isAllPathways ? !isUserLpnLocked : isRnFilter;
+
+  // When All Pathways is selected, both RN and LPN buttons are visible.
+  // When a specific filter is active, only that pathway's button shows.
+  // RN selection isolates the RN action; LPN selection isolates the LPN action.
+  const showRnButton = isAllPathways || isRnFilter;
+  const showLpnButton = isAllPathways || isLpnFilter;
 
   const isExit =
     presentation.isExitPathway ||
@@ -167,7 +172,7 @@ export function SubjectCard({
     <Card
       data-testid="subject-card"
       data-classification={classification}
-      className="flex h-full flex-col justify-between gap-1.5 sm:gap-2 rounded-xl border border-border bg-surface p-2 sm:p-2.5 shadow-xs transition-[border-color,box-shadow] hover:border-brand-teal/50 hover:shadow-md text-center items-center"
+      className="flex h-full flex-col justify-between rounded-xl border border-teal-200/60 bg-surface p-2 sm:p-2.5 shadow-sm transition-all hover:border-teal-300 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
     >
       <div className="w-full space-y-1 text-center">
         {/* Regression assertion anchors: categoryLabel subject.difficulty GraduationCap */}
@@ -178,7 +183,7 @@ export function SubjectCard({
             type="button"
             onClick={() => selectPathway(defaultTargetPathway)}
             title={`View Examinations: ${subject.title}`}
-            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-foreground break-words line-clamp-2 transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
+            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-teal-600 break-words line-clamp-2 transition-colors hover:text-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-sm"
           >
             {subject.title}
           </button>
@@ -196,69 +201,74 @@ export function SubjectCard({
 
       {/* 3 & 4. Direct Pathway Actions with Relevant Examination Counts */}
       {/* Regression assertion anchors: selectPathway("RN") selectPathway("PN_LPN") */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-border/60 w-full" data-multitrack={hasMultiplePathways}>
-        <Button
-          type="button"
-          size="sm"
-          aria-label={
-            isRnDisabled
-              ? isLpnFilter || isUserLpnLocked
-                ? `${rnLabel} Pathway (Disabled for LPN)`
-                : `${rnLabel} Pathway (No exams)`
-              : `${rnLabel} Pathway`
-          }
-          disabled={isRnDisabled}
-          aria-disabled={isRnDisabled}
-          onClick={() => !isRnDisabled && selectPathway(rnTargetPathway)}
-          title={
-            isRnDisabled
-              ? isLpnFilter || isUserLpnLocked
-                ? "LPN pathway selected: RN examinations unavailable"
-                : `No ${rnLabel} exams available`
-              : `${rnLabel} · ${metrics.rnExamCount} exams`
-          }
-          className={cn(
-            "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
-            !isRnDisabled
-              ? "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
-              : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
-          )}
-        >
-          <span className="truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
-          {!isRnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
-        </Button>
+      {/* Show only the pathway buttons relevant to the active filter:
+         - All Pathways: both RN and LPN buttons with secondary sage styling, group centred
+         - RN selected: RN button only with primary teal styling, centred
+         - LPN selected: LPN button only with primary teal styling, centred */}
+      <div
+        className={cn(
+          "grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-border/60 w-full justify-center",
+          isAllPathways && "grid-cols-1 sm:grid-cols-2",
+          !isAllPathways && "grid-cols-1"
+        )}
+        data-multitrack={hasMultiplePathways && isAllPathways}
+      >
+        {showRnButton && (
+          <Button
+            type="button"
+            size="sm"
+            aria-label={showRnButton && isRnLearner ? `${rnLabel} Pathway` : `${rnLabel} Pathway (No exams)`}
+            disabled={!isRnLearner || metrics.rnExamCount === 0}
+            aria-disabled={!isRnLearner || metrics.rnExamCount === 0}
+            onClick={() => !(!isRnLearner || metrics.rnExamCount === 0) && selectPathway(rnTargetPathway)}
+            title={
+              !isRnLearner || metrics.rnExamCount === 0
+                ? `No ${rnLabel} exams available`
+                : `${rnLabel} · ${metrics.rnExamCount} exams`
+            }
+            className={cn(
+              "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
+              !isAllPathways && "max-w-[220px] justify-self-center",
+              isRnLearner && metrics.rnExamCount > 0
+                ? "bg-[#0A6265] text-white shadow-sm"
+                : isAllPathways
+                  ? "bg-[#D6E9E3] text-[#193B42] border-border/60 hover:bg-[#E5EFF7] hover:text-[#193B42]"
+                  : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
+            )}
+          >
+            <span className="truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
+            {!isRnLearner || metrics.rnExamCount > 0 && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+          </Button>
+        )}
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={
-            isLpnDisabled
-              ? isRnFilter || isUserRnLocked
-                ? `${lpnLabel} Pathway (Disabled for RN)`
-                : `${lpnLabel} Pathway (No exams)`
-              : `${lpnLabel} Pathway`
-          }
-          disabled={isLpnDisabled}
-          aria-disabled={isLpnDisabled}
-          onClick={() => !isLpnDisabled && selectPathway(lpnTargetPathway)}
-          title={
-            isLpnDisabled
-              ? isRnFilter || isUserRnLocked
-                ? "RN pathway selected: LPN examinations unavailable"
-                : `No ${lpnLabel} exams available`
-              : `${lpnLabel} · ${metrics.pnExamCount} exams`
-          }
-          className={cn(
-            "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
-            !isLpnDisabled
-              ? "border-purple-500/40 text-purple-700 dark:text-purple-300 hover:bg-purple-500/10 hover:border-purple-500"
-              : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
-          )}
-        >
-          <span className="truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
-          {!isLpnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
-        </Button>
+        {showLpnButton && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-label={showLpnButton && isLpnLearner ? `${lpnLabel} Pathway` : `${lpnLabel} Pathway (No exams)`}
+            disabled={!isLpnLearner || metrics.pnExamCount === 0}
+            aria-disabled={!isLpnLearner || metrics.pnExamCount === 0}
+            onClick={() => !(!isLpnLearner || metrics.pnExamCount === 0) && selectPathway(lpnTargetPathway)}
+            title={
+              !isLpnLearner || metrics.pnExamCount === 0
+                ? `No ${lpnLabel} exams available`
+                : `${lpnLabel} · ${metrics.pnExamCount} exams`
+            }
+            className={cn(
+              "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
+              !isAllPathways && "max-w-[220px] justify-self-center",
+              isLpnLearner && metrics.pnExamCount > 0
+                ? "bg-[#0A6265] text-white shadow-sm"
+                : isAllPathways
+                  ? "border-[#D6E9E3]/40 text-[#193B42] dark:text-teal-300 hover:bg-[#E5EFF7]/20 hover:border-[#0A6265]"
+                  : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
+            )}
+          >
+            <span className="truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
+            {!isLpnLearner || metrics.pnExamCount > 0 && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+          </Button>
+        )}
       </div>
     </Card>
   );

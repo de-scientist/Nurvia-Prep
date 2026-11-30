@@ -76,14 +76,14 @@ export function StudyLibraryHeader({
                 variant="outline"
                 size="sm"
                 onClick={onBackToCatalogue}
-                className="h-8 shrink-0 px-2.5 text-xs font-semibold rounded-lg hover:border-brand-teal/60 hover:text-brand-teal flex items-center justify-center border-border bg-surface truncate shadow-2xs"
+                className="h-8 shrink-0 flex items-center justify-center rounded-lg border border-border/60 bg-surface hover:border-teal-300 hover:text-teal-600 text-xs font-medium transition-colors shadow-2xs"
               >
-                <ChevronLeft className="mr-1 h-3.5 w-3.5 shrink-0 text-brand-teal" />
+                <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-teal-600" />
                 <span className="truncate">Back to Subject Catalogue</span>
               </Button>
             )}
             {searchSlot && (
-              <div className="flex-1 min-w-0">
+              <div className="flex items-center h-8 min-w-0 px-2.5 border border-border/60 bg-surface hover:bg-surface/hover:hover:bg-surface/80 hover:border-teal-300 transition-colors">
                 {searchSlot}
               </div>
             )}

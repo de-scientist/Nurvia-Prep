@@ -186,13 +186,17 @@ assert.ok(
   "TutorModePanel is strictly rendered in Tutor Mode"
 );
 assert.ok(
-  examSessionSrc.includes('isReview={deliveryMode === "Tutor" && !isSubmitted ? false : showReview}'),
-  "Tutor Mode retains its isolated progression and review state"
+  examSessionSrc.includes("isReview={showReview}"),
+  "Question feedback must follow the current review state in both modes"
+);
+assert.ok(
+  examSessionSrc.includes("isTutorRevealed(q)"),
+  "Tutor Mode feedback must be gated by evaluation of the current answer"
 );
 assert.ok(
   examSessionSrc.includes('hideRationaleBox={deliveryMode === "Tutor" || !showReview}'),
   "Tutor Mode hides the exam rationale box to maintain pedagogical progression"
 );
-console.log("[PASS] Tutor Mode remains isolated with full existing pedagogical behavior.");
+console.log("[PASS] Tutor Mode reveals question feedback only after current-answer evaluation.");
 
 console.log("\nALL ASSESSMENT MODE ANSWER FEEDBACK TESTS PASSED!");
