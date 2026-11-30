@@ -7,6 +7,62 @@ export interface ExamSortable {
 
 const SEASON_RANK: Record<string, number> = { fall: 0, spring: 1, summer: 2, winter: 3 };
 
+export const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000;
+
+/**
+ * Dynamically determines whether an examination qualifies for the NEW badge.
+ * Evaluates strictly against authoritative creation/addition timestamp within preceding 14 days.
+ * Safe against missing, invalid, and future timestamps.
+ */
+export function isExamNew(
+  createdAt?: string | Date | null,
+  now: number = Date.now()
+): boolean {
+  if (!createdAt) return false;
+  const time = typeof createdAt === "string" ? new Date(createdAt).getTime() : createdAt.getTime();
+  if (Number.isNaN(time) || time <= 0) return false;
+  const elapsed = now - time;
+  return elapsed >= 0 && elapsed <= FOURTEEN_DAYS_MS;
+}
+
+/**
+ * Sorts examinations newest-first based on the authoritative creation/addition timestamp.
+ * Deterministic secondary sorting:
+ * 1. Explicit order ascending (if present)
+ * 2. Season rank (fall, spring, summer, winter)
+ * 3. Title alphabetical ascending
+ * 4. ID descending tie-breaker
+ */
+export function compareExamsByNewest<
+  T extends ExamSortable & { title?: string | null; id?: number | string | null }
+>(a: T, b: T): number {
+  const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+  const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+  const timeA = Number.isNaN(ta) ? 0 : ta;
+  const timeB = Number.isNaN(tb) ? 0 : tb;
+
+  if (timeA !== timeB) {
+    return timeB - timeA;
+  }
+
+  const oa = parseExamOrder(a.order);
+  const ob = parseExamOrder(b.order);
+  if (oa !== null && ob !== null && oa !== ob) return oa - ob;
+  if (oa !== null && ob === null) return -1;
+  if (oa === null && ob !== null) return 1;
+
+  const sa = SEASON_RANK[String(a.season ?? "").toLowerCase()] ?? 99;
+  const sb = SEASON_RANK[String(b.season ?? "").toLowerCase()] ?? 99;
+  if (sa !== sb) return sa - sb;
+
+  const titleA = String(a.title ?? "");
+  const titleB = String(b.title ?? "");
+  const tDiff = titleA.localeCompare(titleB);
+  if (tDiff !== 0) return tDiff;
+
+  return (Number(b.id) || 0) - (Number(a.id) || 0);
+}
+
 export const parseExamOrder = (v: unknown): number | null => {
   if (v === null || v === undefined || String(v).trim() === "") return null;
   const n = Number(v);

@@ -22,7 +22,7 @@ import {
 import { classifyError, isRetryableError, ErrorType } from './utils/error-utils';
 import { parseApiResponse } from './api-response';
 import { buildApiUrl, DEDICATED_AUTH_ROUTES } from './api-url.mjs';
-import { compareExitExams, isExitExam, isAtiBody, isHesiBody } from './utils/exams/compareExams';
+import { compareExitExams, compareExamsByNewest, isExamNew, isExitExam, isAtiBody, isHesiBody } from './utils/exams/compareExams';
 import {
   buildCoursesByIdMap,
   buildExamsBySubjectMap,
@@ -822,14 +822,24 @@ function mapStudySetCardItem(item: Record<string, any>): import('./api-types').S
         ? item.featuredTestimonial.trim()
         : null,
     isSaved: false,
+    createdAt:
+      typeof item.createdAt === 'string' && item.createdAt.trim()
+        ? item.createdAt.trim()
+        : typeof item.createdAtUtc === 'string' && item.createdAtUtc.trim()
+          ? item.createdAtUtc.trim()
+          : typeof item.createdDate === 'string' && item.createdDate.trim()
+            ? item.createdDate.trim()
+            : null,
     isNew:
-      typeof item.isNew === 'boolean'
+      (typeof item.createdAt === 'string' && item.createdAt.trim() && isExamNew(item.createdAt.trim())) ||
+      (typeof item.createdAtUtc === 'string' && item.createdAtUtc.trim() && isExamNew(item.createdAtUtc.trim())) ||
+      (typeof item.isNew === 'boolean'
         ? item.isNew
         : typeof item.is_new === 'boolean'
           ? item.is_new
           : typeof item.isNewExam === 'boolean'
             ? item.isNewExam
-            : String(item.badge || item.tag || '').trim().toUpperCase() === 'NEW',
+            : String(item.badge || item.tag || '').trim().toUpperCase() === 'NEW'),
   };
 }
 
@@ -2056,7 +2066,7 @@ export const nurviaApi = {
       }
       if (aExit && !bExit) return 1;
       if (!aExit && bExit) return -1;
-      return String(a.title ?? '').localeCompare(String(b.title ?? ''));
+      return compareExamsByNewest(a, b);
     });
 
     const totalCount = mappedItems.length;

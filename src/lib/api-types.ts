@@ -779,6 +779,7 @@ export interface StudySetCardDto {
   featuredTestimonial?: string | null;
   isSaved: boolean;
   isNew?: boolean;
+  createdAt?: string | null;
 }
 
 export interface ExamReviewDto {

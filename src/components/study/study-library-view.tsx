@@ -22,7 +22,7 @@ import {
   RN_EXAM_BODY_CATEGORIES,
   LPN_EXAM_BODY_CATEGORIES,
 } from "./StudyLibraryCategoryTabs";
-import { compareExitExams, isExitExam, isAtiBody, isHesiBody } from "@/lib/utils/exams/compareExams";
+import { compareExitExams, compareExamsByNewest, isExitExam, isAtiBody, isHesiBody } from "@/lib/utils/exams/compareExams";
 import { StudyLibraryHeader } from "./StudyLibraryHeader";
 import { StudyLibrarySearch } from "./StudyLibrarySearch";
 import {
@@ -316,7 +316,7 @@ export function StudyLibraryView({
               }
               if (aExit && !bExit) return 1;
               if (!aExit && bExit) return -1;
-              return String(a.title ?? '').localeCompare(String(b.title ?? ''));
+              return compareExamsByNewest(a, b);
             });
             setStudySets(sorted);
             setTotalCount(response.data.totalCount);
