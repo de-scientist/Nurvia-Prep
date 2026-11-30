@@ -159,9 +159,6 @@ export function SubjectCard({
     }
 
     router.push(destination);
-      return;
-    }
-    onSelectSubject(subject.title, targetPathway);
   };
 
   const categoryLabel = presentation.categoryLabel || subject.category || "HESI";
