@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
     isEmailVerified,
   });
 
-  const learnerKey = learner?.userId || session.user?.email || session.user?.id || '';
+  const learnerKey = learner?.userId || learner?.email || session.castoBadge || '';
   const trial = getLearnerTrialStatus(learnerKey);
 
   // Free trial rules: If learner has no subscription and trial is available, allow mode launch
