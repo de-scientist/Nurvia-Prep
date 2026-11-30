@@ -22,14 +22,14 @@ const ACTIVE_BACKEND = process.env.SKEW_LINE_ACTIVE_BACKEND || "dotnet";
 export function getBackendBaseUrl(): string {
   switch (ACTIVE_BACKEND) {
     case "laravel":
-      return process.env.SKEW_LINE_LARAVEL_BASE_URL!.split(",")[0];
+      return process.env.SKEW_LINE_LARAVEL_BASE_URL?.split(",")[0] || "";
 
     case "dotnet":
-      return process.env.SKEW_LINE_DOTNET_BASE_URL!;
+      return process.env.SKEW_LINE_DOTNET_BASE_URL || "";
 
     case "fastapi":
     default:
-      return process.env.SKEW_LINE_FASTAPI_BASE_URL!.split(",")[1];
+      return process.env.SKEW_LINE_FASTAPI_BASE_URL?.split(",")[1] || "";
   }
 }
 
@@ -76,37 +76,59 @@ export async function apiFetch<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
 
- const res = await fetch(finalPath, {
+  const res = await fetch(finalPath, {
     ...options,
     headers,
     body: options.body, // ← DO NOT TOUCH / DO NOT STRINGIFY
   });
 
+  // Single-pass body consumption: Read body text once to prevent "body stream already read"
+  const rawText = await res.text();
+  let parsedData: unknown = null;
+  let isJson = false;
+
+  if (rawText.trim()) {
+    try {
+      parsedData = JSON.parse(rawText);
+      isJson = true;
+    } catch {
+      isJson = false;
+    }
+  }
+
   if (!res.ok) {
-  let errorMessage = `API Error: ${res.status}`;
+    let errorMessage = `API Error: ${res.status}`;
 
-  try {
-    const data = await res.json();
+    if (isJson && parsedData && typeof parsedData === "object") {
+      const errObj = parsedData as Record<string, unknown>;
+      errorMessage =
+        (typeof errObj.error === "string" ? errObj.error : undefined) ??
+        (typeof errObj.detail === "string" ? errObj.detail : undefined) ??
+        (typeof errObj.message === "string" ? errObj.message : undefined) ??
+        errorMessage;
 
-    errorMessage =
-      data?.error ??
-      data?.detail ??
-      errorMessage;
+      console.error(`[API ERROR] ${res.status}:`, parsedData);
+    } else {
+      const trimmedText = rawText.trim();
+      if (trimmedText && !trimmedText.startsWith("<")) {
+        console.error(`[API ERROR] ${res.status}: ${trimmedText.slice(0, 300)}`);
+      } else {
+        console.error(`[API ERROR] ${res.status}: Request failed with status ${res.status}`);
+      }
+    }
 
-    console.error(`[API ERROR] ${res.status}:`, data);
-  } catch {
-    const txt = await res.text();
-    console.error(`[API ERROR] ${res.status}: ${txt}`);
+    throw new Error(errorMessage);
   }
 
-  throw new Error(errorMessage);
-}
-
-  try {
-    return (await res.json()) as T;
-  } catch {
-    throw new Error(`Failed to parse JSON from: ${finalPath}`);
+  if (isJson) {
+    return parsedData as T;
   }
+
+  if (!rawText.trim()) {
+    return {} as T;
+  }
+
+  throw new Error(`Failed to parse JSON from: ${finalPath}`);
 }
 
 // -------------------------------------------------------------------------------------------------
