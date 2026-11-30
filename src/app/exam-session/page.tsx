@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Suspense } from "react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { ExamShell } from "@/components/layout/exam-shell";
 import { Card } from "@/components/ui/card";
@@ -32,6 +33,7 @@ import { ReviewWorkspace } from "@/components/exam/ReviewWorkspace";
 import { ContextualTutorWorkspace } from "@/components/exam/ContextualTutorWorkspace";
 import { QuestionNavigatorModal } from "@/components/exam/QuestionNavigatorModal";
 import { SubmitConfirmationModal } from "@/components/exam/SubmitConfirmationModal";
+import { TrialSubscriptionGateModal } from "@/components/exam/TrialSubscriptionGateModal";
 import {
   StartAttemptResultDto,
   SubmittedExamResultDto,
@@ -252,6 +254,29 @@ function ExamSessionContent() {
   const [submissionError, setSubmissionError] = React.useState<string | null>(null);
   const [failedSaveCount, setFailedSaveCount] = React.useState<number>(0);
 
+  // Free trial allowance state
+  const [isTrialSession, setIsTrialSession] = React.useState<boolean>(false);
+  const [trialQuestionsRemaining, setTrialQuestionsRemaining] = React.useState<number | null>(null);
+  const [isTrialGateOpen, setIsTrialGateOpen] = React.useState<boolean>(false);
+
+  // Query subscription & trial status on mount
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch("/api/subscriptions/status", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data?.entitlement && !data.entitlement.allowed && data.trial) {
+          setIsTrialSession(true);
+          setTrialQuestionsRemaining(data.trial.remaining);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Refs for concurrent-safe debounced autosaves without stale closure bugs
   const hasHydratedSessionRef = React.useRef<boolean>(false);
   const autosaveTimeoutsRef = React.useRef<Record<string, NodeJS.Timeout | null>>({});
@@ -375,6 +400,13 @@ function ExamSessionContent() {
           window.history.replaceState(null, "", canonicalUrl);
         }
       } else {
+        const isTrialExhausted =
+          (res as unknown as Record<string, unknown>)?.trialExhausted ||
+          (res as unknown as Record<string, unknown>)?.errorCode === "TRIAL_EXHAUSTED" ||
+          (res.message || "").toLowerCase().includes("trial");
+        if (isTrialExhausted) {
+          setIsTrialGateOpen(true);
+        }
         setLoadError(res.message || "Unable to start this exam. Please choose another published exam.");
       }
       setIsLoading(false);
@@ -789,6 +821,25 @@ function ExamSessionContent() {
         isFlagged,
         layoutMode: layoutMode ?? null,
       });
+
+      const resRecord = res as unknown as Record<string, unknown>;
+      const isTrialExhausted =
+        resRecord?.errorCode === "TRIAL_EXHAUSTED" ||
+        resRecord?.freeTrialExhausted === true ||
+        (res.statusCode === 403 && (res.message || "").toLowerCase().includes("trial"));
+
+      if (isTrialExhausted) {
+        setIsTrialGateOpen(true);
+        setAutosaveStatus("error");
+        return false;
+      }
+
+      const trialData = (res.data as unknown as Record<string, unknown>)?.trialStatus as
+        | { remaining?: number }
+        | undefined;
+      if (typeof trialData?.remaining === "number") {
+        setTrialQuestionsRemaining(trialData.remaining);
+      }
 
       const backendConfirmed = Boolean(res.success && res.data?.backendSynced !== false);
       if (saveSeqRef.current[questionId] === nextSeq) {
@@ -1506,6 +1557,30 @@ function ExamSessionContent() {
       }
     >
       <div className="space-y-6">
+        {isTrialSession && !isSubmitted && !isReviewContent && (
+          <div
+            data-testid="free-trial-banner"
+            className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-teal-600/30 bg-teal-50/80 dark:bg-teal-950/30 text-teal-900 dark:text-teal-100 text-xs shadow-xs"
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-semibold uppercase tracking-wider text-[10px] px-2 py-0.5 rounded-full bg-teal-600 text-white">
+                Free Trial
+              </span>
+              <span>
+                {trialQuestionsRemaining !== null && trialQuestionsRemaining !== undefined
+                  ? `${trialQuestionsRemaining} of 10 free trial questions remaining.`
+                  : "Free trial mode: 10 answered questions included."}
+              </span>
+            </div>
+            <Link
+              href={`/learner/subscription?pathway=${encodeURIComponent(pathway || "RN")}`}
+              className="font-medium underline hover:text-teal-700 dark:hover:text-teal-300"
+            >
+              Upgrade for Unlimited Access
+            </Link>
+          </div>
+        )}
+
         {modeSwitchNotice && (
           <div
             role="status"
@@ -1830,6 +1905,19 @@ function ExamSessionContent() {
         isLoading={isSubmitting}
         submissionError={submissionError}
         isTutorPractice={deliveryMode === "Tutor"}
+      />
+
+      <TrialSubscriptionGateModal
+        open={isTrialGateOpen}
+        pathway={pathway || "RN"}
+        examId={examIdParam || examTitle}
+        mode={deliveryMode}
+        returnTo={
+          typeof window !== "undefined"
+            ? `${window.location.pathname}${window.location.search}`
+            : undefined
+        }
+        onClose={() => setIsTrialGateOpen(false)}
       />
     </ExamShell>
   );

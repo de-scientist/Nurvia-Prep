@@ -1,0 +1,273 @@
+/**
+ * QUIZNURSE — Free Learning Allowance & Persistent Trial Engine
+ *
+ * Implements an account-wide allowance of 10 answered questions before subscription
+ * becomes mandatory. Enforced strictly server-side.
+ *
+ * Counting Rules:
+ * 1. Counts an answered question ONLY when backend confirms a valid response has been submitted.
+ * 2. Does NOT count merely viewing a question.
+ * 3. Does NOT count opening an examination.
+ * 4. Does NOT count navigating between questions without answering.
+ * 5. Does NOT count refreshing a page, reopening a session, or signing out/in.
+ * 6. Does NOT count invalid submissions or network failures.
+ * 7. Idempotent: duplicate submissions or retries for the same question do NOT double-count.
+ * 8. Persisted server-side across restarts, devices, and sessions.
+ */
+
+import fs from "node:fs";
+import path from "node:path";
+import { isResponseAnswered } from "../attempts/strata-answer-core.mjs";
+
+export const FREE_QUESTION_ALLOWANCE = 10;
+
+export interface LearnerTrialState {
+  userId: string;
+  answeredQuestions: Set<string>;
+  lastUpdatedUtc: string;
+}
+
+interface PersistedTrialRecord {
+  userId: string;
+  answeredQuestionIds: string[];
+  lastUpdatedUtc: string;
+}
+
+const globalTrialScope = globalThis as typeof globalThis & {
+  __quiznurseTrialRegistry?: Map<string, LearnerTrialState>;
+};
+
+function getStorageFilePath(): string {
+  return path.resolve(process.cwd(), ".data", "quiznurse-trial-records.json");
+}
+
+function loadPersistedData(): Map<string, LearnerTrialState> {
+  const map = new Map<string, LearnerTrialState>();
+  try {
+    const filePath = getStorageFilePath();
+    if (fs.existsSync(filePath)) {
+      const content = fs.readFileSync(filePath, "utf8");
+      const records: PersistedTrialRecord[] = JSON.parse(content);
+      if (Array.isArray(records)) {
+        for (const rec of records) {
+          if (rec && typeof rec.userId === "string") {
+            map.set(rec.userId.toLowerCase(), {
+              userId: rec.userId.toLowerCase(),
+              answeredQuestions: new Set(Array.isArray(rec.answeredQuestionIds) ? rec.answeredQuestionIds : []),
+              lastUpdatedUtc: rec.lastUpdatedUtc || new Date().toISOString(),
+            });
+          }
+        }
+      }
+    }
+  } catch {
+    // Graceful fallback to memory registry
+  }
+  return map;
+}
+
+function persistData(map: Map<string, LearnerTrialState>): void {
+  try {
+    const filePath = getStorageFilePath();
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const serializable: PersistedTrialRecord[] = Array.from(map.values()).map((state) => ({
+      userId: state.userId,
+      answeredQuestionIds: Array.from(state.answeredQuestions),
+      lastUpdatedUtc: state.lastUpdatedUtc,
+    }));
+    fs.writeFileSync(filePath, JSON.stringify(serializable, null, 2), "utf8");
+  } catch {
+    // Non-fatal if disk write fails in constrained environments
+  }
+}
+
+function getTrialRegistry(): Map<string, LearnerTrialState> {
+  if (!globalTrialScope.__quiznurseTrialRegistry) {
+    globalTrialScope.__quiznurseTrialRegistry = loadPersistedData();
+  }
+  return globalTrialScope.__quiznurseTrialRegistry;
+}
+
+export interface TrialAllowanceStatus {
+  totalAnswered: number;
+  remaining: number;
+  limit: number;
+  isExhausted: boolean;
+  isAllowed: boolean;
+  answeredQuestionIds: string[];
+}
+
+export function normalizeLearnerKey(userIdOrEmail: string): string {
+  return String(userIdOrEmail || "").trim().toLowerCase();
+}
+
+/**
+ * Retrieves the authoritative trial allowance status for a learner.
+ */
+export function getLearnerTrialStatus(userIdOrEmail: string): TrialAllowanceStatus {
+  const key = normalizeLearnerKey(userIdOrEmail);
+  if (!key) {
+    return {
+      totalAnswered: 0,
+      remaining: FREE_QUESTION_ALLOWANCE,
+      limit: FREE_QUESTION_ALLOWANCE,
+      isExhausted: false,
+      isAllowed: true,
+      answeredQuestionIds: [],
+    };
+  }
+
+  const registry = getTrialRegistry();
+  const state = registry.get(key);
+  const totalAnswered = state ? state.answeredQuestions.size : 0;
+  const remaining = Math.max(0, FREE_QUESTION_ALLOWANCE - totalAnswered);
+  const isExhausted = totalAnswered >= FREE_QUESTION_ALLOWANCE;
+
+  return {
+    totalAnswered,
+    remaining,
+    limit: FREE_QUESTION_ALLOWANCE,
+    isExhausted,
+    isAllowed: !isExhausted,
+    answeredQuestionIds: state ? Array.from(state.answeredQuestions) : [],
+  };
+}
+
+/**
+ * Checks whether a learner is allowed to answer a specific question under the trial policy.
+ * - If the learner already answered this question, they can update/re-save without consuming quota.
+ * - If it's a new question, they are allowed only if totalAnswered < FREE_QUESTION_ALLOWANCE.
+ */
+export function canLearnerAnswerQuestion(
+  userIdOrEmail: string,
+  questionId: string
+): {
+  allowed: boolean;
+  isExistingQuestion: boolean;
+  totalAnswered: number;
+  remaining: number;
+  isExhausted: boolean;
+} {
+  const key = normalizeLearnerKey(userIdOrEmail);
+  const status = getLearnerTrialStatus(key);
+  const registry = getTrialRegistry();
+  const state = registry.get(key);
+  const isExisting = Boolean(state && state.answeredQuestions.has(String(questionId).trim()));
+
+  if (isExisting) {
+    return {
+      allowed: true,
+      isExistingQuestion: true,
+      totalAnswered: status.totalAnswered,
+      remaining: status.remaining,
+      isExhausted: status.isExhausted,
+    };
+  }
+
+  return {
+    allowed: !status.isExhausted,
+    isExistingQuestion: false,
+    totalAnswered: status.totalAnswered,
+    remaining: status.remaining,
+    isExhausted: status.isExhausted,
+  };
+}
+
+/**
+ * Records an answered question response for a learner.
+ * Idempotent: duplicate submissions for the same question do not increment the count.
+ * Returns the updated allowance status and whether the question was newly counted.
+ */
+export function recordValidAnsweredQuestion(
+  userIdOrEmail: string,
+  questionId: string,
+  responseJson: string | null | undefined
+): {
+  newlyCounted: boolean;
+  totalAnswered: number;
+  remaining: number;
+  isExhausted: boolean;
+  isAllowed: boolean;
+} {
+  const key = normalizeLearnerKey(userIdOrEmail);
+  if (!key || !questionId) {
+    return {
+      newlyCounted: false,
+      totalAnswered: 0,
+      remaining: FREE_QUESTION_ALLOWANCE,
+      isExhausted: false,
+      isAllowed: true,
+    };
+  }
+
+  // Validate that a genuine answered response is present
+  if (!isResponseAnswered(responseJson)) {
+    const current = getLearnerTrialStatus(key);
+    return {
+      newlyCounted: false,
+      totalAnswered: current.totalAnswered,
+      remaining: current.remaining,
+      isExhausted: current.isExhausted,
+      isAllowed: current.isAllowed,
+    };
+  }
+
+  const registry = getTrialRegistry();
+  let state = registry.get(key);
+  if (!state) {
+    state = {
+      userId: key,
+      answeredQuestions: new Set<string>(),
+      lastUpdatedUtc: new Date().toISOString(),
+    };
+    registry.set(key, state);
+  }
+
+  const qId = String(questionId).trim();
+  const wasAlreadyCounted = state.answeredQuestions.has(qId);
+
+  if (!wasAlreadyCounted) {
+    // If the trial limit is already exhausted, do not add another question
+    if (state.answeredQuestions.size >= FREE_QUESTION_ALLOWANCE) {
+      return {
+        newlyCounted: false,
+        totalAnswered: state.answeredQuestions.size,
+        remaining: 0,
+        isExhausted: true,
+        isAllowed: false,
+      };
+    }
+
+    state.answeredQuestions.add(qId);
+    state.lastUpdatedUtc = new Date().toISOString();
+    persistData(registry);
+  }
+
+  const totalAnswered = state.answeredQuestions.size;
+  const remaining = Math.max(0, FREE_QUESTION_ALLOWANCE - totalAnswered);
+  const isExhausted = totalAnswered >= FREE_QUESTION_ALLOWANCE;
+
+  return {
+    newlyCounted: !wasAlreadyCounted,
+    totalAnswered,
+    remaining,
+    isExhausted,
+    isAllowed: !isExhausted,
+  };
+}
+
+/**
+ * Resets a learner's trial data (for testing purposes only).
+ */
+export function __resetLearnerTrialForTesting(userIdOrEmail?: string): void {
+  const registry = getTrialRegistry();
+  if (userIdOrEmail) {
+    registry.delete(normalizeLearnerKey(userIdOrEmail));
+  } else {
+    registry.clear();
+  }
+  persistData(registry);
+}

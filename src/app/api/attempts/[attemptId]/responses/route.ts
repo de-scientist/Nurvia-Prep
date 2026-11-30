@@ -14,6 +14,12 @@ import { buildExamUpsertPath } from '@/lib/lexmacasto/contracts';
 import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
 import type { ExamLayout } from '@/lib/api-types';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import {
+  canLearnerAnswerQuestion,
+  recordValidAnsweredQuestion,
+  getLearnerTrialStatus,
+  type TrialAllowanceStatus,
+} from '@/lib/subscriptions/free-trial-service';
 
 async function handleAutosave(
   request: NextRequest,
@@ -70,16 +76,7 @@ async function handleAutosave(
       isEmailVerified: Boolean(learner.emailVerified),
     });
 
-    if (!entitlement.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: entitlement.reason || 'Active subscription required to submit responses.',
-          errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
-        },
-        { status: 403, headers: NO_STORE_HEADERS }
-      );
-    }
+    const isSubscribed = entitlement.allowed;
 
     const body = await request.json().catch(() => null);
     if (!body || typeof body.questionId !== 'string') {
@@ -94,6 +91,37 @@ async function handleAutosave(
     }
 
     const questionId = body.questionId.trim();
+
+    if (!isSubscribed) {
+      if (entitlement.status !== 'None') {
+        return NextResponse.json(
+          {
+            success: false,
+            message: entitlement.reason || 'Active subscription required to submit responses.',
+            errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId);
+      if (!canAnswer.allowed) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'You have used your 10 free trial questions. An active subscription is required to continue.',
+            errorCode: 'TRIAL_EXHAUSTED',
+            freeTrialExhausted: true,
+            pathway: loaded.attempt.pathway,
+            examId: loaded.attempt.examId,
+            remaining: 0,
+            totalAnswered: canAnswer.totalAnswered,
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+    }
     const raw = loaded.attempt;
     const q = raw.questions.find((item) => item.id === questionId);
     if (!q) {
@@ -139,6 +167,10 @@ async function handleAutosave(
         },
         { status: result.status, headers: NO_STORE_HEADERS }
       );
+    }
+
+    if (!isSubscribed) {
+      recordValidAnsweredQuestion(learner.userId, questionId, responseJson);
     }
 
     // Sync response, flag state, and layout changes durably to explicitbackend.com
@@ -263,6 +295,11 @@ async function handleAutosave(
       syncWarning = 'Exam lacks numeric backend identifier; response stored in active session cache only.';
     }
 
+    let trialStatus: TrialAllowanceStatus | undefined;
+    if (!isSubscribed) {
+      trialStatus = getLearnerTrialStatus(learner.userId);
+    }
+
     raw.isDurableBackendSynced = raw.isDurableBackendSynced || backendSynced;
 
     return NextResponse.json(
@@ -272,6 +309,7 @@ async function handleAutosave(
         data: {
           ...result.data,
           backendSynced,
+          ...(trialStatus ? { trialStatus } : {}),
           ...(syncWarning ? { syncWarning } : {}),
         },
       },

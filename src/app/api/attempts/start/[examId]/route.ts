@@ -13,6 +13,7 @@ import { buildExamUpsertPath } from '@/lib/lexmacasto/contracts';
 import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
 import type { ExamLayout } from '@/lib/api-types';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import { getLearnerTrialStatus } from '@/lib/subscriptions/free-trial-service';
 
 export async function POST(
   request: NextRequest,
@@ -126,17 +127,26 @@ export async function POST(
   });
 
   if (!entitlement.allowed) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          entitlement.reason ||
-          'An active subscription is required to access this learning feature.',
-        errorCode: entitlement.errorCode || 'SUBSCRIPTION_REQUIRED',
-        status: entitlement.status,
-      },
-      { status: 403, headers: NO_STORE_HEADERS }
-    );
+    const trial = getLearnerTrialStatus(learner.userId);
+    // Allow start only if learner is unsubscribed and trial is available
+    const isTrialEligible = entitlement.status === 'None' && trial.isAllowed;
+
+    if (!isTrialEligible) {
+      const isExhausted = trial.isExhausted;
+      return NextResponse.json(
+        {
+          success: false,
+          message: isExhausted
+            ? 'Free trial allowance exhausted (10/10 questions answered). An active subscription is required to launch this examination.'
+            : entitlement.reason || 'An active subscription is required to access this learning feature.',
+          errorCode: isExhausted ? 'TRIAL_EXHAUSTED' : entitlement.errorCode || 'SUBSCRIPTION_REQUIRED',
+          status: entitlement.status,
+          trialExhausted: isExhausted,
+          freeQuestionsRemaining: trial.remaining,
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
   }
 
   // Resolve layout defaulting strictly to Sequential unless restricted by policy

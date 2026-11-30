@@ -46,6 +46,7 @@ yarn-error.log*
 # Local temporary work and audit artifacts
 /.tmp/
 /.tmp-audit/
+/.data/
 
 # Local backups
 *.backup
