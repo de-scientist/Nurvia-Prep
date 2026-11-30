@@ -50,6 +50,8 @@ const {
   isAtiBody,
   isHesiBody,
   extractExamYear,
+  getLatestSourceYear,
+  getLatestExamYear,
 } = await import("../src/lib/utils/exams/compareExams.ts");
 
 // Verify Year Extraction
@@ -57,6 +59,99 @@ assert.strictEqual(extractExamYear({ title: "ATI RN Comprehensive Exit 2026" }),
 assert.strictEqual(extractExamYear({ title: "HESI PN Exit Exam Fall 2025" }), 2025);
 assert.strictEqual(extractExamYear({ academicYear: "2024", title: "ATI Exit" }), 2024);
 assert.strictEqual(extractExamYear({ title: "Regular Exam with No Year" }), 0);
+// Verify latest-year aggregation across consolidated source records.
+assert.strictEqual(
+  getLatestSourceYear([
+    { year: 2024 },
+    { year: 2026 },
+    { year: 2025 },
+  ]),
+  2026,
+  "Consolidated subjects must use the newest available source year"
+);
+
+assert.strictEqual(
+  getLatestSourceYear([
+    { year: null },
+    { year: 2023 },
+    { year: null },
+  ]),
+  2023,
+  "Null source years must not override a valid year"
+);
+
+assert.strictEqual(
+  getLatestSourceYear([
+    { year: null },
+    { year: null },
+  ]),
+  null,
+  "A subject without source years must retain a null academic year"
+);
+
+assert.strictEqual(
+  getLatestSourceYear([
+    { year: 2024 },
+    { year: Number.NaN },
+    { year: 2026 },
+  ]),
+  2026,
+  "Invalid numeric years must not override valid source years"
+);
+
+console.log("[PASS] Consolidated source year always uses the latest valid year.");
+
+// Verify academic year is aggregated from individual RN and LPN exams.
+assert.strictEqual(
+  getLatestExamYear([
+    { academicYear: 2024 },
+    { academicYear: 2026 },
+    { academicYear: 2025 },
+  ]),
+  2026,
+  "Consolidated cards must use the latest academic year among individual exams"
+);
+
+assert.strictEqual(
+  getLatestExamYear([
+    { academicYear: "2024" },
+    { academicYear: "2025/2026" },
+    { year: 2025 },
+  ]),
+  2026,
+  "Exam-year aggregation must support numeric strings and academic-year ranges"
+);
+
+assert.strictEqual(
+  getLatestExamYear([
+    { academicYear: null },
+    { academicYear: "invalid" },
+    { academicYear: 2023 },
+  ]),
+  2023,
+  "Missing and invalid exam years must not override a valid exam year"
+);
+
+assert.strictEqual(
+  getLatestExamYear([
+    { academicYear: null, title: "ATI Exit 2026" },
+    { year: "invalid" },
+    { createdAt: "2026-11-30T08:00:00.000Z" },
+  ]),
+  null,
+  "Creation dates and titles must not override explicitly missing or invalid academic-year fields"
+);
+
+assert.strictEqual(
+  getLatestExamYear([
+    { title: "ATI RN Exit Exam 2025" },
+    { title: "HESI RN Exit Exam 2026" },
+  ]),
+  2026,
+  "Title-year fallback must work when no dedicated academic-year field exists"
+);
+
+console.log("[PASS] Consolidated card year is derived from the latest valid individual exam year.");
 
 // Verify Capstone is never an Exit exam
 assert.strictEqual(isExitExam({ title: "RN Nursing Capstone Senior Practicum" }), false);
@@ -90,6 +185,60 @@ assert.deepStrictEqual(sortedTitles, [
 ]);
 console.log("[PASS] Exit examinations correctly sort ATI first, then HESI, in descending chronological order.");
 
+// Verify creation-date ordering within providers while preserving ATI priority.
+const recencyExitExams = [
+  {
+    id: "hesi-newest",
+    title: "HESI RN Exit Exam 2026",
+    category: "HESI",
+    academicYear: 2026,
+    createdAt: "2026-11-30T08:00:00.000Z",
+  },
+  {
+    id: "ati-older-date",
+    title: "ATI RN Exit Exam 2026",
+    category: "ATI",
+    academicYear: 2026,
+    createdAt: "2026-11-20T08:00:00.000Z",
+  },
+  {
+    id: "ati-recent",
+    title: "ATI RN Exit Exam 2023",
+    category: "ATI",
+    academicYear: 2023,
+    createdAt: "2026-11-29T08:00:00.000Z",
+  },
+  {
+    id: "ati-same-date-newer-year",
+    title: "ATI RN Exit Exam 2025",
+    category: "ATI",
+    academicYear: 2025,
+    createdAt: "2026-11-29T08:00:00.000Z",
+  },
+  {
+    id: "ati-undated",
+    title: "ATI RN Exit Exam 2024",
+    category: "ATI",
+    academicYear: 2024,
+    createdAt: null,
+  },
+];
+
+const recencySorted = [...recencyExitExams].sort(compareExitExams);
+
+assert.deepStrictEqual(
+  recencySorted.map((exam) => exam.id),
+  [
+    "ati-same-date-newer-year",
+    "ati-recent",
+    "ati-older-date",
+    "ati-undated",
+    "hesi-newest",
+  ],
+  "ATI must always precede HESI; within each provider, newest creation date must come first, with academic year as the tie-breaker"
+);
+
+console.log("[PASS] Newest-first creation ordering respects ATI-before-HESI provider priority.");
 // 3. Exam Body Filters Verification
 console.log("\n--- 3. Pathway-Specific Exam Body Filters ---");
 const {

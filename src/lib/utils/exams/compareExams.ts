@@ -97,6 +97,36 @@ export function compareExams<T extends ExamSortable>(
   return (Number(b.id) || 0) - (Number(a.id) || 0);
 }
 
+export function getLatestSourceYear(
+  sources: readonly { year: number | null }[]
+): number | null {
+  return sources.reduce<number | null>((latest, source) => {
+    const year = source.year;
+
+    if (typeof year !== 'number' || !Number.isFinite(year)) {
+      return latest;
+    }
+
+    return latest === null ? year : Math.max(latest, year);
+  }, null);
+}
+export function getLatestExamYear(
+  exams: readonly {
+    academicYear?: number | string | null;
+    year?: number | string | null;
+    title?: string | null;
+  }[]
+): number | null {
+  return exams.reduce<number | null>((latest, exam) => {
+    const year = extractExamYear(exam);
+
+    if (year === 0) {
+      return latest;
+    }
+
+    return latest === null ? year : Math.max(latest, year);
+  }, null);
+}
 /**
  * Extracts the authoritative academic year for an examination.
  * Rules:
@@ -228,9 +258,10 @@ export function isExitExam(item: { title?: string | null; courseName?: string | 
 /**
  * Compares two Exit examinations:
  * 1. Provider priority is fixed: ATI before HESI. All ATI records precede every HESI record, regardless of year.
- * 2. Within each provider, sort by academic year in descending order (2026, 2025, 2024, 2023).
- * 3. Missing academic-year values consistently sort after dated records.
- * 4. Preserve existing secondary ordering for exams within same provider and academic year:
+ * 2. Within each provider, sort by creation timestamp descending (newest added first).
+ * 3. Use descending academic year as the secondary ordering.
+ * 4. Missing creation timestamps sort after records with valid timestamps; missing academic years sort last.
+ * 5. Preserve existing deterministic ordering for remaining ties:
  *    - order field (ascending)
  *    - title (alphabetical ascending)
  *    - season (fall, spring, summer, winter)
@@ -265,15 +296,38 @@ export function compareExitExams<
   if (aIsHesi && !bIsHesi) return -1;
   if (!aIsHesi && bIsHesi) return 1;
 
-  // 2. Descending chronological ordering by academic year (2026, 2025, 2024, 2023)
-  // Missing academic years (0) consistently sort to the end without preceding dated records
+  // 2. Newest creation timestamp first within the same provider.
+  // Records without a valid timestamp follow records with valid timestamps.
+  const parseCreatedAt = (value: string | Date | null | undefined): number => {
+    if (value instanceof Date) {
+      const timestamp = value.getTime();
+      return Number.isFinite(timestamp) ? timestamp : 0;
+    }
+
+    if (typeof value !== "string" || !value.trim()) return 0;
+
+    const timestamp = Date.parse(value);
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
+
+  const createdAtA = parseCreatedAt(a.createdAt);
+  const createdAtB = parseCreatedAt(b.createdAt);
+
+  if (createdAtA !== createdAtB) {
+    if (createdAtA === 0) return 1;
+    if (createdAtB === 0) return -1;
+    return createdAtB - createdAtA;
+  }
+
+  // 3. Academic year descending when creation timestamps are equal or unavailable.
   const yearA = extractExamYear(a);
   const yearB = extractExamYear(b);
+
   if (yearA !== yearB) {
     return yearB - yearA;
   }
 
-  // 3. Preserve secondary ordering within the same provider and academic year
+  // 4. Preserve secondary ordering within the same provider and academic year
   // A) Explicit order ascending when provided
   const oa = parseExamOrder(a.order);
   const ob = parseExamOrder(b.order);

@@ -7,7 +7,7 @@ import type {
   SubjectCardDto,
   SubjectEquivalenceDto,
 } from '../api-types';
-import { compareExitExams } from '../utils/exams/compareExams';
+import { compareExitExams, getLatestExamYear } from '../utils/exams/compareExams';
 
 /**
  * Positive program allowlist for NURVIA Prep learner-facing Study Library.
@@ -866,7 +866,7 @@ function buildSubjectCardDto(
     allSources.find((s) => s.description.trim())?.description.trim() ||
     'Comprehensive clinical subject content and examination prep.';
 
-  const year = allSources.find((s) => s.year !== null)?.year ?? null;
+  const year = getLatestExamYear([...rnExams, ...lpnExams]);
   const season = allSources.find((s) => s.season !== null)?.season ?? null;
   const difficulty = allSources.find((s) => s.difficulty !== null)?.difficulty ?? null;
   const school = allSources.find((s) => s.school !== null)?.school ?? null;
