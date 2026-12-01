@@ -52,17 +52,17 @@ function LearnerExamsContent() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-border bg-gradient-to-r from-surface via-surface to-brand-teal/5 p-6 space-y-2">
-        <div className="flex items-center gap-2">
+      <div className="rounded-2xl border border-border bg-gradient-to-r from-surface via-surface to-brand-teal/5 p-4 sm:p-6 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge variant="teal">Pathway Track: {formatPathwayShortLabel(track)}</Badge>
           {category && <Badge variant="outline">{category}</Badge>}
         </div>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-brand-teal/15 text-brand-teal flex items-center justify-center">
+        <div className="flex items-start sm:items-center gap-3">
+          <div className="w-10 h-10 shrink-0 rounded-xl bg-brand-teal/15 text-brand-teal flex items-center justify-center">
             <Icon className="w-5 h-5" />
           </div>
-          <div>
-            <h1 className="font-brand text-2xl font-bold text-foreground">
+          <div className="min-w-0">
+            <h1 className="font-brand text-xl sm:text-2xl font-bold text-foreground break-words">
               {currentTrackInfo.title}
             </h1>
             <p className="text-xs text-foreground-secondary">

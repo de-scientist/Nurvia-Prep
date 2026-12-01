@@ -1,25 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" width="192" height="192" fill="none">
-  <!-- QuizNurse PWA & App Icon -->
-  <rect width="192" height="192" rx="42" fill="#0A6265" />
-  <g transform="translate(24, 24) scale(1.44)">
-    <path d="M 67 65 A 32 32 0 1 0 76 46"
-          stroke="#F1F6F4"
-          stroke-width="9.5"
-          stroke-linecap="round" />
-    <path d="M 37 59 L 37 41 C 37 36 41 34 45 37 L 54 55 C 57 60 62 57 62 52 L 62 36"
-          stroke="#D6E9E3"
-          stroke-width="7.5"
-          stroke-linecap="round"
-          stroke-linejoin="round" />
-    <path d="M 52 52 L 77 77"
-          stroke="#C58B43"
-          stroke-width="9.5"
-          stroke-linecap="round" />
-    <path d="M 65 77 L 77 77 L 77 65"
-          stroke="#C58B43"
-          stroke-width="5"
-          stroke-linecap="round"
-          stroke-linejoin="round" />
-    <circle cx="50" cy="22" r="5" fill="#C58B43" />
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024" role="img" aria-label="QuizNurse QN Monogram">
+  <rect width="1024" height="1024" fill="#0A6265"/>
+  <rect x="64" y="64" width="896" height="896" fill="none" stroke="#C58B43" stroke-width="7"/>
+  <path d="M 423.04 670.61 A 172 172 0 1 1 492.61 625.5 L 458.19 573.02 A 112 112 0 1 0 388.48 617.92 Z" fill="#FFFFFF"/>
+  <path d="M 525 340 L 597 340 L 761 590 L 761 340 L 821 340 L 821 676 L 749 676 L 585 426 L 585 676 L 525 676 L 525 606.14 A 186 186 0 0 0 525 409.86 Z" fill="#FFFFFF"/>
+  <path d="M 340.98 520 L 406.66 520 L 519.5 692 L 453.82 692 Z" fill="#C58B43"/>
 </svg>

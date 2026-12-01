@@ -148,7 +148,7 @@ export function ToastItemView({ item, onDismiss }: ToastProps) {
                 item.action?.onClick();
                 onDismiss(item.id);
               }}
-              className="inline-flex items-center rounded-lg bg-foreground/10 px-2.5 py-1 text-xs font-medium hover:bg-foreground/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-[36px] sm:min-h-0 items-center rounded-lg bg-foreground/10 px-3 py-1.5 sm:px-2.5 sm:py-1 text-xs font-medium hover:bg-foreground/20 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               {item.action.label}
             </button>
@@ -160,7 +160,7 @@ export function ToastItemView({ item, onDismiss }: ToastProps) {
         type="button"
         aria-label="Dismiss notification"
         onClick={() => onDismiss(item.id)}
-        className="flex-shrink-0 -mr-1 -mt-1 rounded-lg p-1.5 opacity-60 hover:opacity-100 transition-opacity hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex-shrink-0 -mr-2 -mt-2 sm:-mr-1 sm:-mt-1 inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center rounded-lg p-1.5 opacity-60 hover:opacity-100 transition-opacity hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <X className="h-4 w-4" />
       </button>
@@ -180,7 +180,7 @@ export function ToastContainer({
   return (
     <div
       aria-label="Notifications"
-      className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2.5 max-w-md w-[calc(100%-2rem)] pointer-events-none"
+      className="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pt-safe flex flex-col items-center gap-2.5 max-w-md w-[calc(100%-2rem)] pointer-events-none"
     >
       {items.map((item) => (
         <ToastItemView key={item.id} item={item} onDismiss={onDismiss} />

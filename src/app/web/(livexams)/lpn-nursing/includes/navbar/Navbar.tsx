@@ -17,8 +17,6 @@ import { useThemeContext } from "@/lib/contexts/panel/layout/theme/PanelThemeCon
 const Navbar: React.FC = () => {
   const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const [isLightLogoBroken, setIsLightLogoBroken] = useState(false);
-  const [isDarkLogoBroken, setIsDarkLogoBroken] = useState(false);
 
   const { theme } = useThemeContext();
   const effectiveNavbarTheme =
@@ -75,30 +73,20 @@ const Navbar: React.FC = () => {
           {/* LEFT AREA */}
           <div className="flex items-center justify-between w-full px-4 py-3 border-b border-gray-200 dark:border-gray-800 lg:border-b-0 lg:px-6">
             {/* Logo */}
-           <Link href="/" className="flex items-center gap-3 shrink-0">
-            {/* Light logo */}
-            <Image
-              src={isLightLogoBroken ? "/logo/logo-dark.png" : "/logo/logo.png"}
-              alt="Logo"
-              width={32}
-              height={32}
-              className="dark:hidden"
-              onError={() => setIsLightLogoBroken(true)}
-            />
+            <Link href="/" className="flex items-center gap-3 shrink-0">
+              <Image
+                src="/brand/quiznurse-symbol.svg"
+                alt=""
+                aria-hidden="true"
+                width={32}
+                height={32}
+                unoptimized
+                className="shrink-0 aspect-square object-contain rounded-[4px] ring-1 ring-black/5 dark:ring-white/15"
+              />
 
-            {/* Dark logo */}
-            <Image
-              src={isDarkLogoBroken ? "/logo/logo.png" : "/logo/logo-dark.png"}
-              alt="Logo Dark"
-              width={32}
-              height={32}
-              className="hidden dark:block"
-              onError={() => setIsDarkLogoBroken(true)}
-            />
-
-            {/* App Name */}
-            <span className="text-2xl font-semibold whitespace-nowrap">{APP_NAME}</span>
-          </Link>
+              {/* App Name */}
+              <span className="text-2xl font-semibold whitespace-nowrap">{APP_NAME}</span>
+            </Link>
 
             {/* LEFT SIDEBAR TOGGLE */}
             <button

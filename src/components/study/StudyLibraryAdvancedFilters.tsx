@@ -123,21 +123,21 @@ export function StudyLibraryAdvancedFilters({
 
   return (
     <div className="rounded-xl border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 sm:px-4 py-2.5 sm:py-3">
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
           aria-expanded={expanded}
-          className="inline-flex items-center gap-2 text-sm font-semibold text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-md"
+          className="inline-flex min-h-[40px] sm:min-h-0 items-center gap-2 text-left text-sm font-semibold text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-md"
         >
-          <SlidersHorizontal className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+          <SlidersHorizontal className="h-4 w-4 shrink-0 text-brand-teal" aria-hidden="true" />
           <span>Academic &amp; Examination Filters</span>
           {activeEntries.length > 0 && (
             <span className="rounded-full bg-brand-teal/15 px-2 py-0.5 text-xs font-bold text-brand-teal">
               {activeEntries.length}
             </span>
           )}
-          {expanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          {expanded ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
         </button>
 
         {activeEntries.length > 0 && (
@@ -148,19 +148,19 @@ export function StudyLibraryAdvancedFilters({
       </div>
 
       {activeEntries.length > 0 && (
-        <div className="flex flex-wrap gap-2 border-t border-border px-4 py-2.5">
+        <div className="flex flex-wrap gap-1.5 sm:gap-2 border-t border-border px-3.5 sm:px-4 py-2.5">
           {activeEntries.map((chip) => (
             <span
               key={chip.key}
-              className="inline-flex items-center gap-1.5 rounded-full border border-brand-teal/30 bg-brand-teal/10 px-3 py-1 text-xs font-medium text-foreground"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-brand-teal/30 bg-brand-teal/10 px-3 py-1 text-xs font-medium text-foreground"
             >
-              <span className="text-foreground-muted">{chip.label}:</span>
-              <span>{chip.display}</span>
+              <span className="text-foreground-muted shrink-0">{chip.label}:</span>
+              <span className="truncate">{chip.display}</span>
               <button
                 type="button"
                 aria-label={`Remove ${chip.label} filter`}
                 onClick={() => onChange({ [chip.key]: chip.key === "savedOnly" ? false : "" })}
-                className="rounded-full p-0.5 hover:bg-brand-teal/20"
+                className="shrink-0 rounded-full p-1 sm:p-0.5 hover:bg-brand-teal/20"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -240,7 +240,7 @@ export function StudyLibraryAdvancedFilters({
               value={value.examId}
               disabled={filtersLoading || filteredExams.length === 0}
               onChange={(e) => onChange({ examId: e.target.value })}
-              className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+              className="min-h-[44px] sm:min-h-0 sm:h-9 w-full rounded-lg border border-border bg-background px-3 text-base sm:text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
             >
               <option value="">
                 {filtersLoading
@@ -286,7 +286,7 @@ export function StudyLibraryAdvancedFilters({
           />
           {!isPublic && (
             <div className="flex items-end pb-1">
-              <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
+              <label className="inline-flex min-h-[44px] sm:min-h-0 cursor-pointer items-center gap-2 text-xs font-medium text-foreground">
                 <input
                   type="checkbox"
                   checked={value.savedOnly}
@@ -336,7 +336,7 @@ function FilterSelect({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         disabled={loading || uniqueOptions.length === 0}
-        className="h-9 w-full rounded-lg border border-border bg-background px-3 text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        className="min-h-[44px] sm:min-h-0 sm:h-9 w-full rounded-lg border border-border bg-background px-3 text-base sm:text-xs text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
       >
         <option value="">
           {loading ? "Loading..." : uniqueOptions.length === 0 ? "No data available" : placeholder}

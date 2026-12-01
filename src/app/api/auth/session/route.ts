@@ -10,14 +10,12 @@ import {
 } from "@/lib/lexmacasto/session";
 import { sanitizeHeaderValue } from "@/lib/lexmacasto/headers";
 import {
+  extractRawUserFromPayload,
   extractSiteMetadataFromRequestHeaders,
   lexmaCastoRequest,
   sanitizeAuthUser,
 } from "@/lib/lexmacasto/client";
-import {
-  buildCurrentUserEndpointPath,
-  type LexmaCastoAuthUserRaw,
-} from "@/lib/lexmacasto/contracts";
+import { buildCurrentUserEndpointPath } from "@/lib/lexmacasto/contracts";
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -159,17 +157,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const rawPayload = verifyResult.data as Record<string, unknown> | undefined;
-    const dataNode =
-      rawPayload?.data && typeof rawPayload.data === "object"
-        ? (rawPayload.data as Record<string, unknown>)
-        : rawPayload;
-    const rawUserCandidate =
-      (Array.isArray(dataNode?.items) ? dataNode.items[0] : undefined) ??
-      dataNode?.user ??
-      rawPayload?.user ??
-      dataNode;
-    const sanitizedUser = sanitizeAuthUser(rawUserCandidate as LexmaCastoAuthUserRaw | undefined);
+    const rawUserCandidate = extractRawUserFromPayload(verifyResult.data);
+    const sanitizedUser = sanitizeAuthUser(rawUserCandidate);
 
     const response = NextResponse.json(
       {

@@ -76,7 +76,7 @@ export function DragAndDropRenderer({
           <div
             key={bucket.code}
             className={cn(
-              "rounded-xl border p-4 space-y-3",
+              "rounded-xl border p-3.5 sm:p-4 min-w-0 space-y-3",
               bucket.code === "A"
                 ? "border-brand-teal/30 bg-brand-teal/5"
                 : "border-amber-500/30 bg-amber-500/5"
@@ -116,7 +116,7 @@ export function DragAndDropRenderer({
                     aria-pressed={inBucket}
                     onClick={() => handleAssign(opt.id, bucket.code)}
                     className={cn(
-                      "w-full text-left p-3 rounded-lg border text-xs transition-all flex items-center justify-between gap-2",
+                      "w-full min-h-[44px] text-left p-3 rounded-lg border text-xs transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2",
                       reviewCorrect
                         ? "border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 font-semibold"
                         : reviewWrong
@@ -128,7 +128,7 @@ export function DragAndDropRenderer({
                             : "border-border bg-background hover:bg-surface-muted text-foreground-secondary"
                     )}
                   >
-                    <RichQuestionContent content={opt.optionText} as="span" className="flex-1" />
+                    <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words" />
                     <span className="text-[10px] shrink-0 flex items-center gap-1 font-semibold">
                       {reviewCorrect && (
                         <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">

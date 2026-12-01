@@ -97,7 +97,7 @@ export function SingleChoiceRenderer({
               aria-pressed={isSelected}
               onClick={() => handleSelect(opt.id)}
               className={cn(
-                "w-full text-left p-4 rounded-xl border text-sm transition-all flex items-start gap-3.5",
+                "w-full min-h-[48px] text-left p-3.5 sm:p-4 rounded-xl border text-sm transition-all flex items-start gap-3 sm:gap-3.5",
                 disabled && "cursor-default",
                 borderClass
               )}
@@ -105,22 +105,24 @@ export function SingleChoiceRenderer({
               <span className="w-6 h-6 rounded-full border border-border bg-surface text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
                 {String.fromCharCode(65 + idx)}
               </span>
-              <RichQuestionContent content={opt.optionText} as="span" className="flex-1 leading-relaxed" />
-              {isReview && (
-                <span className="shrink-0 pt-0.5 flex items-center gap-1.5 font-semibold text-[11px]">
-                  {isOptCorrect ? (
-                    <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                      <CheckCircle2 className="w-4 h-4" />
-                      <span>{isSelected ? "Your Answer · Correct ✓" : "Correct Answer ✓"}</span>
-                    </span>
-                  ) : isSelected ? (
-                    <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
-                      <XCircle className="w-4 h-4" />
-                      <span>Your Answer · Incorrect ✕</span>
-                    </span>
-                  ) : null}
-                </span>
-              )}
+              <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2">
+                <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words leading-relaxed" />
+                {isReview && (
+                  <span className="shrink-0 pt-0.5 flex items-center gap-1.5 font-semibold text-[11px]">
+                    {isOptCorrect ? (
+                      <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                        <span>{isSelected ? "Your Answer · Correct ✓" : "Correct Answer ✓"}</span>
+                      </span>
+                    ) : isSelected ? (
+                      <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+                        <XCircle className="w-4 h-4 shrink-0" />
+                        <span>Your Answer · Incorrect ✕</span>
+                      </span>
+                    ) : null}
+                  </span>
+                )}
+              </div>
             </button>
           </div>
         );

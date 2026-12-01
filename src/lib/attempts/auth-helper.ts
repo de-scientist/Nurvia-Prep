@@ -2,11 +2,12 @@ import { NextRequest } from 'next/server';
 import { getServerCastoSession } from '@/lib/lexmacasto/session';
 import type { CastoSessionCredentials } from '@/lib/lexmacasto/headers';
 import {
+  extractRawUserFromPayload,
   extractSiteMetadataFromRequestHeaders,
   lexmaCastoRequest,
   sanitizeAuthUser,
 } from '@/lib/lexmacasto/client';
-import { buildCurrentUserEndpointPath } from '@/lib/lexmacasto/contracts';
+import { buildCurrentUserEndpointPath, type LexmaCastoAuthUserRaw } from '@/lib/lexmacasto/contracts';
 
 export const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -34,10 +35,24 @@ function getIdentityCache(): Map<string, CachedIdentity> {
   return globalIdentityCache.__nurviaLearnerIdentityCache;
 }
 
+function buildIdentityCacheKey(session: CastoSessionCredentials): string {
+  return `${session.castoBadge}:${session.castoLine.slice(-16)}`;
+}
+
+/**
+ * Invalidates the short-lived server-side learner identity cache for a session
+ * (e.g., immediately after email verification succeeds or session expires).
+ */
+export function invalidateLearnerIdentityCache(session?: CastoSessionCredentials | null): void {
+  if (!session) return;
+  getIdentityCache().delete(buildIdentityCacheKey(session));
+}
+
 /**
  * Resolves the authoritative authenticated learner identity for exam attempts.
- * Prefers the backend user's canonical `guidId` / `id` (with short 60s TTL cache)
- * and falls back safely to `session.castoBadge` when unavailable.
+ * Prefers the backend user's canonical `guidId` / `id` (with short 60s TTL cache for
+ * positively verified accounts only — unverified/indeterminate accounts always recheck
+ * so verification updates take effect immediately).
  */
 export async function resolveAttemptLearner(
   request: NextRequest
@@ -54,11 +69,13 @@ export async function resolveAttemptLearner(
     return null;
   }
 
-  const cacheKey = `${session.castoBadge}:${session.castoLine.slice(-16)}`;
+  const cacheKey = buildIdentityCacheKey(session);
   const cache = getIdentityCache();
   const cached = cache.get(cacheKey);
   let resolved: CachedIdentity | undefined =
-    cached && cached.expiresAt > Date.now() ? cached : undefined;
+    cached && cached.expiresAt > Date.now() && cached.emailVerified === true
+      ? cached
+      : undefined;
 
   if (!resolved) {
     let baseUserId = session.castoBadge;
@@ -72,46 +89,52 @@ export async function resolveAttemptLearner(
         request.headers,
         request.nextUrl.pathname || '/api/attempts'
       );
-      const userRes = await lexmaCastoRequest<{
-        data?: Record<string, unknown>;
-        id?: string | number;
-        guidId?: string;
-        email?: string;
-        role?: string;
-        roles?: unknown[];
-      }>(buildCurrentUserEndpointPath(), {
-        method: 'GET',
-        session,
-        siteMeta,
-      });
+      const userRes = await lexmaCastoRequest<Record<string, unknown>>(
+        buildCurrentUserEndpointPath(),
+        {
+          method: 'GET',
+          session,
+          siteMeta,
+        }
+      );
 
       if (userRes.ok && userRes.data) {
-        const u = (userRes.data.data ?? userRes.data) as Record<string, unknown>;
-        const sanitized = sanitizeAuthUser(u as any);
+        const extracted = extractRawUserFromPayload(userRes.data);
+        const u = (extracted ?? userRes.data.data ?? userRes.data) as Record<string, unknown>;
+        const sanitized = sanitizeAuthUser(extracted ?? (u as LexmaCastoAuthUserRaw));
         if (sanitized) {
           emailVerified = sanitized.emailVerified;
-        }
-        const rawGuid = u.guidId ?? u.userGuidId;
-        const rawId = u.id;
-        if (typeof rawGuid === 'string' && rawGuid.trim()) {
-          guidId = rawGuid.trim();
-          baseUserId = guidId;
-        } else if (rawId !== undefined && rawId !== null && String(rawId).trim()) {
-          baseUserId = String(rawId).trim();
-        }
-        if (typeof u.email === 'string') {
-          email = u.email;
-        }
-        if (typeof u.role === 'string') {
-          role = u.role;
-        } else if (Array.isArray(u.roles) && u.roles.length > 0) {
-          const firstRole = u.roles[0] as Record<string, unknown> | string;
-          role =
-            typeof firstRole === 'string'
-              ? firstRole
-              : typeof firstRole?.name === 'string'
-                ? firstRole.name
-                : undefined;
+          guidId = sanitized.guidId;
+          email = sanitized.email || undefined;
+          role = sanitized.role || undefined;
+          if (sanitized.guidId) {
+            baseUserId = sanitized.guidId;
+          } else if (sanitized.id) {
+            baseUserId = sanitized.id;
+          }
+        } else {
+          const rawGuid = u.guidId ?? u.userGuidId;
+          const rawId = u.id;
+          if (typeof rawGuid === 'string' && rawGuid.trim()) {
+            guidId = rawGuid.trim();
+            baseUserId = guidId;
+          } else if (rawId !== undefined && rawId !== null && String(rawId).trim()) {
+            baseUserId = String(rawId).trim();
+          }
+          if (typeof u.email === 'string') {
+            email = u.email;
+          }
+          if (typeof u.role === 'string') {
+            role = u.role;
+          } else if (Array.isArray(u.roles) && u.roles.length > 0) {
+            const firstRole = u.roles[0] as Record<string, unknown> | string;
+            role =
+              typeof firstRole === 'string'
+                ? firstRole
+                : typeof firstRole?.name === 'string'
+                  ? firstRole.name
+                  : undefined;
+          }
         }
       }
     } catch {
@@ -126,7 +149,11 @@ export async function resolveAttemptLearner(
       emailVerified,
       expiresAt: Date.now() + IDENTITY_TTL_MS,
     };
-    cache.set(cacheKey, resolved);
+    if (emailVerified === true) {
+      cache.set(cacheKey, resolved);
+    } else {
+      cache.delete(cacheKey);
+    }
   }
 
   // Preserve test-partition isolation header for integration & security test suites

@@ -39,9 +39,9 @@ export function ExtendedResponseRenderer({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs text-foreground-secondary">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-secondary">
         <span>Provide your structured clinical response:</span>
-        <Badge variant="outline" className="text-[10px] font-mono">
+        <Badge variant="outline" className="text-[10px] font-mono shrink-0">
           {wordCount} words
         </Badge>
       </div>
@@ -57,7 +57,7 @@ export function ExtendedResponseRenderer({
           value={essayText}
           onChange={handleChange}
           placeholder={isReview ? "No written response submitted" : "Document your clinical assessment, prioritization, and rationale..."}
-          className="w-full p-4 rounded-xl border border-border bg-background text-sm leading-relaxed focus:outline-brand-teal focus:ring-1 focus:ring-brand-teal text-foreground"
+          className="w-full p-3.5 sm:p-4 rounded-xl border border-border bg-background text-base sm:text-sm leading-relaxed focus:outline-brand-teal focus:ring-1 focus:ring-brand-teal text-foreground"
         />
         {isReview && !essayText.trim() && (
           <div className="text-xs font-medium text-foreground-secondary">

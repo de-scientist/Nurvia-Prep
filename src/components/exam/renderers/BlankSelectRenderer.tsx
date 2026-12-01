@@ -81,7 +81,7 @@ export function BlankSelectRenderer({
             <div
               key={blankKey}
               className={cn(
-                "rounded-xl border p-4 transition-colors space-y-2",
+                "rounded-xl border p-3.5 sm:p-4 transition-colors space-y-2",
                 isReview
                   ? isBlankCorrect
                     ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30"
@@ -91,7 +91,7 @@ export function BlankSelectRenderer({
                   : "border-border bg-background"
               )}
             >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3">
                 <label
                   htmlFor={`blank-${question.id}-${blankKey}`}
                   className="text-xs font-semibold text-foreground-secondary"
@@ -106,7 +106,7 @@ export function BlankSelectRenderer({
                   value={selectedOptId || (selectedOpt?.id ?? "")}
                   onChange={(e) => handleSelect(blankKey, e.target.value)}
                   className={cn(
-                    "h-10 min-w-[220px] rounded-lg border px-3 text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
+                    "min-h-[44px] sm:min-h-0 sm:h-10 w-full sm:w-auto sm:min-w-[220px] rounded-lg border px-3 text-base sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
                     isReview
                       ? isBlankCorrect
                         ? "border-emerald-500 text-emerald-900 dark:text-emerald-100"

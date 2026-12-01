@@ -19,7 +19,7 @@ export default function DashboardPreloader({
     return (
       <PageLoader
         fullscreen
-        message="Loading NURVIA Workspace…"
+        message="Loading QuizNurse Workspace…"
       />
     );
   }

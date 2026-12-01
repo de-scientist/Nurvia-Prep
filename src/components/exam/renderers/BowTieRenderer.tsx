@@ -129,9 +129,9 @@ export function BowTieRenderer({
 
   return (
     <div className="space-y-6">
-      <div className="text-xs text-foreground-secondary flex items-center justify-between gap-2">
+      <div className="text-xs text-foreground-secondary flex flex-wrap items-center justify-between gap-2">
         <span>Complete the clinical judgment Bow-Tie by selecting items for each column:</span>
-        <Badge variant="outline" className="text-[10px]">NGN NextGen Format</Badge>
+        <Badge variant="outline" className="text-[10px] shrink-0">NGN NextGen Format</Badge>
       </div>
 
       {isReview && !hasAnyBowTieSelection && (
@@ -140,9 +140,9 @@ export function BowTieRenderer({
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 p-4 rounded-2xl border border-border bg-surface-muted/40">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl border border-border bg-surface-muted/40">
         {/* Left: Actions to Take (Pick 2) */}
-        <div className="space-y-3 rounded-xl border border-border bg-background p-4 min-w-0">
+        <div className="space-y-3 rounded-xl border border-border bg-background p-3 sm:p-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="font-brand font-bold text-xs text-foreground uppercase tracking-wider">
               1. Actions to Take
@@ -160,11 +160,11 @@ export function BowTieRenderer({
                     aria-pressed={isSelected}
                     onClick={() => toggleAction(opt.id)}
                   className={cn(
-                    "w-full text-left p-3 rounded-lg border text-xs transition-all flex items-center justify-between gap-2",
+                    "w-full min-h-[44px] text-left p-3 rounded-lg border text-xs transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2",
                     renderBtnClass(isSelected, opt.isCorrect)
                   )}
                 >
-                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1" />
+                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words" />
                   {isReview && opt.isCorrect && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -184,7 +184,7 @@ export function BowTieRenderer({
         </div>
 
         {/* Center: Potential Condition (Pick 1) */}
-        <div className="space-y-3 rounded-xl border-2 border-brand-teal/40 bg-brand-teal/5 p-4 flex flex-col justify-between min-w-0">
+        <div className="space-y-3 rounded-xl border-2 border-brand-teal/40 bg-brand-teal/5 p-3 sm:p-4 flex flex-col justify-between min-w-0">
           <div>
             <div className="flex items-center justify-between gap-2 mb-3">
               <span className="font-brand font-bold text-xs text-brand-teal uppercase tracking-wider">
@@ -203,11 +203,11 @@ export function BowTieRenderer({
                     aria-pressed={isSelected}
                     onClick={() => setCondition(opt.id)}
                     className={cn(
-                      "w-full text-left p-3 rounded-lg border text-xs transition-all flex items-center justify-between gap-2",
+                      "w-full min-h-[44px] text-left p-3 rounded-lg border text-xs transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2",
                       renderBtnClass(isSelected, opt.isCorrect, true)
                     )}
                   >
-                    <RichQuestionContent content={opt.optionText} as="span" className="flex-1" />
+                    <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words" />
                     {isReview && opt.isCorrect && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -231,7 +231,7 @@ export function BowTieRenderer({
         </div>
 
         {/* Right: Parameters to Monitor (Pick 2) */}
-        <div className="space-y-3 rounded-xl border border-border bg-background p-4 min-w-0">
+        <div className="space-y-3 rounded-xl border border-border bg-background p-3 sm:p-4 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="font-brand font-bold text-xs text-foreground uppercase tracking-wider">
               3. Parameters to Monitor
@@ -246,13 +246,14 @@ export function BowTieRenderer({
                   key={opt.id}
                   type="button"
                   disabled={disabled}
+                  aria-pressed={isSelected}
                   onClick={() => toggleParam(opt.id)}
                   className={cn(
-                    "w-full text-left p-3 rounded-lg border text-xs transition-all flex items-center justify-between gap-2",
+                    "w-full min-h-[44px] text-left p-3 rounded-lg border text-xs transition-all flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2",
                     renderBtnClass(isSelected, opt.isCorrect)
                   )}
                 >
-                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1" />
+                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words" />
                   {isReview && opt.isCorrect && (
                     <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />

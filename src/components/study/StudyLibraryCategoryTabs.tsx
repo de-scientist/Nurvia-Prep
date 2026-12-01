@@ -226,7 +226,7 @@ export function StudyLibraryCategoryTabs({
                 aria-selected={isActive}
                 onClick={() => onSelectPathway(pathOption)}
                 className={cn(
-                  "rounded-md px-2.5 py-1 text-xs font-semibold transition-all shadow-2xs border",
+                  "rounded-md px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all shadow-2xs border",
                   isActive
                     ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                     : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
@@ -274,7 +274,7 @@ export function StudyLibraryCategoryTabs({
                     if (onSelectCourse) onSelectCourse("");
                   }}
                   className={cn(
-                    "rounded-lg px-2.5 sm:px-3 py-1 text-xs font-semibold transition-all border whitespace-nowrap shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                    "rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-semibold transition-all border whitespace-nowrap shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
                     isActive
                       ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                       : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"

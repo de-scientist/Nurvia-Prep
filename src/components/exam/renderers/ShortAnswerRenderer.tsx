@@ -70,7 +70,7 @@ export function ShortAnswerRenderer({
           disabled={disabled}
           placeholder={isReview ? "No answer submitted" : "Enter clinical answer..."}
           className={cn(
-            "h-12 text-sm font-semibold",
+            "h-12 text-base sm:text-sm font-semibold",
             isReview &&
               trimmedCurrent &&
               (isTextCorrect

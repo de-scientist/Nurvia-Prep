@@ -74,29 +74,63 @@ const cardActionsSrc = fs.readFileSync(
   "utf8"
 );
 
-// Tutor Mode button with filled Soft Sage background and slate text
+// Tutor Mode button uses semantic secondary teal styling inspired by All Subjects filter
 assert.ok(
-  cardActionsSrc.includes("bg-[#D6E9E3]") && cardActionsSrc.includes("text-[#193B42]"),
-  "Tutor Mode button uses filled Soft Sage background with Forest Slate text"
+  cardActionsSrc.includes("bg-brand-teal/15") &&
+    cardActionsSrc.includes("text-brand-tealDark") &&
+    cardActionsSrc.includes("border-brand-teal/40"),
+  "Enabled Tutor Mode button must use semantic translucent teal secondary styling"
 );
 assert.ok(
-  cardActionsSrc.includes("border-[#0A6265]/30"),
-  "Tutor Mode button has visible complementary teal stroke"
+  cardActionsSrc.includes("hover:bg-brand-teal/25") &&
+    cardActionsSrc.includes("hover:border-brand-teal/70"),
+  "Enabled Tutor Mode button must define clear hover background and border transitions"
 );
-console.log("[PASS] 6. Tutor Mode button has filled Soft Sage background with slate text and visible teal border.");
+assert.ok(
+  cardActionsSrc.includes("focus-visible:ring-2") &&
+    cardActionsSrc.includes("focus-visible:ring-brand-teal") &&
+    cardActionsSrc.includes("focus-visible:ring-offset-2"),
+  "Enabled Tutor Mode button must include accessible focus-visible teal ring styling"
+);
+assert.ok(
+  cardActionsSrc.includes("dark:bg-brand-teal/15") &&
+    cardActionsSrc.includes("dark:text-teal-200") &&
+    cardActionsSrc.includes("dark:border-brand-teal/40"),
+  "Enabled Tutor Mode button must include dark-mode secondary styling"
+);
+console.log("[PASS] 6. Enabled Tutor Mode button uses semantic secondary teal styling with hover, focus-visible, and dark-mode states.");
+
+// Disabled Tutor Mode button remains disabled and visually muted
+assert.ok(
+  cardActionsSrc.includes('title="Tutor mode is not enabled for this examination."') &&
+    cardActionsSrc.includes("bg-surface-muted") &&
+    cardActionsSrc.includes("text-foreground-muted") &&
+    cardActionsSrc.includes("cursor-not-allowed"),
+  "Unavailable Tutor Mode button must remain disabled with muted surface styling"
+);
+console.log("[PASS] 7. Unavailable Tutor Mode button remains disabled and visually muted.");
+
+// Tutor Mode launch behavior preserved
+assert.ok(
+  cardActionsSrc.includes('buildStudySessionHref(studySet.id, "Tutor", studySet.allowedLayouts)') &&
+    cardActionsSrc.includes('handleLaunchMode("Tutor", e)') &&
+    cardActionsSrc.includes('checkingMode === "Tutor"'),
+  "Tutor Mode CTA must preserve Link destination, launch handler, and verification loading state"
+);
+console.log("[PASS] 8. Tutor Mode launch handler, destination, and verification state remain intact.");
 
 // Distinguishable from Exam Mode
 assert.ok(
   cardActionsSrc.includes("bg-brand-teal") && cardActionsSrc.includes("text-white"),
   "Exam Mode button maintains solid deep teal background and white text for high contrast distinction"
 );
-console.log("[PASS] 7. Exam Mode and Tutor Mode remain visually distinguishable.");
+console.log("[PASS] 9. Exam Mode and Tutor Mode remain visually distinguishable.");
 
 // Accessible and compact dimensions preserved
 assert.ok(
   cardActionsSrc.includes("h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md"),
   "Tutor Mode maintains compact h-7.5 dimensions and accessible typography"
 );
-console.log("[PASS] 8. Button dimensions and typography remain compact and accessible.");
+console.log("[PASS] 10. Button dimensions and typography remain compact and accessible.");
 
 console.log("\nALL WORKSTREAM 2 VERIFICATIONS PASSED SUCCESSFULLY!");

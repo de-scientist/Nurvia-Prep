@@ -72,7 +72,7 @@ export function TrueFalseRenderer({
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
         {[trueOpt, falseOpt].map((opt) => {
           const isTrue = opt.optionText.toLowerCase().includes("true");
           const normalizedSelected = selectedChoice?.toLowerCase().trim();
@@ -105,7 +105,7 @@ export function TrueFalseRenderer({
               aria-pressed={isSelected}
               onClick={() => handleSelect(opt.id)}
               className={cn(
-                "p-6 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 font-brand font-bold text-lg",
+                "p-4 sm:p-6 min-h-[56px] min-w-0 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 font-brand font-bold text-base sm:text-lg",
                 disabled && "cursor-default",
                 borderClass
               )}

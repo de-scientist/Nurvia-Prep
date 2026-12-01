@@ -1,13 +1,16 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { ResponsiveModal } from "@/components/ui/responsive-modal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { UserAccountMenu } from "@/components/layout/user-account-menu";
+import { ExamExitConfirmationModal } from "@/components/exam/ExamExitConfirmationModal";
 import { useOptionalAuth } from "@/components/auth/auth-provider";
+import { evaluateCountdownTick } from "@/lib/attempts/autosave-tracker.mjs";
 import type { ExamLayout, ExamModePermissionsDto } from "@/lib/api-types";
 import {
   Clock,
@@ -22,6 +25,8 @@ import {
   Lock,
   Rows3,
   LayoutList,
+  SlidersHorizontal,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +60,9 @@ interface ExamShellProps {
   isTimed?: boolean;
   elapsedSeconds?: number;
   stageBar?: React.ReactNode;
+  isActiveAttempt?: boolean;
+  onSaveAndExit?: () => Promise<boolean>;
+  exitHref?: string;
 }
 
 export function ExamShell({
@@ -87,14 +95,78 @@ export function ExamShell({
   isTimed = true,
   elapsedSeconds: propElapsedSeconds = 0,
   stageBar,
+  isActiveAttempt = false,
+  onSaveAndExit,
+  exitHref = "/learner",
 }: ExamShellProps) {
+  const router = useRouter();
   const auth = useOptionalAuth();
   const user = auth?.user;
   const [internalSeconds, setInternalSeconds] = React.useState(propSecondsRemaining ?? 5400);
   const [isPaused, setIsPaused] = React.useState(false);
   const [internalElapsed, setInternalElapsed] = React.useState(propElapsedSeconds);
   const [showCalculator, setShowCalculator] = React.useState(false);
+  const [showMobileTools, setShowMobileTools] = React.useState(false);
   const [modeNotice, setModeNotice] = React.useState<string | null>(null);
+
+  // Explicit Exit Confirmation state for active attempts
+  const [showExitModal, setShowExitModal] = React.useState(false);
+  const [isExiting, setIsExiting] = React.useState(false);
+  const [exitError, setExitError] = React.useState<string | null>(null);
+  const isExitingRef = React.useRef(false);
+  const hasExitedRef = React.useRef(false);
+
+  const shouldConfirmExit = Boolean(isActiveAttempt && (mode === "Exam" || mode === "Tutor"));
+
+  // Browser-level guard against accidental tab close / reload during active attempts
+  React.useEffect(() => {
+    if (!shouldConfirmExit) return;
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (hasExitedRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [shouldConfirmExit]);
+
+  const handleRequestExit = React.useCallback(() => {
+    setShowMobileTools(false);
+    if (shouldConfirmExit) {
+      setExitError(null);
+      setShowExitModal(true);
+      return;
+    }
+    router.push(exitHref);
+  }, [shouldConfirmExit, router, exitHref]);
+
+  const handleConfirmSaveAndExit = React.useCallback(async () => {
+    if (isExitingRef.current || hasExitedRef.current) return;
+    isExitingRef.current = true;
+    setIsExiting(true);
+    setExitError(null);
+
+    try {
+      const saved = onSaveAndExit ? await onSaveAndExit() : true;
+      if (!saved) {
+        isExitingRef.current = false;
+        setIsExiting(false);
+        setExitError(
+          "Your latest answers could not be saved. You are still in your active session—check your connection and retry."
+        );
+        return;
+      }
+      hasExitedRef.current = true;
+      setShowExitModal(false);
+      router.push(exitHref);
+    } catch {
+      isExitingRef.current = false;
+      setIsExiting(false);
+      setExitError(
+        "A network error prevented saving your progress. You are still in your active session—please retry."
+      );
+    }
+  }, [onSaveAndExit, router, exitHref]);
 
   // Real Interactive Nursing Calculator State (Dosage + IV Drip)
   const [calcTab, setCalcTab] = React.useState<"dosage" | "iv">("dosage");
@@ -112,25 +184,30 @@ export function ExamShell({
   }, [propSecondsRemaining]);
 
   React.useEffect(() => {
-    if (isPaused || !showTimer) return;
+    if (isPaused || isExiting || hasExitedRef.current || !showTimer) return;
     if (!isTimed) {
       const elapsedInterval = setInterval(() => {
+        if (isExitingRef.current || hasExitedRef.current) return;
         setInternalElapsed((prev) => prev + 1);
       }, 1000);
       return () => clearInterval(elapsedInterval);
     }
     const interval = setInterval(() => {
       setInternalSeconds((prev) => {
-        if (prev <= 1) {
+        const tick = evaluateCountdownTick({
+          prevSeconds: prev,
+          isExiting: isExitingRef.current,
+          hasExited: hasExitedRef.current,
+        });
+        if (tick.shouldExpire) {
           clearInterval(interval);
           onTimerExpired?.();
-          return 0;
         }
-        return prev - 1;
+        return tick.nextSeconds;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isPaused, isTimed, onTimerExpired, showTimer]);
+  }, [isPaused, isExiting, isTimed, onTimerExpired, showTimer]);
 
   React.useEffect(() => {
     setInternalElapsed(propElapsedSeconds);
@@ -213,41 +290,53 @@ export function ExamShell({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-background text-foreground">
-      {/* Focused Exam Top Header */}
-      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md px-4 py-2.5 sm:px-6 overflow-x-clip">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-          {/* Left: Brand & Exam Title */}
-          <div className="flex items-center gap-3 min-w-0">
-            <Logo size="sm" variant="symbol" href="/learner" />
+    <div
+      className="flex min-h-[100dvh] flex-col bg-background text-foreground"
+      style={{ "--exam-header-height": "58px" } as React.CSSProperties}
+    >
+      {/* Focused Compact Exam Top Header */}
+      <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md pt-safe">
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
+          {/* Left: Brand Monogram & Compact Exam Identity */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
+            <button
+              type="button"
+              onClick={handleRequestExit}
+              aria-label={shouldConfirmExit ? "Exit examination to dashboard" : "Return to Learner Dashboard"}
+              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+            >
+              <Logo size="sm" variant="symbol" withLink={false} />
+            </button>
             <div className="flex flex-col min-w-0">
-              <span className="text-xs font-bold text-foreground truncate max-w-[200px] sm:max-w-xs lg:max-w-sm">
+              <span className="text-xs font-bold text-foreground truncate max-w-[140px] min-[375px]:max-w-[170px] sm:max-w-xs lg:max-w-sm">
                 {examTitle}
               </span>
-              <div className="flex items-center gap-2 text-[11px] text-foreground-secondary flex-wrap">
-                <span>
-                  Question <strong>{Math.min(currentQuestion, Math.max(totalQuestions, 1))}</strong> of{" "}
-                  {totalQuestions}
+              <div className="flex items-center gap-1.5 text-[11px] text-foreground-secondary">
+                <span className="whitespace-nowrap">
+                  <span className="hidden sm:inline">Question </span>
+                  <span className="sm:hidden">Q</span>
+                  <strong>{Math.min(currentQuestion, Math.max(totalQuestions, 1))}</strong>/{totalQuestions}
                   {configuredQuestionCount &&
                   configuredQuestionCount > 0 &&
-                  configuredQuestionCount !== totalQuestions
-                    ? ` (Configured: ${configuredQuestionCount})`
-                    : ""}
+                  configuredQuestionCount !== totalQuestions ? (
+                    <span className="hidden md:inline">{` (Configured: ${configuredQuestionCount})`}</span>
+                  ) : null}
                 </span>
-                <span className="text-border">•</span>
+                <span className="text-border" aria-hidden="true">•</span>
                 <Badge
                   variant={mode === "Review" ? "teal" : mode === "Exam" ? "destructive" : "info"}
-                  className="text-[10px] py-0 px-2"
+                  className="text-[10px] py-0 px-1.5 sm:px-2 whitespace-nowrap"
                 >
-                  {modeBadge || `${mode} Mode`}
+                  <span className="hidden sm:inline">{modeBadge || `${mode} Mode`}</span>
+                  <span className="sm:hidden">{mode}</span>
                 </Badge>
                 {pathway && (
-                  <Badge variant="outline" className="text-[10px] py-0 px-2">
+                  <Badge variant="outline" className="hidden md:inline-flex text-[10px] py-0 px-2">
                     {pathway}
                   </Badge>
                 )}
                 {examCategory && (
-                  <Badge variant="outline" className="hidden sm:inline-flex text-[10px] py-0 px-2">
+                  <Badge variant="outline" className="hidden lg:inline-flex text-[10px] py-0 px-2">
                     {examCategory}
                   </Badge>
                 )}
@@ -255,8 +344,8 @@ export function ExamShell({
             </div>
           </div>
 
-          {/* Center-Left: Segmented Mode Switcher & Layout Switcher */}
-          <div className="flex flex-wrap items-center gap-2">
+          {/* Desktop Center-Left: Segmented Mode Switcher & Layout Switcher */}
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
             {onModeChange && (
               <div
                 role="group"
@@ -299,6 +388,7 @@ export function ExamShell({
                 <button
                   type="button"
                   onClick={() => onLayoutChange("Sequential")}
+                  aria-label="Sequential layout: one question per step"
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
                     layoutMode === "Sequential"
@@ -308,11 +398,12 @@ export function ExamShell({
                   title="One question per step (Sequential)"
                 >
                   <Rows3 className="w-3 h-3 text-brand-teal" />
-                  <span className="hidden sm:inline">Sequential</span>
+                  <span>Sequential</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => onLayoutChange("AllInOne")}
+                  aria-label="All-in-One layout: all questions scrollable together"
                   className={cn(
                     "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
                     layoutMode === "AllInOne"
@@ -322,14 +413,14 @@ export function ExamShell({
                   title="All questions scrollable together (All-in-One)"
                 >
                   <LayoutList className="w-3 h-3 text-brand-teal" />
-                  <span className="hidden sm:inline">All-in-One</span>
+                  <span>All-in-One</span>
                 </button>
               </div>
             )}
           </div>
 
-          {/* Center-Right: Progress */}
-          <div className="hidden xl:flex flex-col items-center w-44">
+          {/* Desktop Center-Right: Progress */}
+          <div className="hidden xl:flex flex-col items-center w-40 shrink-0">
             <div className="w-full flex justify-between text-[11px] text-foreground-muted mb-1 font-medium">
               <span>Progress</span>
               <span>{Math.round(progressPct)}%</span>
@@ -342,18 +433,18 @@ export function ExamShell({
             </div>
           </div>
 
-          {/* Right: Timer, Autosave, Calculator, Flag, Account & Submit */}
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          {/* Right: Essential Exam Controls (Compact on mobile; full toolbar on lg+) */}
+          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {showTimer && (
-              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface-muted border border-border font-mono text-xs font-bold text-foreground">
-                <Clock className="w-3.5 h-3.5 text-brand-teal" />
-                <span>{isTimed ? formatTime(secondsRemaining) : `Elapsed ${formatTime(internalElapsed)}`}</span>
+              <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-surface-muted border border-border font-mono text-[11px] sm:text-xs font-bold text-foreground whitespace-nowrap">
+                <Clock className="w-3.5 h-3.5 text-brand-teal shrink-0" aria-hidden="true" />
+                <span>{isTimed ? formatTime(secondsRemaining) : formatTime(internalElapsed)}</span>
                 <button
                   type="button"
                   onClick={() => setIsPaused(!isPaused)}
-                  className="ml-0.5 p-0.5 hover:text-primary transition-colors"
+                  className="ml-0.5 inline-flex h-6 w-6 items-center justify-center rounded hover:text-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
                   title={isPaused ? "Resume exam" : "Pause exam"}
-                  aria-label="Pause or Resume Timer"
+                  aria-label={isPaused ? "Resume timer" : "Pause timer"}
                 >
                   {isPaused ? <Play className="w-3 h-3 text-emerald-600" /> : <Pause className="w-3 h-3" />}
                 </button>
@@ -361,17 +452,17 @@ export function ExamShell({
             )}
 
             {autosaveStatus !== "idle" && (
-              <div role="status" aria-live="polite" className="flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-medium whitespace-nowrap">
+              <div role="status" aria-live="polite" className="flex items-center gap-1 px-1 py-1 rounded text-[11px] font-medium whitespace-nowrap">
                 {autosaveStatus === "saving" && (
-                  <span className="flex items-center gap-1 text-amber-500 animate-pulse">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    Saving...
+                  <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 animate-pulse" title="Saving answer">
+                    <span className="w-2 h-2 rounded-full bg-amber-500" />
+                    <span className="hidden md:inline">Saving...</span>
                   </span>
                 )}
                 {autosaveStatus === "saved" && (
-                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                  <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400" title="Answer saved">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    Answer saved.
+                    <span className="hidden md:inline">Answer saved.</span>
                   </span>
                 )}
                 {autosaveStatus === "error" && (
@@ -383,7 +474,7 @@ export function ExamShell({
                     aria-label="Retry saving your latest answer"
                   >
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    Save failed — retry
+                    <span className="hidden sm:inline">Retry save</span>
                   </button>
                 )}
               </div>
@@ -394,28 +485,43 @@ export function ExamShell({
                 variant="outline"
                 size="sm"
                 onClick={onOpenQuestionGrid}
-                className="text-xs h-8 px-2 sm:px-2.5 text-foreground"
+                aria-label="Open Question Grid"
+                className="text-xs h-9 w-9 sm:h-8 sm:w-auto px-0 sm:px-2.5 text-foreground shrink-0"
                 title="Open Question Grid"
               >
-                <FileText className="w-3.5 h-3.5 sm:mr-1 text-brand-teal" />
+                <FileText className="w-4 h-4 sm:w-3.5 sm:h-3.5 sm:mr-1 text-brand-teal" />
                 <span className="hidden sm:inline">
                   Grid{answeredCount !== undefined ? ` (${answeredCount}/${totalQuestions})` : ""}
                 </span>
               </Button>
             )}
 
+            {/* Mobile Tools Trigger (<lg) — exposes Mode, Layout, Calc, Flag, Theme, Account without header bloat */}
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setShowMobileTools(true)}
+              aria-label="Exam tools and settings"
+              className="lg:hidden h-9 w-9 p-0 shrink-0 text-foreground"
+              title="Exam tools & settings"
+            >
+              <SlidersHorizontal className="w-4 h-4" />
+            </Button>
+
+            {/* Desktop-only toolbar items (also in Mobile Tools modal on <lg) */}
             <Button
               variant="outline"
               size="sm"
               onClick={() => setShowCalculator(!showCalculator)}
+              aria-label="Open Clinical Dosage and IV Calculator"
               className={cn(
-                "text-xs h-8 px-2 sm:px-2.5",
+                "hidden lg:inline-flex text-xs h-8 px-2.5 shrink-0",
                 showCalculator && "border-brand-teal text-brand-teal"
               )}
               title="Clinical Dosage & IV Calculator"
             >
-              <Calculator className="w-3.5 h-3.5 sm:mr-1" />
-              <span className="hidden md:inline">Calc</span>
+              <Calculator className="w-3.5 h-3.5 mr-1" />
+              <span>Calc</span>
             </Button>
 
             {showFlag && (
@@ -423,194 +529,393 @@ export function ExamShell({
                 variant="outline"
                 size="sm"
                 onClick={onToggleFlag}
+                aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
                 className={cn(
-                  "text-xs h-8 px-2 sm:px-2.5",
+                  "hidden lg:inline-flex text-xs h-8 px-2.5 shrink-0",
                   isFlagged &&
                     "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
                 )}
                 title="Flag question for review"
               >
-                <Bookmark className={cn("w-3.5 h-3.5 sm:mr-1", isFlagged && "fill-amber-500")} />
-                <span className="hidden lg:inline">{isFlagged ? "Flagged" : "Flag"}</span>
+                <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
+                <span>{isFlagged ? "Flagged" : "Flag"}</span>
               </Button>
             )}
 
-            <ThemeToggle />
+            <div className="hidden lg:flex items-center">
+              <ThemeToggle />
+            </div>
 
-            {user && <UserAccountMenu avatarUrl={user.avatarUrl ?? null} />}
+            {user && (
+              <div className="hidden lg:flex items-center">
+                <UserAccountMenu avatarUrl={user.avatarUrl ?? null} />
+              </div>
+            )}
 
-            <Link href="/learner">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs h-8 px-2 text-foreground-secondary hover:text-foreground"
-                title="Return to Learner Dashboard"
-              >
-                <LogOut className="w-3.5 h-3.5 sm:mr-1" />
-                <span className="hidden xl:inline">Exit</span>
-              </Button>
-            </Link>
+            {/* Always-discoverable Exit Action (intercepts active attempts for Save & Exit confirmation) */}
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={handleRequestExit}
+              aria-label="Exit examination"
+              data-testid="exam-exit-button"
+              className="text-xs h-9 w-9 sm:h-8 sm:w-auto px-0 sm:px-2 text-foreground-secondary hover:text-foreground shrink-0"
+              title={shouldConfirmExit ? "Save & Exit to Dashboard" : "Return to Learner Dashboard"}
+            >
+              <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5 sm:mr-1" />
+              <span className="hidden xl:inline">Exit</span>
+            </Button>
 
             {showSubmitExam && (
               <Button
                 variant="primary"
                 size="sm"
                 onClick={onSubmitExam}
-                className="text-xs h-8 px-3 font-semibold"
+                className="text-xs h-9 sm:h-8 px-2.5 sm:px-3 font-semibold whitespace-nowrap shrink-0"
               >
-                Finish Exam
+                <span className="hidden sm:inline">Finish Exam</span>
+                <span className="sm:hidden">Finish</span>
               </Button>
             )}
           </div>
         </div>
 
+        {/* Thin compact mobile/tablet progress hairline (<xl) */}
+        <div className="xl:hidden h-0.5 w-full bg-surface-muted overflow-hidden" aria-hidden="true">
+          <div
+            className="h-full bg-brand-teal transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
         {modeNotice && (
-          <div className="mx-auto max-w-7xl mt-2 rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/50 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-2">
-            <span>{modeNotice}</span>
-            <button
-              type="button"
-              onClick={() => setModeNotice(null)}
-              className="text-[11px] font-semibold underline"
-            >
-              Dismiss
-            </button>
+          <div className="mx-auto max-w-7xl px-3 sm:px-6 pb-2">
+            <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/50 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-100 flex items-center justify-between gap-2">
+              <span>{modeNotice}</span>
+              <button
+                type="button"
+                onClick={() => setModeNotice(null)}
+                className="text-[11px] font-semibold underline shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
           </div>
         )}
-        {stageBar}
       </header>
 
-      {/* Live Working Clinical Calculator Widget */}
-      {showCalculator && (
-        <div className="fixed top-16 right-4 sm:right-6 z-50 w-80 rounded-xl border border-border bg-surface shadow-xl p-4 space-y-3">
-          <div className="flex items-center justify-between border-b border-border pb-2">
-            <span className="font-brand font-bold text-xs flex items-center gap-1.5 text-foreground">
-              <Calculator className="w-4 h-4 text-brand-teal" /> Clinical Nursing Calculator
-            </span>
-            <button
-              type="button"
-              onClick={() => setShowCalculator(false)}
-              className="text-foreground-secondary hover:text-foreground text-xs px-1"
-              aria-label="Close calculator"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-0.5 text-[11px] font-semibold">
-            <button
-              type="button"
-              onClick={() => setCalcTab("dosage")}
-              className={cn(
-                "rounded-md py-1 transition-colors",
-                calcTab === "dosage" ? "bg-surface text-foreground shadow-xs" : "text-foreground-secondary"
-              )}
-            >
-              Dosage (D/H × V)
-            </button>
-            <button
-              type="button"
-              onClick={() => setCalcTab("iv")}
-              className={cn(
-                "rounded-md py-1 transition-colors",
-                calcTab === "iv" ? "bg-surface text-foreground shadow-xs" : "text-foreground-secondary"
-              )}
-            >
-              IV Drip Rate
-            </button>
-          </div>
-
-          {calcTab === "dosage" ? (
-            <div className="space-y-2 text-xs">
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Desired Dose (D)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={desiredDose}
-                  onChange={(e) => setDesiredDose(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Dose on Hand (H)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={doseOnHand}
-                  onChange={(e) => setDoseOnHand(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Vehicle Quantity (V)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={vehicleQty}
-                  onChange={(e) => setVehicleQty(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div className="pt-2 border-t border-border flex justify-between font-bold text-xs text-brand-teal">
-                <span>(D / H) × V</span>
-                <span className="font-mono">
-                  {dosageResult !== null ? `Result: ${dosageResult}` : "Enter H > 0"}
-                </span>
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-2 text-xs">
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Total Volume (mL)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={ivVolume}
-                  onChange={(e) => setIvVolume(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Drop Factor (gtt/mL)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={ivDropFactor}
-                  onChange={(e) => setIvDropFactor(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div>
-                <label className="text-[11px] font-semibold text-foreground-secondary">Infusion Time (minutes)</label>
-                <input
-                  type="number"
-                  step="any"
-                  value={ivMinutes}
-                  onChange={(e) => setIvMinutes(e.target.value)}
-                  className="w-full h-8 px-2 rounded border border-border bg-background text-xs font-mono"
-                />
-              </div>
-              <div className="pt-2 border-t border-border flex flex-col gap-0.5 font-bold text-xs text-brand-teal">
-                <div className="flex justify-between">
-                  <span>Manual Flow Rate:</span>
-                  <span className="font-mono">
-                    {ivResult ? `${ivResult.gttPerMin} gtt/min` : "Enter time > 0"}
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px] text-foreground-secondary">
-                  <span>Pump Rate:</span>
-                  <span className="font-mono">
-                    {ivResult ? `${ivResult.mlPerHr} mL/hr` : "—"}
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
+      {/* Stage Progress Bar rendered outside sticky header so mobile scrolling frees full viewport */}
+      {stageBar && (
+        <div className="border-b border-border/60 bg-surface/60 px-3 pb-2 sm:px-6">
+          {stageBar}
         </div>
       )}
 
+      {/* Mobile Tools Sheet (<lg) */}
+      <ResponsiveModal
+        open={showMobileTools}
+        onClose={() => setShowMobileTools(false)}
+        ariaLabel="Examination Tools and Controls"
+        panelClassName="max-w-sm p-4 space-y-4"
+      >
+        <div className="flex items-center justify-between border-b border-border pb-2.5">
+          <h2 className="font-brand text-sm font-bold text-foreground">Exam Tools &amp; Controls</h2>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowMobileTools(false)}
+            aria-label="Close exam tools"
+            className="h-10 w-10"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        {onModeChange && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted">
+              Learning Mode
+            </p>
+            <div role="group" aria-label="Examination Mode Switcher" className="grid grid-cols-3 gap-1.5">
+              {modeOptions.map((opt) => {
+                const isActive = mode === opt.key;
+                const locked = !opt.allowed && !isActive;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    aria-disabled={locked}
+                    onClick={() => {
+                      handleModeClick(opt);
+                      if (!locked) setShowMobileTools(false);
+                    }}
+                    className={cn(
+                      "min-h-[44px] inline-flex items-center justify-center gap-1 rounded-lg border px-2 py-2 text-xs font-semibold transition-all",
+                      isActive
+                        ? "bg-brand-teal text-white border-brand-teal"
+                        : locked
+                          ? "border-border bg-surface-muted/50 text-foreground-muted/70"
+                          : "border-border bg-background text-foreground hover:bg-surface-muted"
+                    )}
+                  >
+                    {locked && <Lock className="w-3 h-3" />}
+                    <span>{opt.key}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {onLayoutChange && allowLayoutSwitching && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-foreground-muted">
+              Question Layout
+            </p>
+            <div role="group" aria-label="Question Layout" className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  onLayoutChange("Sequential");
+                  setShowMobileTools(false);
+                }}
+                className={cn(
+                  "min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold",
+                  layoutMode === "Sequential"
+                    ? "border-brand-teal bg-brand-teal/10 text-brand-teal"
+                    : "border-border bg-background text-foreground-secondary"
+                )}
+              >
+                <Rows3 className="w-3.5 h-3.5" />
+                <span>Sequential</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onLayoutChange("AllInOne");
+                  setShowMobileTools(false);
+                }}
+                className={cn(
+                  "min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold",
+                  layoutMode === "AllInOne"
+                    ? "border-brand-teal bg-brand-teal/10 text-brand-teal"
+                    : "border-border bg-background text-foreground-secondary"
+                )}
+              >
+                <LayoutList className="w-3.5 h-3.5" />
+                <span>All-in-One</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setShowMobileTools(false);
+              setShowCalculator(true);
+            }}
+            className="min-h-[44px] text-xs justify-center gap-1.5"
+          >
+            <Calculator className="w-4 h-4 text-brand-teal" />
+            <span>Calculator</span>
+          </Button>
+          {showFlag && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                onToggleFlag?.();
+                setShowMobileTools(false);
+              }}
+              className={cn(
+                "min-h-[44px] text-xs justify-center gap-1.5",
+                isFlagged && "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+              )}
+            >
+              <Bookmark className={cn("w-4 h-4", isFlagged && "fill-amber-500")} />
+              <span>{isFlagged ? "Flagged" : "Flag Item"}</span>
+            </Button>
+          )}
+        </div>
+
+        <div className="flex items-center justify-between border-t border-border pt-3">
+          <div className="flex items-center gap-2">
+            {user && <UserAccountMenu avatarUrl={user.avatarUrl ?? null} />}
+            <ThemeToggle />
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRequestExit}
+            className="min-h-[44px] text-xs gap-1.5"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>{shouldConfirmExit ? "Save & Exit" : "Exit"}</span>
+          </Button>
+        </div>
+      </ResponsiveModal>
+
+      {/* Viewport-Safe Clinical Calculator Modal */}
+      <ResponsiveModal
+        open={showCalculator}
+        onClose={() => setShowCalculator(false)}
+        ariaLabel="Clinical Nursing Calculator"
+        panelClassName="max-w-sm p-4 space-y-3"
+      >
+        <div className="flex items-center justify-between border-b border-border pb-2">
+          <span className="font-brand font-bold text-xs flex items-center gap-1.5 text-foreground">
+            <Calculator className="w-4 h-4 text-brand-teal" /> Clinical Nursing Calculator
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowCalculator(false)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-foreground-secondary hover:text-foreground hover:bg-surface-muted text-xs"
+            aria-label="Close calculator"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-0.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setCalcTab("dosage")}
+            className={cn(
+              "min-h-[38px] rounded-md py-1.5 transition-colors",
+              calcTab === "dosage" ? "bg-surface text-foreground shadow-xs" : "text-foreground-secondary"
+            )}
+          >
+            Dosage (D/H × V)
+          </button>
+          <button
+            type="button"
+            onClick={() => setCalcTab("iv")}
+            className={cn(
+              "min-h-[38px] rounded-md py-1.5 transition-colors",
+              calcTab === "iv" ? "bg-surface text-foreground shadow-xs" : "text-foreground-secondary"
+            )}
+          >
+            IV Drip Rate
+          </button>
+        </div>
+
+        {calcTab === "dosage" ? (
+          <div className="space-y-2.5 text-xs">
+            <div>
+              <label htmlFor="calc-desired-dose" className="text-[11px] font-semibold text-foreground-secondary">Desired Dose (D)</label>
+              <input
+                id="calc-desired-dose"
+                type="number"
+                step="any"
+                value={desiredDose}
+                onChange={(e) => setDesiredDose(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="calc-dose-on-hand" className="text-[11px] font-semibold text-foreground-secondary">Dose on Hand (H)</label>
+              <input
+                id="calc-dose-on-hand"
+                type="number"
+                step="any"
+                value={doseOnHand}
+                onChange={(e) => setDoseOnHand(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="calc-vehicle-qty" className="text-[11px] font-semibold text-foreground-secondary">Vehicle Quantity (V)</label>
+              <input
+                id="calc-vehicle-qty"
+                type="number"
+                step="any"
+                value={vehicleQty}
+                onChange={(e) => setVehicleQty(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div className="pt-2 border-t border-border flex justify-between font-bold text-xs text-brand-teal">
+              <span>(D / H) × V</span>
+              <span className="font-mono">
+                {dosageResult !== null ? `Result: ${dosageResult}` : "Enter H > 0"}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2.5 text-xs">
+            <div>
+              <label htmlFor="calc-iv-volume" className="text-[11px] font-semibold text-foreground-secondary">Total Volume (mL)</label>
+              <input
+                id="calc-iv-volume"
+                type="number"
+                step="any"
+                value={ivVolume}
+                onChange={(e) => setIvVolume(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="calc-iv-drop-factor" className="text-[11px] font-semibold text-foreground-secondary">Drop Factor (gtt/mL)</label>
+              <input
+                id="calc-iv-drop-factor"
+                type="number"
+                step="any"
+                value={ivDropFactor}
+                onChange={(e) => setIvDropFactor(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div>
+              <label htmlFor="calc-iv-minutes" className="text-[11px] font-semibold text-foreground-secondary">Infusion Time (minutes)</label>
+              <input
+                id="calc-iv-minutes"
+                type="number"
+                step="any"
+                value={ivMinutes}
+                onChange={(e) => setIvMinutes(e.target.value)}
+                className="w-full h-10 sm:h-9 px-2.5 rounded-lg border border-border bg-background text-base sm:text-xs font-mono"
+              />
+            </div>
+            <div className="pt-2 border-t border-border flex flex-col gap-0.5 font-bold text-xs text-brand-teal">
+              <div className="flex justify-between">
+                <span>Manual Flow Rate:</span>
+                <span className="font-mono">
+                  {ivResult ? `${ivResult.gttPerMin} gtt/min` : "Enter time > 0"}
+                </span>
+              </div>
+              <div className="flex justify-between text-[11px] text-foreground-secondary">
+                <span>Pump Rate:</span>
+                <span className="font-mono">
+                  {ivResult ? `${ivResult.mlPerHr} mL/hr` : "—"}
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+      </ResponsiveModal>
+
+      {/* Explicit Exit Confirmation Modal for Active Exam/Tutor Attempts */}
+      <ExamExitConfirmationModal
+        open={showExitModal}
+        examTitle={examTitle}
+        mode={mode}
+        answeredCount={answeredCount}
+        totalQuestions={totalQuestions}
+        isSaving={isExiting}
+        saveError={exitError}
+        onCancel={() => {
+          setExitError(null);
+          setShowExitModal(false);
+        }}
+        onConfirmSaveAndExit={() => void handleConfirmSaveAndExit()}
+      />
+
       {/* Main Examination Canvas */}
-      <main className="flex-1 mx-auto max-w-6xl w-full p-4 sm:p-6 lg:p-8">{children}</main>
+      <main className="flex-1 mx-auto max-w-6xl w-full p-3.5 sm:p-6 lg:p-8">{children}</main>
     </div>
   );
 }

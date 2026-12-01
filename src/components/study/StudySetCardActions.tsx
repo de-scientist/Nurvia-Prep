@@ -57,7 +57,7 @@ export function StudySetCardActions({
   studySet,
 }: StudySetCardActionsProps) {
   const router = useRouter();
-  const { status, user } = useAuth();
+  const { status, user, verificationStatus, recheckVerification } = useAuth();
   const feedback = useFeedback();
   const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Tutor" | null>(null);
 
@@ -104,7 +104,22 @@ export function StudySetCardActions({
       return;
     }
 
-    if (status === "authenticated" && user?.emailVerified === false) {
+    let resolvedVerification = verificationStatus;
+    if (status === "authenticated" && resolvedVerification === "loading") {
+      setCheckingMode(mode);
+      resolvedVerification = await recheckVerification({ force: false });
+      setCheckingMode(null);
+    }
+
+    if (status === "authenticated" && resolvedVerification === "error") {
+      feedback.showWarning(
+        "We couldn't confirm your email verification status right now. Please try again in a moment.",
+        "Verification Check Unavailable"
+      );
+      return;
+    }
+
+    if (status === "authenticated" && (resolvedVerification === "unverified" || user?.emailVerified === false)) {
       persistReturnCtx();
       feedback.showWarning(
         "Please verify your email address before launching " + mode + " Mode.",
@@ -168,22 +183,22 @@ export function StudySetCardActions({
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1.5 border-t border-border/60 w-full">
+    <div className="grid grid-cols-2 gap-1 sm:gap-1.5 pt-2 border-t border-border/60 w-full min-w-0">
       {canTutor ? (
         <Link
           href={buildStudySessionHref(studySet.id, "Tutor", studySet.allowedLayouts)}
           onClick={(e) => handleLaunchMode("Tutor", e)}
-          className="block w-full"
+          className="block w-full min-w-0"
         >
           <Button
             variant="outline"
             size="sm"
             disabled={checkingMode !== null}
-            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#D6E9E3] hover:bg-[#E5EFF7] text-[#193B42] border-[#0A6265]/30 hover:border-[#0A6265] shadow-xs dark:bg-teal-950/30 dark:text-teal-200 dark:border-teal-800/50 dark:hover:bg-teal-900/40 transition-colors"
+            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-colors hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
           >
             {checkingMode === "Tutor" ? (
               <>
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
                 Verifying…
               </>
             ) : (
@@ -198,7 +213,7 @@ export function StudySetCardActions({
           size="sm"
           disabled
           title="Tutor mode is not enabled for this examination."
-          className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-[#EBF4F1]/60 text-[#0A6265]/50 border-[#0A6265]/15 dark:bg-teal-950/20 dark:text-teal-400/40 opacity-50 cursor-not-allowed"
+          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed"
         >
           Tutor Mode
         </Button>
@@ -208,16 +223,16 @@ export function StudySetCardActions({
         <Link
           href={buildStudySessionHref(studySet.id, "Exam", studySet.allowedLayouts)}
           onClick={(e) => handleLaunchMode("Exam", e)}
-          className="block w-full"
+          className="block w-full min-w-0"
         >
           <Button
             size="sm"
             disabled={checkingMode !== null}
-            className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
+            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
           >
             {checkingMode === "Exam" ? (
               <>
-                <Loader2 className="mr-1 h-3 w-3 animate-spin" />
+                <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
                 Verifying…
               </>
             ) : (
@@ -231,7 +246,7 @@ export function StudySetCardActions({
           size="sm"
           disabled
           title="Exam mode is not enabled for this examination."
-          className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md opacity-50 cursor-not-allowed"
+          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap opacity-50 cursor-not-allowed"
         >
           Exam Mode
         </Button>
@@ -257,8 +272,17 @@ export function StudySetOverflowMenu({
         setOpen(false);
       }
     };
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open]);
 
   const handleCopyLink = async () => {
@@ -280,7 +304,7 @@ export function StudySetOverflowMenu({
         aria-expanded={open}
         aria-label={`More actions for ${studySet.title}`}
         onClick={() => setOpen((prev) => !prev)}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        className="inline-flex h-9 w-9 sm:h-8 sm:w-8 items-center justify-center rounded-lg text-foreground-muted transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
       >
         <MoreVertical className="h-4 w-4" />
       </button>
@@ -288,15 +312,15 @@ export function StudySetOverflowMenu({
       {open && (
         <div
           role="menu"
-          className="absolute right-0 top-9 z-20 w-52 rounded-xl border border-border bg-surface p-1.5 shadow-lg"
+          className="absolute right-0 top-10 sm:top-9 z-20 w-52 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-surface p-1.5 shadow-lg"
         >
           <Link
             href={detailHref}
             role="menuitem"
             onClick={() => setOpen(false)}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-muted"
+            className="flex min-h-[40px] sm:min-h-0 w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-foreground hover:bg-surface-muted"
           >
-            <ExternalLink className="h-3.5 w-3.5 text-brand-teal" />
+            <ExternalLink className="h-3.5 w-3.5 shrink-0 text-brand-teal" />
             View details
           </Link>
 
@@ -308,16 +332,16 @@ export function StudySetOverflowMenu({
                 setOpen(false);
                 onToggleSave(studySet);
               }}
-              className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-surface-muted"
+              className="flex min-h-[40px] sm:min-h-0 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-surface-muted"
             >
               {studySet.isSaved ? (
                 <>
-                  <BookmarkCheck className="h-3.5 w-3.5 text-brand-teal" />
+                  <BookmarkCheck className="h-3.5 w-3.5 shrink-0 text-brand-teal" />
                   Remove from My Library
                 </>
               ) : (
                 <>
-                  <Bookmark className="h-3.5 w-3.5 text-brand-teal" />
+                  <Bookmark className="h-3.5 w-3.5 shrink-0 text-brand-teal" />
                   Save to My Library
                 </>
               )}
@@ -328,9 +352,9 @@ export function StudySetOverflowMenu({
             type="button"
             role="menuitem"
             onClick={() => void handleCopyLink()}
-            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-surface-muted"
+            className="flex min-h-[40px] sm:min-h-0 w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium text-foreground hover:bg-surface-muted"
           >
-            <Copy className="h-3.5 w-3.5 text-foreground-muted" />
+            <Copy className="h-3.5 w-3.5 shrink-0 text-foreground-muted" />
             Copy study-set link
           </button>
         </div>

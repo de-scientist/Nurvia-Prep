@@ -118,7 +118,7 @@ export function HotspotRenderer({
                   aria-pressed={isSelected}
                   onClick={() => handleToggle(opt.id)}
                   className={cn(
-                    "w-full p-3.5 rounded-xl border text-left text-xs transition-all flex items-center gap-3",
+                    "w-full min-h-[48px] p-3.5 rounded-xl border text-left text-xs transition-all flex items-start sm:items-center gap-3",
                     disabled && "cursor-default",
                     stateClasses
                   )}
@@ -137,27 +137,29 @@ export function HotspotRenderer({
                       )}
                     />
                   </span>
-                  <div className="flex-1">
-                    <span className="text-[11px] font-bold text-foreground-muted mr-1.5">
-                      #{idx + 1}
-                    </span>
-                    <RichQuestionContent content={opt.optionText} as="span" />
+                  <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+                    <div className="flex-1 min-w-0 break-words">
+                      <span className="text-[11px] font-bold text-foreground-muted mr-1.5">
+                        #{idx + 1}
+                      </span>
+                      <RichQuestionContent content={opt.optionText} as="span" />
+                    </div>
+                    {isReview && (
+                      <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold">
+                        {opt.isCorrect ? (
+                          <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+                            {isSelected ? "Your Answer · Correct ✓" : "Correct Hotspot ✓"}
+                          </span>
+                        ) : isSelected ? (
+                          <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+                            <XCircle className="w-4 h-4 shrink-0 text-rose-500" />
+                            Your Answer · Incorrect ✕
+                          </span>
+                        ) : null}
+                      </span>
+                    )}
                   </div>
-                  {isReview && (
-                    <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold">
-                      {opt.isCorrect ? (
-                        <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                          {isSelected ? "Your Answer · Correct ✓" : "Correct Hotspot ✓"}
-                        </span>
-                      ) : isSelected ? (
-                        <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
-                          <XCircle className="w-4 h-4 text-rose-500" />
-                          Your Answer · Incorrect ✕
-                        </span>
-                      ) : null}
-                    </span>
-                  )}
                 </button>
               </div>
             );

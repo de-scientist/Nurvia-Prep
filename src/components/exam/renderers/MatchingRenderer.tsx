@@ -96,7 +96,7 @@ export function MatchingRenderer({
             <div
               key={p.id}
               className={cn(
-                "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 rounded-xl border transition-colors",
+                "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 sm:p-4 rounded-xl border transition-colors",
                 isReview
                   ? isMatchCorrect
                     ? "border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/30"
@@ -110,7 +110,7 @@ export function MatchingRenderer({
                 <span className="w-6 h-6 rounded-md bg-brand-teal/10 text-brand-teal font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">
                   {idx + 1}
                 </span>
-                <div className="space-y-1">
+                <div className="min-w-0 flex-1 space-y-1">
                   <RichQuestionContent content={p.optionText} className="text-sm font-medium text-foreground" />
                   {isReview && expectedText && (
                     <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -121,14 +121,14 @@ export function MatchingRenderer({
                 </div>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full sm:w-auto min-w-0">
                 <ArrowRight className="w-4 h-4 text-foreground-muted hidden sm:block shrink-0" />
                 <select
                   disabled={disabled}
                   value={currentVal}
                   onChange={(e) => handlePair(p.id, e.target.value)}
                   className={cn(
-                    "h-10 px-3 rounded-lg border bg-surface text-xs font-medium text-foreground focus:outline-brand-teal min-w-[200px]",
+                    "min-h-[44px] sm:min-h-0 sm:h-10 w-full sm:w-auto sm:min-w-[200px] px-3 rounded-lg border bg-surface text-base sm:text-xs font-medium text-foreground focus:outline-brand-teal",
                     isReview
                       ? isMatchCorrect
                         ? "border-emerald-500"

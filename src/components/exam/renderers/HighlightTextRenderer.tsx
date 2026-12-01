@@ -77,7 +77,7 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2.5 rounded-xl border border-border bg-background p-4">
+      <div className="flex flex-wrap gap-2.5 rounded-xl border border-border bg-background p-3 sm:p-4">
         {question.options.map((opt) => {
           const active = selectedIds.includes(opt.id) || opt.wasSelected === true;
           let cls = "border-border bg-surface-muted text-foreground-secondary hover:bg-surface";
@@ -100,7 +100,7 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
               aria-pressed={active}
               onClick={() => toggle(opt.id)}
               className={cn(
-                "rounded-lg border px-3 py-2 text-sm font-medium transition-colors inline-flex items-center gap-1.5",
+                "min-h-[44px] max-w-full text-left rounded-lg border px-3 py-2 text-sm font-medium transition-colors inline-flex flex-wrap items-center gap-1.5",
                 disabled && "cursor-default",
                 cls
               )}

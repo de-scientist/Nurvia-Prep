@@ -140,7 +140,7 @@ export default function HomePage() {
               </p>
               <h1
                 id="hero-heading"
-                className="font-brand text-[2.5rem] font-extrabold leading-[1.06] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
+                className="font-brand text-[2rem] font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
               >
                 <span className="block">
                   Turn Practice Into <span className="text-brand-teal">ATI</span>,
@@ -405,7 +405,8 @@ export default function HomePage() {
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Find Pharmacology, Pediatrics, and more..."
-                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-background text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal shadow-xs"
+                aria-label="Search study sets"
+                className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-background text-base sm:text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal shadow-xs"
               />
             </div>
           </div>
@@ -606,7 +607,7 @@ export default function HomePage() {
               <p className="text-foreground-secondary leading-relaxed text-sm">
                 Modern nursing assessments demand more than rote memorization. QuizNurse’s question engine evaluates the six clinical judgment cognitive skills:
               </p>
-              <div className="grid grid-cols-2 gap-3 pt-2 text-xs font-medium">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 gap-3 pt-2 text-xs font-medium">
                 {[
                   { num: "1", title: "Recognize Cues" },
                   { num: "2", title: "Analyze Cues" },

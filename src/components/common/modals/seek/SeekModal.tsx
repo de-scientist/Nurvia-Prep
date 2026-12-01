@@ -85,46 +85,48 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[220] flex items-start justify-center bg-slate-950/60 p-4 pt-20 backdrop-blur-sm"
+      className="fixed inset-0 z-[220] flex items-start justify-center bg-slate-950/60 p-3 pt-6 sm:p-4 sm:pt-20 backdrop-blur-sm"
       onClick={onClose}
     >
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Search NURVIA"
+        aria-label="Search QuizNurse"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl"
+        className="flex w-full max-w-2xl max-h-[calc(100dvh-3rem)] flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground shadow-2xl"
       >
-        <div className="flex items-center gap-3 border-b border-slate-200 bg-[#142B4A] px-4 py-3 text-white">
-          <Search className="h-5 w-5 text-[#0D9488]" />
+        <div className="flex items-center gap-2.5 border-b border-border bg-[#193B42] px-3.5 py-2.5 sm:px-4 sm:py-3 text-white">
+          <Search className="h-5 w-5 shrink-0 text-[#0D9488]" aria-hidden="true" />
           <input
             ref={inputRef}
             type="text"
+            aria-label="Search nursing exams, subjects, or questions"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search nursing exams, subjects, or questions..."
-            className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-300 focus:outline-none"
+            className="min-w-0 flex-1 bg-transparent text-base sm:text-sm text-white placeholder:text-slate-300 focus:outline-none"
           />
           <button
             type="button"
             onClick={onClose}
             aria-label="Close search"
-            className="rounded-lg p-1 text-slate-300 hover:bg-white/10 hover:text-white"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-slate-300 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="flex gap-2 border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-border bg-surface-muted/70 px-3.5 py-2 sm:px-4 text-xs">
           {['program', 'course', 'subject', 'exam', 'question'].map((sc) => (
             <button
               key={sc}
               type="button"
+              aria-pressed={scope === sc}
               onClick={() => setScope(sc)}
-              className={`rounded-full px-3 py-1 font-semibold capitalize transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 min-h-[34px] font-semibold capitalize transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal ${
                 scope === sc
-                  ? 'bg-[#0D9488] text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-200'
+                  ? 'bg-[#0A6265] text-white'
+                  : 'bg-surface text-foreground-secondary border border-border hover:bg-surface-muted hover:text-foreground'
               }`}
             >
               {sc}
@@ -132,23 +134,23 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
           ))}
         </div>
 
-        <div className="max-h-96 overflow-y-auto p-4">
+        <div className="flex-1 max-h-[min(24rem,55dvh)] overflow-y-auto p-3.5 sm:p-4" aria-live="polite">
           {loading && (
-            <div className="flex items-center justify-center py-8 text-sm text-slate-500">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0D9488]" />
+            <div className="flex items-center justify-center py-8 text-sm text-foreground-muted">
+              <Loader2 className="mr-2 h-4 w-4 animate-spin text-[#0A6265]" />
               Searching...
             </div>
           )}
 
           {!loading && error && (
-            <div className="flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+            <div role="alert" className="flex items-center gap-2 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/40 p-3 text-sm text-amber-800 dark:text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {!loading && !error && query.trim() && items.length === 0 && (
-            <p className="py-8 text-center text-sm text-slate-500">
+            <p className="py-8 text-center text-sm text-foreground-muted">
               No matching {scope} records found for &ldquo;{query}&rdquo;.
             </p>
           )}
@@ -163,15 +165,15 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
                       onClose();
                       router.push(`/exams?q=${encodeURIComponent(item.name)}`);
                     }}
-                    className="flex w-full items-center justify-between rounded-xl border border-slate-200 p-3 text-left transition-colors hover:border-[#0D9488] hover:bg-teal-50/40"
+                    className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-[#0A6265] hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
                   >
                     <div className="min-w-0 pr-3">
-                      <p className="truncate text-sm font-semibold text-[#142B4A]">{item.name}</p>
+                      <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
                       {item.description && (
-                        <p className="truncate text-xs text-slate-500">{item.description}</p>
+                        <p className="truncate text-xs text-foreground-secondary">{item.description}</p>
                       )}
                     </div>
-                    <ExternalLink className="h-4 w-4 shrink-0 text-[#0D9488]" />
+                    <ExternalLink className="h-4 w-4 shrink-0 text-[#0A6265] dark:text-teal-400" />
                   </button>
                 </li>
               ))}

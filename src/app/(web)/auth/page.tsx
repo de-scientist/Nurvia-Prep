@@ -574,7 +574,7 @@ function AuthForm() {
                                     className="mt-0.5 h-4 w-4 rounded border-border text-clinical-teal focus:ring-clinical-teal"
                                 />
                                 <span className="text-xs leading-relaxed text-foreground-secondary">
-                                    I agree to the NURVIA{" "}
+                                    I agree to the QuizNurse{" "}
                                     <Link href="/terms" className="font-semibold text-clinical-teal underline-offset-4 hover:underline">
                                         Terms of Service
                                     </Link>{" "}

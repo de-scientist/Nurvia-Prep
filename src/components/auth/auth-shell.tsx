@@ -381,7 +381,7 @@ export function AuthShell({ mode, children }: AuthShellProps) {
 
                 <div className="relative z-10 space-y-1.5">
                   <div className="flex items-center justify-between">
-                    <Logo variant="compact" size="sm" withLink={false} />
+                    <Logo variant="compact" size="sm" inverted={true} withLink={false} />
                     <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-clinical-sand">
                       <Sparkles className="h-2.5 w-2.5" />
                       {story.tag}

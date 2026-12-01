@@ -129,7 +129,7 @@ export default function GoogleOneTapPage() {
       <div className="flex flex-col items-center justify-center min-h-[65vh] bg-[#F8FAFC] dark:bg-[#0B1220] px-4 py-12">
         <div className="max-w-md w-full rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-8 shadow-sm text-center flex flex-col items-center gap-4">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3 py-0.5 text-[11px] font-semibold text-[#0D9488] dark:text-teal-300">
-            NURVIA Single Sign-On
+            QuizNurse Single Sign-On
           </div>
           <h1 className="text-2xl font-extrabold text-[#0F172A] dark:text-white">Continue with Google</h1>
           <p className="text-sm text-slate-600 dark:text-slate-300 text-center max-w-sm">

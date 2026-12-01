@@ -55,7 +55,7 @@ export function TabularResponseRenderer(props: QuestionRendererProps) {
       )}
 
       {tableExhibits.map((ex, idx) => (
-        <div key={ex.id || idx} className="rounded-xl border border-border bg-surface p-4 space-y-1.5">
+        <div key={ex.id || idx} className="rounded-xl border border-border bg-surface p-3.5 sm:p-4 min-w-0 space-y-1.5">
           {ex.title && (
             <p className="text-xs font-bold text-foreground uppercase tracking-wide">{ex.title}</p>
           )}

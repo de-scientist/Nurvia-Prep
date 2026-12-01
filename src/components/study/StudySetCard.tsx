@@ -45,13 +45,13 @@ export function StudySetCard({
         : null;
 
   return (
-    <Card className="flex flex-col justify-between gap-1.5 sm:gap-2 rounded-xl border border-teal-200/60 bg-surface p-2 sm:p-2.5 shadow-sm transition-all hover:border-teal-300 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400">
-      <div className="w-full space-y-1.5 text-center">
-        <div className="flex items-center justify-center gap-1.5 flex-wrap">
+    <Card className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]">
+      <div className="w-full min-w-0 space-y-1.5 text-center">
+        <div className="flex items-center justify-center gap-1.5 flex-wrap min-w-0">
           <Link
             href={detailHref}
             title={studySet.title}
-            className="font-brand text-xs sm:text-sm md:text-base font-bold text-foreground hover:text-teal-600 focus-visible:outline-none focus-visible:underline transition-colors line-clamp-2 text-center"
+            className="font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors break-words text-center"
           >
             {studySet.title}
           </Link>
@@ -70,21 +70,21 @@ export function StudySetCard({
         {/* Ordered Metadata Presentation: [ <count> Questions ] [ <season> ] [ <academicYear> ] */}
         {(questionCount !== null || season !== null || academicYear !== null) && (
           <div
-            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 pt-1"
+            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 pt-0.5"
             aria-label="Examination metadata"
           >
             {questionCount !== null && (
-              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-600 shadow-sm dark:border-teal-800/40 dark:bg-teal-950/30 dark:text-teal-400">
+              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
               </span>
             )}
             {season !== null && (
-              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-500 dark:text-teal-400">
+              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark/90 dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.season}
               </span>
             )}
             {academicYear !== null && (
-              <span className="inline-flex items-center rounded-md border border-teal-200 bg-teal-50/10 px-1.5 sm:px-2 py-0.5 text-[11px] font-medium text-teal-500 dark:text-teal-400">
+              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark/90 dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.academicYear}
               </span>
             )}
@@ -92,7 +92,7 @@ export function StudySetCard({
         )}
       </div>
 
-      <div className="w-full">
+      <div className="w-full min-w-0">
         <StudySetCardActions studySet={studySet} />
       </div>
     </Card>

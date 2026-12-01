@@ -125,7 +125,7 @@ export function OrderedResponseRenderer({
               <div
                 key={opt.id}
                 className={cn(
-                  "flex items-center justify-between gap-3 p-3.5 rounded-xl border bg-background transition-all",
+                  "flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border bg-background transition-all",
                   isReview
                     ? isCorrectPos
                       ? "border-emerald-500 bg-emerald-50/80 dark:bg-emerald-950/30"
@@ -135,7 +135,7 @@ export function OrderedResponseRenderer({
                     : "border-border"
                 )}
               >
-                <div className="flex-1 text-sm text-foreground">
+                <div className="flex-1 min-w-0 text-sm text-foreground">
                   <RichQuestionContent content={opt.optionText} />
                   {isReview && expectedRank && (
                     <div className="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -144,13 +144,13 @@ export function OrderedResponseRenderer({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 w-full sm:w-auto shrink-0">
                   <select
                     disabled={disabled}
                     value={selectedRank}
                     onChange={(e) => setRank(opt.id, e.target.value)}
                     aria-label={`Rank for ${opt.optionText}`}
-                    className="h-9 rounded-lg border border-border bg-surface px-2.5 text-xs font-bold text-foreground focus:outline-brand-teal"
+                    className="min-h-[44px] sm:min-h-0 sm:h-9 w-full sm:w-auto rounded-lg border border-border bg-surface px-2.5 text-base sm:text-xs font-bold text-foreground focus:outline-brand-teal"
                   >
                     <option value="">Rank...</option>
                     {question.options.map((_, rIdx) => (
@@ -227,7 +227,7 @@ export function OrderedResponseRenderer({
                 }
               }}
               className={cn(
-                "flex items-center gap-3 p-3.5 rounded-xl border bg-background transition-all",
+                "flex flex-wrap sm:flex-nowrap items-center gap-2.5 sm:gap-3 p-3.5 rounded-xl border bg-background transition-all",
                 !disabled && "cursor-grab active:cursor-grabbing hover:border-brand-teal/50",
                 isReview
                   ? isPositionCorrect
@@ -274,14 +274,15 @@ export function OrderedResponseRenderer({
               )}
 
               {!disabled && (
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1.5 sm:gap-1 ml-auto shrink-0">
                   <Button
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-10 w-10 sm:h-8 sm:w-8"
                     disabled={index === 0}
                     onClick={() => move(index, index - 1)}
+                    aria-label={`Move step ${index + 1} up`}
                     title="Move Up"
                   >
                     <ArrowUp className="w-4 h-4" />
@@ -290,9 +291,10 @@ export function OrderedResponseRenderer({
                     type="button"
                     variant="outline"
                     size="icon"
-                    className="h-8 w-8"
+                    className="h-10 w-10 sm:h-8 sm:w-8"
                     disabled={index === items.length - 1}
                     onClick={() => move(index, index + 1)}
+                    aria-label={`Move step ${index + 1} down`}
                     title="Move Down"
                   >
                     <ArrowDown className="w-4 h-4" />

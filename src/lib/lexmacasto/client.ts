@@ -432,7 +432,11 @@ export function extractCastoCredentialsFromLogin(
 /**
  * Maps a raw LexmaCasto user object to NURVIA's sanitized `AuthUserDto` (stripping castoLine/castoBadge).
  */
-export { sanitizeAuthUser } from './sanitize-user.mjs';
+export {
+  extractRawUserFromPayload,
+  resolveEmailVerificationStatus,
+  sanitizeAuthUser,
+} from './sanitize-user.mjs';
 
 /**
  * Normalizes a LexmaCasto Academic Strata envelope (`{ success, message, data: { items, skewPage, ... } }`).

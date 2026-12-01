@@ -1,86 +1,75 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
+export const QUIZNURSE_BRAND_ASSETS = {
+  monogramSvg: "/brand/quiznurse-qn-monogram.svg",
+  monogramPng: "/brand/quiznurse-qn-monogram.png",
+  symbolSvg: "/brand/quiznurse-symbol.svg",
+  appIconSvg: "/brand/quiznurse-app-icon.svg",
+  logoLightSvg: "/brand/quiznurse-logo-light.svg",
+  logoDarkSvg: "/brand/quiznurse-logo-dark.svg",
+  logoStackedSvg: "/brand/quiznurse-logo-stacked.svg",
+  faviconSvg: "/brand/favicon.svg",
+} as const;
+
 export interface QuizNurseLogoProps {
-  variant?: "full" | "compact" | "symbol" | "stacked";
+  variant?: "full" | "compact" | "symbol" | "stacked" | "icon";
   size?: "sm" | "md" | "lg" | "xl";
   withLink?: boolean;
   href?: string;
   className?: string;
   inverted?: boolean;
   subtitle?: string;
+  alt?: string;
+}
+
+export interface QuizNurseSymbolProps {
+  size?: number;
+  className?: string;
+  inverted?: boolean;
+  variant?: "symbol" | "icon";
+  decorative?: boolean;
+  alt?: string;
+  priority?: boolean;
 }
 
 export function QuizNurseSymbol({
   size = 36,
   className = "",
   inverted = false,
-}: {
-  size?: number;
-  className?: string;
-  inverted?: boolean;
-}) {
+  variant = "symbol",
+  decorative = true,
+  alt = "QuizNurse",
+  priority = false,
+}: QuizNurseSymbolProps) {
+  const src =
+    variant === "icon"
+      ? QUIZNURSE_BRAND_ASSETS.appIconSvg
+      : QUIZNURSE_BRAND_ASSETS.symbolSvg;
+
   return (
-    <svg
-      viewBox="0 0 100 100"
+    <Image
+      src={src}
+      alt={decorative ? "" : alt}
+      aria-hidden={decorative ? true : undefined}
       width={size}
       height={size}
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={cn("shrink-0 transition-transform group-hover:scale-105", className)}
-      aria-hidden="true"
-    >
-      <defs>
-        <linearGradient id="qnTealGradComp" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stopColor="#0A6265" />
-          <stop offset="100%" stopColor="#148387" />
-        </linearGradient>
-        <linearGradient id="qnAmberGradComp" x1="0%" y1="100%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#C58B43" />
-          <stop offset="100%" stopColor="#E2A65C" />
-        </linearGradient>
-      </defs>
-
-      {/* Outer Q-Ring */}
-      <path
-        d="M 67 65 A 32 32 0 1 0 76 46"
-        stroke={inverted ? "#2DD4BF" : "url(#qnTealGradComp)"}
-        className={inverted ? "" : "dark:stroke-teal-400"}
-        strokeWidth="9.5"
-        strokeLinecap="round"
-      />
-
-      {/* Inner Nursing 'N' Contour & Clinical Pulse */}
-      <path
-        d="M 37 59 L 37 41 C 37 36 41 34 45 37 L 54 55 C 57 60 62 57 62 52 L 62 36"
-        stroke={inverted ? "#F1F6F4" : "#193B42"}
-        className={inverted ? "" : "dark:stroke-slate-200"}
-        strokeWidth="7.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Clinical Mastery Chevron & Dynamic Q-Tail */}
-      <path
-        d="M 52 52 L 77 77"
-        stroke="url(#qnAmberGradComp)"
-        strokeWidth="9.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M 65 77 L 77 77 L 77 65"
-        stroke="url(#qnAmberGradComp)"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      {/* Zenith Clinical Excellence Beacon */}
-      <circle cx="50" cy="22" r="5" fill="url(#qnAmberGradComp)" />
-    </svg>
+      unoptimized
+      priority={priority}
+      draggable={false}
+      className={cn(
+        "shrink-0 aspect-square object-contain transition-transform group-hover:scale-105",
+        variant === "icon" ? "rounded-lg shadow-xs" : "rounded-[4px]",
+        inverted
+          ? "ring-1 ring-white/20"
+          : "ring-1 ring-black/5 dark:ring-white/15",
+        className
+      )}
+    />
   );
 }
 
@@ -92,21 +81,23 @@ export function QuizNurseLogo({
   className,
   inverted = false,
   subtitle,
+  alt = "QuizNurse",
 }: QuizNurseLogoProps) {
   const sizeMap = {
-    sm: { symbol: 24, text: "text-base sm:text-lg", sub: "text-[8px]" },
-    md: { symbol: 30, text: "text-lg sm:text-xl md:text-2xl", sub: "text-[9px]" },
-    lg: { symbol: 38, text: "text-2xl sm:text-3xl", sub: "text-xs" },
-    xl: { symbol: 48, text: "text-3xl sm:text-4xl", sub: "text-sm" },
+    sm: { symbol: 24, icon: 28, text: "text-base sm:text-lg", sub: "text-[8px]" },
+    md: { symbol: 32, icon: 36, text: "text-lg sm:text-xl md:text-2xl", sub: "text-[9px]" },
+    lg: { symbol: 40, icon: 48, text: "text-2xl sm:text-3xl", sub: "text-xs" },
+    xl: { symbol: 52, icon: 64, text: "text-3xl sm:text-4xl", sub: "text-sm" },
   };
 
-  const { symbol: symbolSize, text: textSize, sub: subSize } = sizeMap[size];
+  const { symbol: symbolSize, icon: iconSize, text: textSize, sub: subSize } = sizeMap[size];
 
   if (variant === "stacked") {
+    const stackedSymbolSize = Math.round(symbolSize * 1.3);
     const stackedContent = (
       <div className={cn("inline-flex flex-col items-center text-center select-none", className)}>
-        <QuizNurseSymbol size={symbolSize * 1.3} inverted={inverted} />
-        <div className="mt-1.5 flex flex-col items-center leading-none">
+        <QuizNurseSymbol size={stackedSymbolSize} inverted={inverted} decorative={true} />
+        <div className="mt-2 flex flex-col items-center leading-none">
           <span className={cn("font-brand font-extrabold tracking-tight", textSize)}>
             <span className={inverted ? "text-white" : "text-[#193B42] dark:text-white"}>Quiz</span>
             <span className={inverted ? "text-teal-300" : "text-[#0A6265] dark:text-teal-400"}>Nurse</span>
@@ -128,7 +119,10 @@ export function QuizNurseLogo({
 
     if (withLink) {
       return (
-        <Link href={href} className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded-lg">
+        <Link
+          href={href}
+          className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded-lg"
+        >
           {stackedContent}
         </Link>
       );
@@ -136,11 +130,20 @@ export function QuizNurseLogo({
     return stackedContent;
   }
 
+  const isStandalone = variant === "symbol" || variant === "icon";
+  const resolvedSize = variant === "icon" ? iconSize : symbolSize;
+
   const content = (
     <div className={cn("inline-flex items-center gap-2 sm:gap-2.5 select-none", className)}>
-      <QuizNurseSymbol size={symbolSize} inverted={inverted} />
+      <QuizNurseSymbol
+        size={resolvedSize}
+        inverted={inverted}
+        variant={variant === "icon" ? "icon" : "symbol"}
+        decorative={!isStandalone}
+        alt={alt}
+      />
 
-      {variant !== "symbol" && (
+      {!isStandalone && (
         <div className="flex flex-col justify-center leading-none">
           <span className={cn("font-brand font-extrabold tracking-tight transition-colors", textSize)}>
             <span className={inverted ? "text-white" : "text-[#193B42] dark:text-white"}>Quiz</span>

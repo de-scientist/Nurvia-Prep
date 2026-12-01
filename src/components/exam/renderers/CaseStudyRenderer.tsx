@@ -82,17 +82,17 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
         {hasCaseContext && (
           <div className="lg:col-span-5 space-y-3">
             <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-xs">
-              <div className="bg-surface-muted border-b border-border px-4 py-2.5 flex items-center justify-between gap-2">
+              <div className="bg-surface-muted border-b border-border px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <ClipboardList className="w-4 h-4 text-brand-teal" /> Clinical Case Exhibits
+                  <ClipboardList className="w-4 h-4 shrink-0 text-brand-teal" /> Clinical Case Exhibits
                 </span>
-                <Badge variant="outline" className="text-[10px]">
+                <Badge variant="outline" className="text-[10px] shrink-0">
                   {exhibits.length > 0 ? `${exhibits.length} Exhibit${exhibits.length > 1 ? "s" : ""}` : "Case Context"}
                 </Badge>
               </div>
 
               {exhibits.length > 0 && (
-                <div className="flex border-b border-border text-xs font-semibold overflow-x-auto">
+                <div className="flex flex-nowrap border-b border-border text-xs font-semibold overflow-x-auto no-scrollbar">
                   {exhibits.map((ex, idx) => {
                     const tabKey = ex.id ? `exhibit-id-${ex.id}` : `exhibit-idx-${idx}`;
                     return (
@@ -101,7 +101,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
                         type="button"
                         onClick={() => setActiveIndex(idx)}
                         className={cn(
-                          "px-3 py-2 flex items-center gap-1.5 border-b-2 transition-colors whitespace-nowrap",
+                          "px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 flex items-center gap-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0",
                           activeIndex === idx
                             ? "border-brand-teal text-brand-teal bg-surface"
                             : "border-transparent text-foreground-secondary hover:text-foreground"
@@ -115,7 +115,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
                 </div>
               )}
 
-              <div className="p-4 text-xs leading-relaxed bg-background/50 min-h-[140px] text-foreground-secondary space-y-3">
+              <div className="p-3.5 sm:p-4 text-xs leading-relaxed bg-background/50 min-h-[140px] min-w-0 text-foreground-secondary space-y-3">
                 {activeExhibit ? (
                   <RichQuestionContent content={activeExhibit.content} />
                 ) : question.metaStem ? (

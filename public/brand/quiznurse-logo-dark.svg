@@ -1,38 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="100%" height="100%" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 80" width="360" height="80" fill="none" role="img" aria-label="QuizNurse — Nursing Examination Preparation">
   <!-- QuizNurse Primary Horizontal Logo (Dark Surfaces) -->
-  <defs>
-    <linearGradient id="qnTealGradDark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#2DD4BF" />
-      <stop offset="100%" stop-color="#5EEAD4" />
-    </linearGradient>
-    <linearGradient id="qnAmberGradDark" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#FBBF24" />
-      <stop offset="100%" stop-color="#FCD34D" />
-    </linearGradient>
-  </defs>
-
-  <!-- Scaled Vector Symbol -->
-  <g transform="translate(6, 6) scale(0.68)">
-    <path d="M 67 65 A 32 32 0 1 0 76 46"
-          stroke="url(#qnTealGradDark)"
-          stroke-width="9.5"
-          stroke-linecap="round" />
-    <path d="M 37 59 L 37 41 C 37 36 41 34 45 37 L 54 55 C 57 60 62 57 62 52 L 62 36"
-          stroke="#E2E8F0"
-          stroke-width="7.5"
-          stroke-linecap="round"
-          stroke-linejoin="round" />
-    <path d="M 52 52 L 77 77"
-          stroke="url(#qnAmberGradDark)"
-          stroke-width="9.5"
-          stroke-linecap="round" />
-    <path d="M 65 77 L 77 77 L 77 65"
-          stroke="url(#qnAmberGradDark)"
-          stroke-width="5"
-          stroke-linecap="round"
-          stroke-linejoin="round" />
-    <circle cx="50" cy="22" r="5" fill="url(#qnAmberGradDark)" />
-  </g>
+  <!-- Official Geometric QN Monogram -->
+  <svg x="6" y="6" width="68" height="68" viewBox="0 0 1024 1024">
+    <rect width="1024" height="1024" fill="#0A6265"/>
+    <rect x="64" y="64" width="896" height="896" fill="none" stroke="#C58B43" stroke-width="7"/>
+    <path d="M 423.04 670.61 A 172 172 0 1 1 492.61 625.5 L 458.19 573.02 A 112 112 0 1 0 388.48 617.92 Z" fill="#FFFFFF"/>
+    <path d="M 525 340 L 597 340 L 761 590 L 761 340 L 821 340 L 821 676 L 749 676 L 585 426 L 585 676 L 525 676 L 525 606.14 A 186 186 0 0 0 525 409.86 Z" fill="#FFFFFF"/>
+    <path d="M 340.98 520 L 406.66 520 L 519.5 692 L 453.82 692 Z" fill="#C58B43"/>
+  </svg>
 
   <!-- Wordmark: QuizNurse -->
   <g transform="translate(86, 48)">

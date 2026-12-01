@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config/config";
 import Annex from "@/app/(web)/auth/modals/Annex";
-import { NurviaLogo } from "@/components/common/NurviaLogo";
+import { QuizNurseLogo } from "@/components/brand/QuizNurseLogo";
 import { ShieldCheck } from "lucide-react";
 
 export default function Footer() {
@@ -17,10 +17,9 @@ export default function Footer() {
           <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
             {/* Brand Column */}
             <div className="md:col-span-2 space-y-4">
-              <NurviaLogo
+              <QuizNurseLogo
                 size="md"
                 variant="full"
-                label="QuizNurse"
                 subtitle="EXAMINATION PREPARATION"
               />
               <p className="text-sm text-slate-600 dark:text-slate-400 max-w-sm leading-relaxed">

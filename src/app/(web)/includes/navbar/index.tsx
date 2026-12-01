@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_NAME } from "@/lib/config/config";
 import SeekModal from "@/components/common/modals/seek/SeekModal";
-import { NurviaLogo } from "@/components/common/NurviaLogo";
+import { QuizNurseLogo } from "@/components/brand/QuizNurseLogo";
 import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
 import { useRelativeStrataPrograms } from "@/lib/hooks/nexus/strata/learning/programs/relative/useRelativeStrataPrograms";
@@ -204,10 +204,9 @@ export default function Navbar() {
         <div className="mx-auto flex h-14 sm:h-15 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 gap-2 sm:gap-3">
           {/* Brand Logo & Wordmark */}
           <div className="shrink-0 flex items-center" onClick={() => setActiveDropdown(null)}>
-            <NurviaLogo
+            <QuizNurseLogo
               size="md"
               variant="full"
-              label="QuizNurse"
             />
           </div>
 
@@ -491,7 +490,7 @@ export default function Navbar() {
           <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto">
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
-                <NurviaLogo size="sm" variant="full" label="QuizNurse" />
+                <QuizNurseLogo size="sm" variant="full" />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}

@@ -39,26 +39,26 @@ export function StudyLibraryHeader({
     return (
       <header className="flex flex-col gap-2 border-b border-border pb-2.5">
         {/* Breadcrumb navigation */}
-        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-foreground-muted">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-foreground-muted min-w-0">
           <button
             type="button"
             onClick={onBackToCatalogue}
-            className="font-medium hover:text-brand-teal hover:underline flex items-center gap-0.5 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal rounded-sm"
+            className="font-medium hover:text-brand-teal hover:underline flex items-center gap-0.5 shrink-0 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal rounded-sm"
           >
             <ChevronLeft className="h-3.5 w-3.5 text-brand-teal" />
             <span>Subject Catalogue</span>
           </button>
-          <span>/</span>
-          <span className="font-semibold text-foreground truncate max-w-xs sm:max-w-md">
+          <span aria-hidden="true">/</span>
+          <span className="font-semibold text-foreground truncate min-w-0 max-w-full sm:max-w-md">
             {selectedSubject}
           </span>
         </nav>
 
         {/* Desktop/Tablet Row: [Subject Title] [Back to Subject Catalogue] [Search examinations...] [RN Badge] */}
-        {/* Mobile: Top row: Title + Badge; Secondary row: Back + Search */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2 sm:gap-2.5 min-w-0">
-          <div className="flex items-center justify-between md:justify-start gap-2 min-w-0 shrink-0">
-            <h1 className="font-brand text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight text-foreground truncate min-w-0">
+        {/* Mobile: Top row: Title + Badge; Secondary rows: Back + Search stacked cleanly */}
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 min-w-0">
+          <div className="flex items-start sm:items-center justify-between md:justify-start gap-2 min-w-0 shrink-0">
+            <h1 className="font-brand text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight text-foreground break-words sm:truncate min-w-0 leading-snug">
               {selectedSubject}
             </h1>
             {selectedPathway && selectedPathway !== "All" && (
@@ -68,22 +68,22 @@ export function StudyLibraryHeader({
             )}
           </div>
 
-          {/* Center controls: Back + Search in middle space */}
-          <div className="flex items-center gap-2 w-full md:w-auto md:flex-1 md:max-w-xl md:mx-3">
+          {/* Center controls: Back + Search stacked on narrow phones, inline on sm+ */}
+          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto md:flex-1 md:max-w-xl md:mx-3 min-w-0">
             {onBackToCatalogue && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={onBackToCatalogue}
-                className="h-8 shrink-0 flex items-center justify-center rounded-lg border border-border/60 bg-surface hover:border-teal-300 hover:text-teal-600 text-xs font-medium transition-colors shadow-2xs"
+                className="min-h-[40px] sm:min-h-0 sm:h-9 w-full sm:w-auto shrink-0 flex items-center justify-center rounded-lg border border-border/60 bg-surface hover:border-teal-300 hover:text-teal-600 text-xs font-medium transition-colors shadow-2xs"
               >
                 <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-teal-600" />
                 <span className="truncate">Back to Subject Catalogue</span>
               </Button>
             )}
             {searchSlot && (
-              <div className="flex items-center h-8 min-w-0 px-2.5 border border-border/60 bg-surface hover:bg-surface/hover:hover:bg-surface/80 hover:border-teal-300 transition-colors">
+              <div className="w-full min-w-0 flex-1">
                 {searchSlot}
               </div>
             )}

@@ -100,7 +100,7 @@ function GoogleIcon({ className }: { className?: string }) {
 
 export default function SignInPage() {
   const router = useRouter();
-  const { status, user, signIn } = useAuth();
+  const { status, user, verificationStatus, signIn } = useAuth();
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -141,16 +141,22 @@ export default function SignInPage() {
   }, []);
 
   React.useEffect(() => {
-    if (status === "authenticated" && user && !completedSignIn.current) {
+    if (
+      status === "authenticated" &&
+      user &&
+      verificationStatus !== "loading" &&
+      !submitting &&
+      !completedSignIn.current
+    ) {
       router.replace(safeReturnTo() || defaultDestination(user.role));
     }
-  }, [status, user, router]);
+  }, [status, user, verificationStatus, submitting, router]);
 
-  if (status === "loading") {
+  if (status === "loading" || (status === "authenticated" && verificationStatus === "loading")) {
     return (
       <RedirectScreen
         heading="Opening your clinical workspace"
-        description="Please wait while we verify your credentials and prepare your study environment."
+        description="Please wait while we verify your credentials and check your account status."
       />
     );
   }
@@ -210,11 +216,10 @@ export default function SignInPage() {
       id: response.data.id,
       email: response.data.email,
     });
-    const dest = safeReturnTo() || defaultDestination(response.data.role);
-    if (response.data.emailVerified !== false) {
+    if (response.data.emailVerified === true) {
       clearAuthReturnContext();
     }
-    router.replace(dest);
+    router.replace(safeReturnTo() || defaultDestination(response.data.role));
   }
 
   return (

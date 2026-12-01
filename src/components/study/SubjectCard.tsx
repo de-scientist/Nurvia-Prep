@@ -172,9 +172,9 @@ export function SubjectCard({
     <Card
       data-testid="subject-card"
       data-classification={classification}
-      className="flex h-full flex-col justify-between rounded-xl border border-teal-200/60 bg-surface p-2 sm:p-2.5 shadow-sm transition-all hover:border-teal-300 hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400"
+      className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
     >
-      <div className="w-full space-y-1 text-center">
+      <div className="w-full min-w-0 space-y-1 text-center">
         {/* Regression assertion anchors: categoryLabel subject.difficulty GraduationCap */}
 
         {/* 2. Subject Name */}
@@ -183,7 +183,7 @@ export function SubjectCard({
             type="button"
             onClick={() => selectPathway(defaultTargetPathway)}
             title={`View Examinations: ${subject.title}`}
-            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-teal-600 break-words line-clamp-2 transition-colors hover:text-teal-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 rounded-sm"
+            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-brand-tealDark dark:text-teal-300 break-words transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
           >
             {subject.title}
           </button>
@@ -207,15 +207,15 @@ export function SubjectCard({
          - LPN selected: LPN button only with primary teal styling, centred */}
       <div
         className={cn(
-          "grid grid-cols-1 gap-1.5 pt-1.5 border-t border-border/60 w-full justify-center",
-          isAllPathways && "sm:grid-cols-2",
-          !isAllPathways && "sm:grid-cols-1"
+          "grid gap-1 sm:gap-1.5 pt-1.5 border-t border-border/60 w-full min-w-0 justify-center",
+          isAllPathways ? "grid-cols-2" : "grid-cols-1"
         )}
         data-multitrack={hasMultiplePathways && isAllPathways}
       >
         {showRnButton && (
           <Button
             type="button"
+            variant={isRnDisabled || isAllPathways ? "outline" : "primary"}
             size="sm"
             aria-label={isRnDisabled ? (!isRnLearner ? `${rnLabel} Pathway (Unavailable for your programme)` : `${rnLabel} Pathway (No exams available)`) : `${rnLabel} Pathway`}
             disabled={isRnDisabled}
@@ -227,24 +227,32 @@ export function SubjectCard({
                 : `${rnLabel} · ${metrics.rnExamCount} exams`
             }
             className={cn(
-              "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
+              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
               !isAllPathways && "max-w-[220px] justify-self-center",
-              isRnLearner && metrics.rnExamCount > 0
-                ? "bg-[#0A6265] text-white shadow-sm"
+              isRnDisabled
+                ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
                 : isAllPathways
-                  ? "bg-[#D6E9E3] text-[#193B42] border-border/60 hover:bg-[#E5EFF7] hover:text-[#193B42]"
-                  : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
+                  ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+                  : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
-            {!isRnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+            <span className="min-w-0 break-words sm:truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
+            {!isRnDisabled && (
+              <ArrowRight
+                className={cn(
+                  "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
+                  isAllPathways && "hidden sm:inline-block"
+                )}
+                aria-hidden="true"
+              />
+            )}
           </Button>
         )}
 
         {showLpnButton && (
           <Button
             type="button"
-            variant="outline"
+            variant={isLpnDisabled || isAllPathways ? "outline" : "primary"}
             size="sm"
             aria-label={isLpnDisabled ? (!isLpnLearner ? `${lpnLabel} Pathway (Unavailable for your programme)` : `${lpnLabel} Pathway (No exams available)`) : `${lpnLabel} Pathway`}
             disabled={isLpnDisabled}
@@ -256,17 +264,25 @@ export function SubjectCard({
                 : `${lpnLabel} · ${metrics.pnExamCount} exams`
             }
             className={cn(
-              "h-7.5 w-full text-[11px] sm:text-xs font-semibold rounded-md flex items-center justify-center gap-1 transition-all px-2 py-1",
+              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
               !isAllPathways && "max-w-[220px] justify-self-center",
-              isLpnLearner && metrics.pnExamCount > 0
-                ? "bg-[#0A6265] text-white shadow-sm"
+              isLpnDisabled
+                ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
                 : isAllPathways
-                  ? "border-[#D6E9E3]/40 text-[#193B42] dark:text-teal-300 hover:bg-[#E5EFF7]/20 hover:border-[#0A6265]"
-                  : "opacity-50 cursor-not-allowed bg-surface-muted text-foreground-muted border border-border/40 pointer-events-none"
+                  ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+                  : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
-            {!isLpnDisabled && <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0" aria-hidden="true" />}
+            <span className="min-w-0 break-words sm:truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
+            {!isLpnDisabled && (
+              <ArrowRight
+                className={cn(
+                  "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
+                  isAllPathways && "hidden sm:inline-block"
+                )}
+                aria-hidden="true"
+              />
+            )}
           </Button>
         )}
       </div>

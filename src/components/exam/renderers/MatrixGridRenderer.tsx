@@ -107,7 +107,7 @@ export function MatrixGridRenderer({
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-surface-muted border-b border-border text-foreground font-semibold">
-                  <th className="p-3 text-left min-w-[180px]">
+                  <th className="p-2.5 sm:p-3 text-left min-w-[140px] sm:min-w-[180px]">
                     {matrix.topLeftCell ? (
                       <RichQuestionContent content={matrix.topLeftCell} as="span" />
                     ) : (
@@ -166,17 +166,19 @@ export function MatrixGridRenderer({
                       }
 
                       return (
-                        <td key={cell.id} className={cn("p-3 text-center align-middle", tdClass)}>
+                        <td key={cell.id} className={cn("p-2 sm:p-3 text-center align-middle", tdClass)}>
                           <div className="inline-flex flex-col items-center gap-1">
-                            <input
-                              type={isMultiSelect ? "checkbox" : "radio"}
-                              name={isMultiSelect ? undefined : `matrix-${question.id}`}
-                              aria-label={`${matrix.rowHeaders[rIdx] || `Row ${rIdx + 1}`} — ${matrix.columnHeaders[cIdx] || `Column ${cIdx + 1}`}`}
-                              disabled={disabled || cell.isLocked}
-                              checked={isSelected}
-                              onChange={() => handleCellToggle(cell.id)}
-                              className="w-4 h-4 text-brand-teal focus:ring-brand-teal cursor-pointer"
-                            />
+                            <label className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center cursor-pointer">
+                              <input
+                                type={isMultiSelect ? "checkbox" : "radio"}
+                                name={isMultiSelect ? undefined : `matrix-${question.id}`}
+                                aria-label={`${matrix.rowHeaders[rIdx] || `Row ${rIdx + 1}`} — ${matrix.columnHeaders[cIdx] || `Column ${cIdx + 1}`}`}
+                                disabled={disabled || cell.isLocked}
+                                checked={isSelected}
+                                onChange={() => handleCellToggle(cell.id)}
+                                className="w-5 h-5 sm:w-4 sm:h-4 text-brand-teal focus:ring-brand-teal cursor-pointer"
+                              />
+                            </label>
                             {cell.cellValue && (
                               <span className="text-[11px] text-foreground-secondary">
                                 <RichQuestionContent content={cell.cellValue} as="span" />
@@ -275,14 +277,16 @@ export function MatrixGridRenderer({
                           )}
                         >
                           <div className="inline-flex flex-col items-center gap-1">
-                            <input
-                              type="radio"
-                              name={`matrix-${opt.id}`}
-                              disabled={disabled}
-                              checked={isChecked}
-                              onChange={() => handleLegacySelect(opt.id, col)}
-                              className="w-4 h-4 text-brand-teal focus:ring-brand-teal cursor-pointer"
-                            />
+                            <label className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center cursor-pointer">
+                              <input
+                                type="radio"
+                                name={`matrix-${opt.id}`}
+                                disabled={disabled}
+                                checked={isChecked}
+                                onChange={() => handleLegacySelect(opt.id, col)}
+                                className="w-5 h-5 sm:w-4 sm:h-4 text-brand-teal focus:ring-brand-teal cursor-pointer"
+                              />
+                            </label>
                             {isReview && isExpected && (
                               <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
                                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />

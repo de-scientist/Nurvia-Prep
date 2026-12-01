@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
 import { useAuth } from "@/components/auth/auth-provider";
-import { LearnerVerificationModal } from "@/components/auth/LearnerVerificationModal";
+import {
+  LearnerVerificationModal,
+  VerificationStatusRecoveryCard,
+} from "@/components/auth/LearnerVerificationModal";
 import type {
   StudyLibraryFiltersDto,
   StudyLibrarySummaryDto,
@@ -140,7 +143,16 @@ export function StudyLibraryView({
   const isInitialLoading = loading && !hasLoadedOnceRef.current;
   const isUpdating = loading && hasLoadedOnceRef.current;
 
-  const { status, user } = useAuth();
+  const {
+    status,
+    user,
+    verificationStatus,
+    verificationError,
+    requiresEmailVerification,
+    recheckVerification,
+    signOut,
+  } = useAuth();
+  const [retryingVerification, setRetryingVerification] = React.useState(false);
 
   // Public browsing: learners can freely browse subjects and view examinations without premature sign-in gates.
   // Authentication is enforced when launching Exam Mode or Tutor Mode in StudySetCardActions.
@@ -533,9 +545,28 @@ export function StudyLibraryView({
       />
 
 
-      {/* Authenticated but unverified state */}
-      {isExamView && status === "authenticated" && user?.emailVerified === false && (
-        <div className="py-16 text-center space-y-4 rounded-2xl border border-clinical-teal/30 bg-surface p-8 shadow-sm">
+      {/* Background verification loading or error state (never false verified or false unverified) */}
+      {isExamView && status === "authenticated" && verificationStatus === "loading" && (
+        <VerificationStatusRecoveryCard mode="loading" />
+      )}
+      {isExamView && status === "authenticated" && verificationStatus === "error" && (
+        <VerificationStatusRecoveryCard
+          mode="error"
+          errorMessage={verificationError}
+          retrying={retryingVerification}
+          onRetry={() => {
+            setRetryingVerification(true);
+            void recheckVerification({ force: true }).finally(() =>
+              setRetryingVerification(false)
+            );
+          }}
+          onSignOut={() => void signOut()}
+        />
+      )}
+
+      {/* Authenticated and authoritatively confirmed unverified state */}
+      {isExamView && status === "authenticated" && requiresEmailVerification && user?.emailVerified === false && (
+        <div className="py-10 sm:py-16 text-center space-y-4 rounded-2xl border border-clinical-teal/30 bg-surface p-5 sm:p-8 shadow-sm">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-clinical-mist text-clinical-teal">
             <Mail className="h-7 w-7" />
           </div>
@@ -615,7 +646,7 @@ export function StudyLibraryView({
                     setPageNumber(1);
                   }}
                   className={cn(
-                    "rounded-md px-2.5 py-1 text-[11px] sm:text-xs font-medium transition-all border shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                    "rounded-md px-2.5 py-1.5 sm:py-1 text-xs font-medium transition-all border shrink-0 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
                     isActive
                       ? "bg-brand-teal/15 text-brand-tealDark dark:text-teal-200 border-brand-teal/40 font-semibold shadow-2xs"
                       : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
@@ -697,7 +728,7 @@ export function StudyLibraryView({
                     Comprehensive exit predictor and readiness examinations for RN and LPN nursing candidates.
                   </p>
                 </div>
-                <div className="flex items-center gap-1.5 shrink-0" role="group" aria-label="Exit examination provider filters">
+                <div className="flex flex-nowrap items-center gap-1.5 shrink-0" role="group" aria-label="Exit examination provider filters">
                   <button
                     type="button"
                     aria-pressed={exitFilter === "ATI"}
@@ -706,7 +737,7 @@ export function StudyLibraryView({
                       setPageNumber(1);
                     }}
                     className={cn(
-                      "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors border shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
                       exitFilter === "ATI"
                         ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                         : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
@@ -722,7 +753,7 @@ export function StudyLibraryView({
                       setPageNumber(1);
                     }}
                     className={cn(
-                      "rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors border shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
                       exitFilter === "HESI"
                         ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                         : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
@@ -784,7 +815,7 @@ export function StudyLibraryView({
       {/* ============================================================== */}
       {/* 3. EXAMINATION LIBRARY VIEW (/learner/library?track=...&subject=...) */}
       {/* ============================================================== */}
-      {isExamView && (!user || user?.emailVerified !== false) && (
+      {isExamView && (!user || user?.emailVerified !== false) && !(status === "authenticated" && (verificationStatus === "loading" || verificationStatus === "error")) && (
         <div className="space-y-3.5">
           {/* A. Examination Result Count — Directly below Header Area */}
           {!isInitialLoading && !error && (

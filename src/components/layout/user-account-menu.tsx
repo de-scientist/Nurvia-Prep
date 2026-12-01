@@ -18,13 +18,14 @@ import {
 import { useAuth } from "@/components/auth/auth-provider";
 import { UserAvatar } from "@/components/shared/avatar/UserAvatar";
 import { feedback } from "@/lib/feedback/feedback-context";
+import { sanitizeVerificationErrorMessage } from "@/lib/auth/verification-state";
 
 interface UserAccountMenuProps {
   avatarUrl: string | null;
 }
 
 export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
-  const { user, signOut } = useAuth();
+  const { user, verificationStatus, recheckVerification, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -134,9 +135,11 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
       const res = await fetch("/api/auth/support/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({
           email: user?.email,
           userGuidId: user?.guidId || user?.id,
+          context: "verification",
           action: "resend-verification",
         }),
       });
@@ -149,7 +152,10 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
         );
       } else {
         const data = await res.json().catch(() => ({}));
-        feedback.fromHttp(res.status, data.message || data.error);
+        feedback.error(
+          sanitizeVerificationErrorMessage(data.message || data.error, res.status, "resend"),
+          "Unable to Resend"
+        );
       }
     } catch {
       feedback.error("Unable to send verification email. Please try again later.");
@@ -241,7 +247,19 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
                   <span className="inline-flex rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
                     {user?.role || "Learner"}
                   </span>
-                  {user?.emailVerified ? (
+                  {verificationStatus === "loading" ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground border border-border">
+                      Checking…
+                    </span>
+                  ) : verificationStatus === "error" ? (
+                    <button
+                      type="button"
+                      onClick={() => void recheckVerification({ force: true })}
+                      className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-500/20 hover:underline"
+                    >
+                      <AlertCircle size={10} /> Recheck status
+                    </button>
+                  ) : user?.emailVerified ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                       <CheckCircle2 size={10} /> Verified
                     </span>
@@ -251,7 +269,7 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
                     </span>
                   )}
                 </div>
-                {!user?.emailVerified && (
+                {verificationStatus === "unverified" && !user?.emailVerified && (
                   <button
                     type="button"
                     onClick={handleResendVerification}

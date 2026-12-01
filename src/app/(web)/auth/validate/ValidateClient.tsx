@@ -18,6 +18,11 @@ import { confirmEmailVerificationCode, resetCredentials } from "@/lib/services/a
 import { useAuth } from "@/components/auth/auth-provider";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
+import { useFeedback } from "@/lib/feedback/feedback-context";
+import {
+  broadcastVerificationCompleted,
+  sanitizeVerificationErrorMessage,
+} from "@/lib/auth/verification-state";
 import {
   sanitizeInternalDestination,
   getAuthReturnContext,
@@ -57,7 +62,13 @@ interface Ctx {
 export default function ValidateClient({ reason: reasonProp, userGuid, token }: Props) {
   const params = useSearchParams();
   const router = useRouter();
-  const { status: authStatus, user: authUser, refresh } = useAuth();
+  const {
+    status: authStatus,
+    user: authUser,
+    verificationStatus,
+    recheckVerification,
+  } = useAuth();
+  const feedback = useFeedback();
   const isLink = Boolean(reasonProp && userGuid && token);
 
   const [reason, setReason] = useState(
@@ -198,14 +209,34 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
           );
           return;
         }
+        // Broadcast to other open tabs so any waiting verification dialog rechecks
+        // against the authoritative backend and closes automatically.
+        broadcastVerificationCompleted({ email: c.email, userGuidId: c.userGuidId });
+
+        // Refresh the active authenticated session (if signed in) to confirm that
+        // the backend account status actually transitioned to verified.
+        if (authStatus === "authenticated") {
+          const resolvedStatus = await recheckVerification({ force: true });
+          if (resolvedStatus !== "verified") {
+            fail(
+              "Your verification code was accepted, but we couldn't confirm the updated account status yet. Please sign in or retry."
+            );
+            return;
+          }
+        }
+
         setMessage(res.message ?? "Your email has been verified successfully.");
+        feedback.showSuccess(
+          "Your email address is verified. Continuing to your destination.",
+          "Email Verified"
+        );
         setPhase("success");
         return;
       }
 
       fail("Unknown validation request type.");
     },
-    []
+    [authStatus, recheckVerification, feedback]
   );
 
   useEffect(() => {
@@ -255,9 +286,14 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.success !== false) {
         setResendCooldown(60);
-        setResendFeedback(`Verification code sent to ${targetEmail}. Check your inbox and spam folder.`);
+        setResendFeedback(`Verification link sent to ${targetEmail}. Check your inbox and spam folder.`);
       } else {
-        setResendFeedback(data.message || data.error || "Unable to resend verification code right now.");
+        if (res.status === 429) {
+          setResendCooldown((prev) => (prev > 0 ? prev : 60));
+        }
+        setResendFeedback(
+          sanitizeVerificationErrorMessage(data.message || data.error, res.status, "resend")
+        );
       }
     } catch {
       setResendFeedback("Network error while requesting a new verification code.");
@@ -302,21 +338,39 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
     setPhase("success");
   };
 
+  // Prevent already-verified authenticated users from being prompted on /auth/validate?reason=verification
   useEffect(() => {
-    if (phase === "success") {
-      void refresh();
+    if (
+      !isLink &&
+      phase === "form" &&
+      EMAIL_REASONS.includes(reason) &&
+      authStatus === "authenticated" &&
+      verificationStatus === "verified" &&
+      !params.get("code")
+    ) {
+      clearAuthReturnContext();
+      router.replace(safeDestination);
     }
-  }, [phase, refresh]);
+  }, [isLink, phase, reason, authStatus, verificationStatus, params, router, safeDestination]);
 
   useEffect(() => {
-    if (phase === "success" && authStatus === "authenticated") {
+    if (phase === "success" && CRED_REASONS.includes(reason)) {
+      void recheckVerification({ force: true });
+    }
+  }, [phase, reason, recheckVerification]);
+
+  useEffect(() => {
+    const canContinue =
+      authStatus === "authenticated" &&
+      (CRED_REASONS.includes(reason) || verificationStatus === "verified");
+    if (phase === "success" && canContinue) {
       const timer = setTimeout(() => {
         clearAuthReturnContext();
         router.push(safeDestination);
-      }, 1800);
+      }, 1400);
       return () => clearTimeout(timer);
     }
-  }, [phase, authStatus, router, safeDestination]);
+  }, [phase, reason, authStatus, verificationStatus, router, safeDestination]);
 
   const signInContinuationHref = useMemo(() => {
     const qs = new URLSearchParams();

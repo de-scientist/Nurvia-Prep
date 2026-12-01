@@ -37,7 +37,9 @@ export default function SEOHead({
       <meta name="twitter:image" content={SEO.ogImage} />
 
       {/* Favicon */}
-      <link rel="icon" href="/brand/favicon.svg" />
+      <link rel="icon" href="/brand/favicon.svg" type="image/svg+xml" />
+      <link rel="icon" href="/brand/favicon-32x32.png" sizes="32x32" type="image/png" />
+      <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png" sizes="180x180" />
       <link rel="canonical" href={url} />
     </Head>
   )

@@ -19,10 +19,19 @@ export function FloatingStudyChat() {
     {
       id: "m1",
       sender: "bot",
-      text: "Hello! I am your NURVIA Clinical Study Assistant. Need an explanation on an ATI pharmacology topic, HESI med-surg rationale, or NGN clinical cue prioritization?",
+      text: "Hello! I am your QuizNurse Clinical Study Assistant. Need an explanation on an ATI pharmacology topic, HESI med-surg rationale, or NGN clinical cue prioritization?",
       time: "Just now",
     },
   ]);
+
+  React.useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
 
   const quickPrompts = [
     "Explain Digoxin apical pulse rules",
@@ -81,7 +90,8 @@ export function FloatingStudyChat() {
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 px-4 py-2.5 rounded-full bg-brand-teal hover:bg-brand-tealDark text-white shadow-lg transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-brand-teal/70 font-semibold text-xs"
+        aria-expanded={isOpen}
+        className="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 sm:right-6 z-40 flex min-h-[44px] items-center gap-2 px-4 py-2.5 rounded-full bg-brand-teal hover:bg-brand-tealDark text-white shadow-lg transition-all transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-brand-teal/70 font-semibold text-xs"
         aria-label="Open Clinical Study Chat"
       >
         <MessageSquare className="w-4 h-4 fill-white" />
@@ -91,17 +101,22 @@ export function FloatingStudyChat() {
 
       {/* Slide-over Chat Box */}
       {isOpen && (
-        <div className="fixed bottom-20 right-4 sm:right-6 z-50 w-[92vw] sm:w-[380px] rounded-2xl border border-border bg-surface text-foreground shadow-2xl overflow-hidden flex flex-col h-[500px] animate-in slide-in-from-bottom-5">
+        <div
+          role="dialog"
+          aria-modal="false"
+          aria-label="QuizNurse Study Assistant"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 sm:right-6 z-50 w-[min(380px,calc(100vw-1.5rem))] h-[min(500px,calc(100dvh-6.5rem))] rounded-2xl border border-border bg-surface text-foreground shadow-2xl overflow-hidden flex flex-col animate-in slide-in-from-bottom-5"
+        >
           {/* Header */}
-          <div className="p-4 bg-brand-navy dark:bg-brand-navyDeep text-white flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-full bg-brand-teal/20 text-brand-teal flex items-center justify-center font-bold">
+          <div className="p-3.5 sm:p-4 bg-brand-navy dark:bg-brand-navyDeep text-white flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 shrink-0 rounded-full bg-brand-teal/20 text-brand-teal flex items-center justify-center font-bold">
                 <Bot className="w-4 h-4 text-teal-300" />
               </div>
-              <div>
-                <h4 className="text-xs font-bold leading-none">NURVIA Study Assistant</h4>
-                <span className="text-[10px] text-teal-300 flex items-center gap-1 mt-0.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" /> Online · Clinical Guidance
+              <div className="min-w-0">
+                <h4 className="text-xs font-bold leading-none truncate">QuizNurse Study Assistant</h4>
+                <span className="text-[10px] text-teal-300 flex items-center gap-1 mt-0.5 truncate">
+                  <span className="w-1.5 h-1.5 shrink-0 rounded-full bg-emerald-400" /> Online · Clinical Guidance
                 </span>
               </div>
             </div>
@@ -110,7 +125,8 @@ export function FloatingStudyChat() {
               variant="ghost"
               size="icon"
               onClick={() => setIsOpen(false)}
-              className="h-7 w-7 text-white/80 hover:text-white hover:bg-white/10 rounded-full"
+              aria-label="Close clinical study chat"
+              className="h-9 w-9 shrink-0 text-white/80 hover:text-white hover:bg-white/10 rounded-full"
             >
               <X className="w-4 h-4" />
             </Button>
@@ -123,7 +139,7 @@ export function FloatingStudyChat() {
                 key={p}
                 type="button"
                 onClick={() => handleSend(p)}
-                className="whitespace-nowrap px-2.5 py-1 rounded-full border border-border bg-background hover:border-brand-teal text-foreground-secondary hover:text-foreground transition-colors"
+                className="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full border border-border bg-background hover:border-brand-teal text-foreground-secondary hover:text-foreground transition-colors"
               >
                 {p}
               </button>
@@ -165,12 +181,13 @@ export function FloatingStudyChat() {
           >
             <input
               type="text"
+              aria-label="Ask a clinical question"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               placeholder="Ask a clinical question..."
-              className="flex-1 bg-background border border-border rounded-lg px-3 py-1.5 text-xs placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-brand-teal"
+              className="min-w-0 flex-1 bg-background border border-border rounded-lg px-3 py-2 text-base sm:text-xs placeholder:text-foreground-muted focus:outline-none focus:ring-1 focus:ring-brand-teal"
             />
-            <Button type="submit" size="sm" className="h-8 px-3 text-xs bg-brand-teal hover:bg-brand-tealDark">
+            <Button type="submit" size="sm" aria-label="Send message" className="h-10 sm:h-8 px-3 text-xs bg-brand-teal hover:bg-brand-tealDark shrink-0">
               <Send className="w-3.5 h-3.5" />
             </Button>
           </form>

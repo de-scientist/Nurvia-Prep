@@ -184,7 +184,11 @@ export default function MyExamsPage() {
                       </div>
                       <div className="pt-2 border-t border-border">
                         <Link href={`/exam-session?attemptId=${attempt.attemptId}&mode=Review`}>
-                          <Button variant="outline" size="sm" className="w-full text-xs h-8 gap-1.5">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="w-full text-xs h-8 gap-1.5 rounded-md border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-all hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+                          >
                             <Eye className="w-3.5 h-3.5" />
                             <span>Review Answers</span>
                           </Button>

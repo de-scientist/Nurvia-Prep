@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
+import { createAutosaveTracker } from "@/lib/attempts/autosave-tracker.mjs";
 import { TutorModePanel } from "@/components/exam/TutorModePanel";
 import { ExamLoadingScreen } from "@/components/exam/ExamLoadingScreen";
 import { StageProgressBar } from "@/components/exam/StageProgressBar";
@@ -62,6 +63,10 @@ import {
 import { QuestionRendererRegistry, RendererQuestion } from "@/components/exam/renderers";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { useAuth } from "@/components/auth/auth-provider";
+import {
+  LearnerVerificationModal,
+  VerificationStatusRecoveryCard,
+} from "@/components/auth/LearnerVerificationModal";
 import { isSataQuestion, validateSataSelection } from "@/lib/attempts/sata-validation";
 import { feedback } from "@/lib/feedback/feedback-context";
 import {
@@ -188,7 +193,16 @@ function toReviewQuestionDto(
 function ExamSessionContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const { status, user } = useAuth();
+  const {
+    status,
+    user,
+    verificationStatus,
+    verificationError,
+    requiresEmailVerification,
+    recheckVerification,
+    signOut,
+  } = useAuth();
+  const [retryingVerification, setRetryingVerification] = React.useState(false);
 
   const attemptIdParam = searchParams?.get("attemptId");
   const examIdParam = searchParams?.get("examId");
@@ -280,6 +294,7 @@ function ExamSessionContent() {
   // Refs for concurrent-safe debounced autosaves without stale closure bugs
   const hasHydratedSessionRef = React.useRef<boolean>(false);
   const autosaveTimeoutsRef = React.useRef<Record<string, NodeJS.Timeout | null>>({});
+  const inFlightSavesRef = React.useRef(createAutosaveTracker());
   const autosaveRetryTimerRef = React.useRef<NodeJS.Timeout | null>(null);
   const allInOneRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
   const latestAnswersRef = React.useRef<Record<string, string>>({});
@@ -303,10 +318,14 @@ function ExamSessionContent() {
       router.replace(`/sign-in?returnTo=${encodeURIComponent(returnTo)}`);
     } else if (status === "authenticated" && user?.role !== "Learner" && user?.role !== "Superadmin") {
       router.replace("/access-denied");
-    } else if (status === "authenticated" && user?.emailVerified === false) {
-      setLoadError("Email verification is required before accessing protected examination or tutor sessions. Please verify your email address in Account Settings.");
+    } else if (status === "authenticated" && requiresEmailVerification && user?.emailVerified === false) {
+      setLoadError("Email verification is required before accessing protected examination or tutor sessions. Please verify your email address to continue.");
+    } else if (status === "authenticated" && verificationStatus === "verified") {
+      setLoadError((prev) =>
+        prev && prev.includes("Email verification is required") ? null : prev
+      );
     }
-  }, [status, user, router]);
+  }, [status, user, requiresEmailVerification, verificationStatus, router]);
 
   // 1. Initialize session from the API
   React.useEffect(() => {
@@ -803,7 +822,7 @@ function ExamSessionContent() {
     });
   }, [attemptId, stage, questions, currentIndex, reviewFilter, layout, tutorQuestionId, returnContext]);
 
-  // 2. Concurrent-safe Debounced Autosave Handler
+  // 2. Concurrent-safe Debounced Autosave Handler (tracks every in-flight promise)
   const persistResponse = async (
     questionId: string,
     payloadJson: string | null,
@@ -814,55 +833,57 @@ function ExamSessionContent() {
     const nextSeq = (saveSeqRef.current[questionId] ?? 0) + 1;
     saveSeqRef.current[questionId] = nextSeq;
 
-    try {
-      const res = await nurviaApi.autosaveResponse(attemptId, {
-        questionId,
-        responseJson: payloadJson,
-        isFlagged,
-        layoutMode: layoutMode ?? null,
-      });
+    return inFlightSavesRef.current.track(questionId, nextSeq, async () => {
+      try {
+        const res = await nurviaApi.autosaveResponse(attemptId, {
+          questionId,
+          responseJson: payloadJson,
+          isFlagged,
+          layoutMode: layoutMode ?? null,
+        });
 
-      const resRecord = res as unknown as Record<string, unknown>;
-      const isTrialExhausted =
-        resRecord?.errorCode === "TRIAL_EXHAUSTED" ||
-        resRecord?.freeTrialExhausted === true ||
-        (res.statusCode === 403 && (res.message || "").toLowerCase().includes("trial"));
+        const resRecord = res as unknown as Record<string, unknown>;
+        const isTrialExhausted =
+          resRecord?.errorCode === "TRIAL_EXHAUSTED" ||
+          resRecord?.freeTrialExhausted === true ||
+          (res.statusCode === 403 && (res.message || "").toLowerCase().includes("trial"));
 
-      if (isTrialExhausted) {
-        setIsTrialGateOpen(true);
-        setAutosaveStatus("error");
-        return false;
-      }
+        if (isTrialExhausted) {
+          setIsTrialGateOpen(true);
+          setAutosaveStatus("error");
+          return false;
+        }
 
-      const trialData = (res.data as unknown as Record<string, unknown>)?.trialStatus as
-        | { remaining?: number }
-        | undefined;
-      if (typeof trialData?.remaining === "number") {
-        setTrialQuestionsRemaining(trialData.remaining);
-      }
+        const trialData = (res.data as unknown as Record<string, unknown>)?.trialStatus as
+          | { remaining?: number }
+          | undefined;
+        if (typeof trialData?.remaining === "number") {
+          setTrialQuestionsRemaining(trialData.remaining);
+        }
 
-      const backendConfirmed = Boolean(res.success && res.data?.backendSynced !== false);
-      if (saveSeqRef.current[questionId] === nextSeq) {
-        if (backendConfirmed) {
-          delete failedSaveQuestionsRef.current[questionId];
-          const remainingFailures = Object.keys(failedSaveQuestionsRef.current).length;
-          setFailedSaveCount(remainingFailures);
-          setAutosaveStatus(remainingFailures > 0 ? "error" : "saved");
-        } else {
+        const backendConfirmed = Boolean(res.success && res.data?.backendSynced !== false);
+        if (saveSeqRef.current[questionId] === nextSeq) {
+          if (backendConfirmed) {
+            delete failedSaveQuestionsRef.current[questionId];
+            const remainingFailures = Object.keys(failedSaveQuestionsRef.current).length;
+            setFailedSaveCount(remainingFailures);
+            setAutosaveStatus(remainingFailures > 0 ? "error" : "saved");
+          } else {
+            failedSaveQuestionsRef.current[questionId] = true;
+            setFailedSaveCount(Object.keys(failedSaveQuestionsRef.current).length);
+            setAutosaveStatus("error");
+          }
+        }
+        return backendConfirmed;
+      } catch {
+        if (saveSeqRef.current[questionId] === nextSeq) {
           failedSaveQuestionsRef.current[questionId] = true;
           setFailedSaveCount(Object.keys(failedSaveQuestionsRef.current).length);
           setAutosaveStatus("error");
         }
+        return false;
       }
-      return backendConfirmed;
-    } catch {
-      if (saveSeqRef.current[questionId] === nextSeq) {
-        failedSaveQuestionsRef.current[questionId] = true;
-        setFailedSaveCount(Object.keys(failedSaveQuestionsRef.current).length);
-        setAutosaveStatus("error");
-      }
-      return false;
-    }
+    });
   };
 
   const scheduleSaveRetry = (questionId: string) => {
@@ -923,6 +944,74 @@ function ExamSessionContent() {
       latestAnswersRef.current[questionId] ?? null,
       Boolean(latestFlagsRef.current[questionId])
     );
+  };
+
+  const flushAllPendingAutosaves = async (): Promise<boolean> => {
+    if (!attemptId) return true;
+
+    const currentQ = questions[currentIndex];
+    if (currentQ) {
+      saveExamViewState(attemptId, {
+        stage,
+        currentQuestionId: currentQ.id,
+        reviewFilter,
+        reviewLayout: layout,
+        tutorQuestionId: tutorQuestionId ?? undefined,
+        returnQuestionId: returnContext?.questionId,
+        returnFilter: returnContext?.filter,
+        returnLayout: returnContext?.layout,
+      });
+    }
+
+    if (autosaveRetryTimerRef.current) {
+      clearTimeout(autosaveRetryTimerRef.current);
+      autosaveRetryTimerRef.current = null;
+    }
+
+    let allFlushesSucceeded = true;
+
+    // Loop until all pending debounce timers, failed saves, and already-dispatched
+    // in-flight requests have settled (bounded to avoid infinite loops).
+    for (let pass = 0; pass < 5; pass += 1) {
+      const pendingIds = Object.keys(autosaveTimeoutsRef.current).filter((qid) =>
+        Boolean(autosaveTimeoutsRef.current[qid])
+      );
+      const failedIds = Object.keys(failedSaveQuestionsRef.current);
+      const targetIds = Array.from(new Set([...pendingIds, ...failedIds]));
+
+      if (targetIds.length === 0 && !inFlightSavesRef.current.hasInFlight()) {
+        break;
+      }
+
+      setAutosaveStatus("saving");
+
+      if (targetIds.length > 0) {
+        const flushResults = await Promise.all(targetIds.map((qid) => flushPendingAutosave(qid)));
+        if (!flushResults.every(Boolean)) {
+          allFlushesSucceeded = false;
+        }
+      }
+
+      if (inFlightSavesRef.current.hasInFlight()) {
+        const inFlightResult = await inFlightSavesRef.current.awaitInFlight();
+        if (!inFlightResult.allSucceeded) {
+          allFlushesSucceeded = false;
+        }
+      }
+
+      // If any failure occurred on this pass, stop retrying automatically so caller can surface error
+      if (!allFlushesSucceeded || Object.keys(failedSaveQuestionsRef.current).length > 0) {
+        return false;
+      }
+    }
+
+    const remainingPending = Object.keys(autosaveTimeoutsRef.current).some((qid) =>
+      Boolean(autosaveTimeoutsRef.current[qid])
+    );
+    const remainingFailed = Object.keys(failedSaveQuestionsRef.current).length > 0;
+    const stillInFlight = inFlightSavesRef.current.hasInFlight();
+
+    return allFlushesSucceeded && !remainingPending && !remainingFailed && !stillInFlight;
   };
 
   const handleAnswerChange = (questionId: string, payloadJson: string) => {
@@ -1307,6 +1396,49 @@ function ExamSessionContent() {
     );
   }
 
+  if (status === "authenticated" && verificationStatus === "loading") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <VerificationStatusRecoveryCard mode="loading" />
+      </div>
+    );
+  }
+
+  if (status === "authenticated" && verificationStatus === "error") {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <VerificationStatusRecoveryCard
+          mode="error"
+          errorMessage={verificationError}
+          retrying={retryingVerification}
+          onRetry={() => {
+            setRetryingVerification(true);
+            void recheckVerification({ force: true }).finally(() =>
+              setRetryingVerification(false)
+            );
+          }}
+          onSignOut={() => void signOut()}
+        />
+      </div>
+    );
+  }
+
+  if (status === "authenticated" && requiresEmailVerification && user?.emailVerified === false) {
+    const currentReturnTo =
+      typeof window === "undefined"
+        ? "/exam-session"
+        : `${window.location.pathname}${window.location.search}`;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background px-4">
+        <LearnerVerificationModal
+          isOpen={true}
+          returnTo={currentReturnTo}
+          onVerified={() => window.location.reload()}
+        />
+      </div>
+    );
+  }
+
   if (loadError && !questions.length) {
     return (
       <ExamLoadingScreen
@@ -1576,13 +1708,20 @@ function ExamSessionContent() {
       showTimer={!isReviewContent && !isSubmitted}
       showSubmitExam={!isReviewContent && !isSubmitted && deliveryMode === "Tutor" && stage === "tutor"}
       showFlag={stage === "assessment" && layout === "Sequential" && !isReviewContent && !isSubmitted}
+      isActiveAttempt={Boolean(
+        !isReviewContent &&
+          !isSubmitted &&
+          attemptId &&
+          (deliveryMode === "Exam" || deliveryMode === "Tutor")
+      )}
+      onSaveAndExit={flushAllPendingAutosaves}
       modeBadge={
         stage === "results"
           ? "Results Summary"
           : stage === "tutor"
             ? "Contextual Tutor"
             : deliveryMode === "Tutor"
-              ? "Tutor Mode Â· Immediate Feedback"
+              ? "Tutor Mode · Immediate Feedback"
               : undefined
       }
       stageBar={
@@ -1894,10 +2033,10 @@ function ExamSessionContent() {
               </>
             ) : (
               <>
-                <div className="sticky top-[62px] z-30 rounded-xl border border-border bg-surface/95 backdrop-blur-md p-3 shadow-xs space-y-2.5">
+                <div className="sticky top-[var(--exam-header-height,58px)] z-30 rounded-xl border border-border bg-surface/95 backdrop-blur-md p-3 shadow-xs space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <Badge variant="outline" className="text-xs font-mono">
-                      All-in-One View Â· {questions.length} items
+                      All-in-One View · {questions.length} items
                     </Badge>
                     <button
                       type="button"

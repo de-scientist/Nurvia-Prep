@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ResponsiveDrawer } from "@/components/ui/responsive-drawer";
+import { LearnerBottomNav } from "@/components/layout/learner-bottom-nav";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -27,7 +29,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  Menu,
   X,
   Search,
   Bell,
@@ -49,7 +50,10 @@ import { UserAccountMenu } from "@/components/layout/user-account-menu";
 import { SuperadminSwitcher } from "@/components/layout/superadmin-switcher";
 import { NavbarSubscriptionButton } from "@/components/layout/NavbarSubscriptionButton";
 import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
-import { LearnerVerificationModal } from "@/components/auth/LearnerVerificationModal";
+import {
+  LearnerVerificationModal,
+  VerificationStatusRecoveryCard,
+} from "@/components/auth/LearnerVerificationModal";
 interface NavSubItem {
   name: string;
   href: string;
@@ -189,7 +193,18 @@ export function LearnerShell({
   const [topSearch, setTopSearch] = React.useState("");
   const router = useRouter();
   const pathname = usePathname();
-  const { status, user, error, refresh } = useAuth();
+  const {
+    status,
+    user,
+    error,
+    verificationStatus,
+    verificationError,
+    requiresEmailVerification,
+    refresh,
+    recheckVerification,
+    signOut,
+  } = useAuth();
+  const [retryingVerification, setRetryingVerification] = React.useState(false);
   const avatarUrl = status === "authenticated" ? (user?.avatarUrl ?? null) : null;
   const currentReturnTo = typeof window === "undefined"
     ? pathname
@@ -220,9 +235,14 @@ export function LearnerShell({
     }));
   };
 
+  React.useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (topSearch.trim()) {
+      setMobileOpen(false);
       router.push(`/learner/library?q=${encodeURIComponent(topSearch.trim())}`);
     }
   };
@@ -293,22 +313,251 @@ export function LearnerShell({
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background text-foreground flex overflow-x-clip">
-      {/* Mobile Drawer Backdrop */}
-      {mobileOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
+  const isVerificationBlocked = Boolean(
+    status === "authenticated" && requiresEmailVerification && user?.emailVerified === false
+  );
 
-      {/* Sidebar Container */}
+  const renderNavSections = (isMobileDrawer: boolean) => (
+    <div className={cn("flex-1 overflow-y-auto px-3 py-4 space-y-5", isMobileDrawer && "py-3 space-y-4")}>
+      {learnerNavigation.map((section) => (
+        <div key={section.title} className="space-y-1">
+          {!collapsed || isMobileDrawer ? (
+            <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-foreground-muted/80 mb-1.5">
+              {section.title}
+            </div>
+          ) : (
+            <div className="h-px bg-border my-2" />
+          )}
+
+          {section.items.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href ||
+              (item.subItems && item.subItems.some((s) => pathname === s.href));
+            const isSubmenuOpen = expandedSections[item.name];
+            const showLabel = isMobileDrawer || !collapsed;
+
+            return (
+              <div key={item.name} className="space-y-1">
+                <div className="flex items-center gap-1">
+                  {item.external ? (
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMobileOpen(false)}
+                      className={cn(
+                        "group flex flex-1 min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors text-foreground-secondary hover:bg-surface-muted hover:text-foreground",
+                        isMobileDrawer ? "min-h-[44px] py-2.5 text-sm" : "py-1.5",
+                        !showLabel && "justify-center px-2"
+                      )}
+                      title={!showLabel ? `${item.name} (PrepFord)` : undefined}
+                    >
+                      <Icon className="h-4 w-4 shrink-0 transition-transform group-hover:scale-110 text-foreground-muted" />
+                      {showLabel && <span className="flex-1 truncate">{item.name}</span>}
+                      {showLabel && item.badge && (
+                        <span className="shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase bg-brand-teal/15 text-brand-teal dark:text-teal-300">
+                          {item.badge}
+                        </span>
+                      )}
+                    </a>
+                  ) : (
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "group flex flex-1 min-w-0 items-center gap-2.5 rounded-lg px-2.5 text-xs font-medium transition-colors",
+                        isMobileDrawer ? "min-h-[44px] py-2.5 text-sm" : "py-1.5",
+                        isActive
+                          ? "bg-brand-navy text-white shadow-xs font-semibold dark:bg-brand-teal/20 dark:text-brand-teal"
+                          : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground",
+                        !showLabel && "justify-center px-2"
+                      )}
+                      title={!showLabel ? item.name : undefined}
+                    >
+                      <Icon
+                        className={cn(
+                          "h-4 w-4 shrink-0 transition-transform group-hover:scale-110",
+                          isActive ? "text-brand-teal" : "text-foreground-muted"
+                        )}
+                      />
+                      {showLabel && <span className="flex-1 truncate">{item.name}</span>}
+                      {showLabel && item.badge && (
+                        <span
+                          className={cn(
+                            "shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase",
+                            isActive
+                              ? "bg-white/20 text-white"
+                              : "bg-brand-teal/15 text-brand-teal dark:text-teal-300"
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </Link>
+                  )}
+
+                  {/* Expand Submenu Chevron if subitems exist */}
+                  {showLabel && item.subItems && (
+                    <button
+                      type="button"
+                      onClick={(e) => toggleSubmenu(item.name, e)}
+                      aria-expanded={Boolean(isSubmenuOpen)}
+                      className={cn(
+                        "inline-flex items-center justify-center rounded-md hover:bg-surface-muted text-foreground-muted hover:text-foreground transition-colors shrink-0",
+                        isMobileDrawer ? "h-11 w-11" : "p-1"
+                      )}
+                      aria-label={`Toggle ${item.name} subcategories`}
+                    >
+                      <ChevronDown
+                        className={cn(
+                          "h-3.5 w-3.5 transition-transform duration-200",
+                          isSubmenuOpen && "rotate-180"
+                        )}
+                      />
+                    </button>
+                  )}
+                </div>
+
+                {/* Expandable Sub-items */}
+                {showLabel && item.subItems && isSubmenuOpen && (
+                  <div className="pl-6 pr-1 space-y-0.5 border-l-2 border-brand-teal/20 ml-3 py-1">
+                    {item.subItems.map((sub) => {
+                      const isSubActive = pathname === sub.href;
+                      return (
+                        <Link
+                          key={sub.name}
+                          href={sub.href}
+                          onClick={() => setMobileOpen(false)}
+                          aria-current={isSubActive ? "page" : undefined}
+                          className={cn(
+                            "flex items-center rounded-md px-2 font-medium transition-colors",
+                            isMobileDrawer ? "min-h-[40px] py-2 text-xs" : "py-1 text-[11px]",
+                            isSubActive
+                              ? "text-brand-teal font-semibold bg-brand-teal/10"
+                              : "text-foreground-muted hover:text-foreground hover:bg-surface-muted"
+                          )}
+                        >
+                          {sub.name}
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <div className="min-h-[100dvh] bg-background text-foreground flex overflow-x-clip">
+      {/* Mobile "More" Full Navigation Drawer (reusing Batch 1 ResponsiveDrawer) */}
+      <ResponsiveDrawer
+        open={mobileOpen}
+        onClose={() => setMobileOpen(false)}
+        ariaLabel="Learner Navigation Menu"
+        side="left"
+        className="lg:hidden"
+        panelClassName="w-[min(19.5rem,88vw)] p-0"
+      >
+        <div id="learner-more-drawer" className="flex h-full flex-col">
+          {/* Drawer Brand Header */}
+          <div className="flex h-14 shrink-0 items-center justify-between px-4 border-b border-border">
+            <Link
+              href="/learner"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-2 overflow-hidden"
+            >
+              <Logo size="sm" variant="full" withLink={false} />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 text-foreground-muted hover:text-foreground shrink-0"
+              onClick={() => setMobileOpen(false)}
+              aria-label="Close navigation menu"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
+
+          {/* Mobile Search & Quick Status */}
+          <div className="shrink-0 space-y-2.5 border-b border-border bg-surface-muted/30 px-3.5 py-3">
+            <form onSubmit={handleGlobalSearch} className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
+              <input
+                type="search"
+                aria-label="Search exams, subjects, or keywords"
+                value={topSearch}
+                onChange={(e) => setTopSearch(e.target.value)}
+                placeholder="Search exams, subjects..."
+                className="w-full h-11 rounded-xl border border-border bg-background pl-9 pr-3 text-base sm:text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+              />
+            </form>
+            <div className="flex flex-wrap items-center gap-2">
+              <NavbarSubscriptionButton />
+              {user && <SuperadminSwitcher />}
+            </div>
+          </div>
+
+          {/* All 7 Existing Learner Navigation Sections */}
+          {renderNavSections(true)}
+
+          {/* Mobile Drawer Footer */}
+          <div className="shrink-0 p-3.5 border-t border-border bg-surface-muted/40 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <Link
+                href="/"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-foreground-secondary hover:bg-surface-muted hover:text-foreground transition-colors"
+              >
+                <Home className="h-4 w-4 shrink-0" />
+                <span>Homepage</span>
+              </Link>
+              <ThemeToggle />
+            </div>
+
+            <div className="rounded-xl border border-border bg-surface p-3 space-y-2">
+              <p className="truncate text-xs font-semibold text-foreground">
+                {user ? user.name : "Guest Learner"}
+              </p>
+              {user ? (
+                <Link
+                  href="/learner/exams"
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    size: "sm",
+                    className: "w-full min-h-[44px] text-xs",
+                  })}
+                >
+                  Browse Practice Exams
+                </Link>
+              ) : (
+                <Link
+                  href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}
+                  onClick={() => setMobileOpen(false)}
+                  className={buttonVariants({
+                    size: "sm",
+                    className: "w-full min-h-[44px] text-xs",
+                  })}
+                >
+                  Sign In to Save Progress
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      </ResponsiveDrawer>
+
+      {/* Desktop Sidebar Container (Preserved on lg+) */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex flex-col border-r border-border bg-surface transition-all duration-300 ease-in-out",
-          collapsed ? "w-[76px]" : "w-[264px]",
-          mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
+          "hidden lg:flex fixed inset-y-0 left-0 z-50 flex-col border-r border-border bg-surface transition-all duration-300 ease-in-out",
+          collapsed ? "w-[76px]" : "w-[264px]"
         )}
       >
         {/* Brand Header */}
@@ -316,156 +565,19 @@ export function LearnerShell({
           <Link href="/learner" className="flex items-center gap-2 overflow-hidden">
             <Logo size={collapsed ? "sm" : "md"} variant={collapsed ? "symbol" : "full"} withLink={false} />
           </Link>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hidden lg:flex text-foreground-muted hover:text-foreground h-8 w-8"
-              onClick={() => setCollapsed(!collapsed)}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            >
-              {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden text-foreground-muted hover:text-foreground h-8 w-8"
-              onClick={() => setMobileOpen(false)}
-              aria-label="Close sidebar"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="text-foreground-muted hover:text-foreground h-8 w-8"
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          >
+            {collapsed ? <ChevronRight className="h-4 w-4" /> : <ChevronLeft className="h-4 w-4" />}
+          </Button>
         </div>
 
         {/* Navigation Sections */}
-        <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
-          {learnerNavigation.map((section) => (
-            <div key={section.title} className="space-y-1">
-              {!collapsed ? (
-                <div className="px-3 text-[10px] font-bold uppercase tracking-wider text-foreground-muted/80 mb-1.5">
-                  {section.title}
-                </div>
-              ) : (
-                <div className="h-px bg-border my-2" />
-              )}
-
-              {section.items.map((item) => {
-                const Icon = item.icon;
-                const isActive =
-                  pathname === item.href ||
-                  (item.subItems && item.subItems.some((s) => pathname === s.href));
-                const isSubmenuOpen = expandedSections[item.name];
-
-                return (
-                  <div key={item.name} className="space-y-1">
-                    <div className="flex items-center">
-                      {item.external ? (
-                        <a
-                          href={item.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => setMobileOpen(false)}
-                          className={cn(
-                            "group flex flex-1 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors text-foreground-secondary hover:bg-surface-muted hover:text-foreground",
-                            collapsed && "justify-center px-2"
-                          )}
-                          title={collapsed ? `${item.name} (PrepFord)` : undefined}
-                        >
-                          <Icon
-                            className="h-4 w-4 shrink-0 transition-transform group-hover:scale-110 text-foreground-muted"
-                          />
-                          {!collapsed && <span className="flex-1 truncate">{item.name}</span>}
-                          {!collapsed && item.badge && (
-                            <span
-                              className="rounded-full px-1.5 py-0.2 text-[9px] font-bold uppercase bg-brand-teal/15 text-brand-teal dark:text-teal-300"
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </a>
-                      ) : (
-                        <Link
-                          href={item.href}
-                          onClick={() => setMobileOpen(false)}
-                          className={cn(
-                            "group flex flex-1 items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors",
-                            isActive
-                              ? "bg-brand-navy text-white shadow-xs font-semibold dark:bg-brand-teal/20 dark:text-brand-teal"
-                              : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground",
-                            collapsed && "justify-center px-2"
-                          )}
-                          title={collapsed ? item.name : undefined}
-                        >
-                          <Icon
-                            className={cn(
-                              "h-4 w-4 shrink-0 transition-transform group-hover:scale-110",
-                              isActive ? "text-brand-teal" : "text-foreground-muted"
-                            )}
-                          />
-                          {!collapsed && <span className="flex-1 truncate">{item.name}</span>}
-                          {!collapsed && item.badge && (
-                            <span
-                              className={cn(
-                                "rounded-full px-1.5 py-0.2 text-[9px] font-bold uppercase",
-                                isActive
-                                ? "bg-white/20 text-white"
-                              : "bg-brand-teal/15 text-brand-teal dark:text-teal-300"
-                              )}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
-                        </Link>
-                      )}
-
-                      {/* Expand Submenu Chevron if subitems exist */}
-                      {!collapsed && item.subItems && (
-                        <button
-                          type="button"
-                          onClick={(e) => toggleSubmenu(item.name, e)}
-                          className="p-1 rounded-md hover:bg-surface-muted text-foreground-muted hover:text-foreground transition-colors"
-                          aria-label={`Toggle ${item.name} subcategories`}
-                        >
-                          <ChevronDown
-                            className={cn(
-                              "h-3 w-3 transition-transform duration-200",
-                              isSubmenuOpen && "rotate-180"
-                            )}
-                          />
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Expandable Sub-items */}
-                    {!collapsed && item.subItems && isSubmenuOpen && (
-                      <div className="pl-6 pr-1 space-y-0.5 border-l-2 border-brand-teal/20 ml-3 py-1">
-                        {item.subItems.map((sub) => {
-                          const isSubActive = pathname === sub.href;
-                          return (
-                            <Link
-                              key={sub.name}
-                              href={sub.href}
-                              onClick={() => setMobileOpen(false)}
-                              className={cn(
-                                "block px-2 py-1 rounded-md text-[11px] font-medium transition-colors",
-                                isSubActive
-                                  ? "text-brand-teal font-semibold bg-brand-teal/10"
-                                  : "text-foreground-muted hover:text-foreground hover:bg-surface-muted"
-                              )}
-                            >
-                              {sub.name}
-                            </Link>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ))}
-        </div>
+        {renderNavSections(false)}
 
         {/* Sidebar Footer */}
         <div className="p-3 border-t border-border bg-surface-muted/40">
@@ -475,12 +587,18 @@ export function LearnerShell({
                 {user ? user.name : "Guest Learner"}
               </p>
               {user ? (
-                <Link href="/learner/exams">
-                  <Button size="sm" className="w-full text-xs h-8">Browse Practice Exams</Button>
+                <Link
+                  href="/learner/exams"
+                  className={buttonVariants({ size: "sm", className: "w-full text-xs h-8" })}
+                >
+                  Browse Practice Exams
                 </Link>
               ) : (
-                <Link href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}>
-                  <Button size="sm" className="w-full text-xs h-8">Sign In to Save Progress</Button>
+                <Link
+                  href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}
+                  className={buttonVariants({ size: "sm", className: "w-full text-xs h-8" })}
+                >
+                  Sign In to Save Progress
                 </Link>
               )}
             </div>
@@ -499,63 +617,95 @@ export function LearnerShell({
           collapsed ? "lg:ml-[76px]" : "lg:ml-[264px]"
         )}
       >
-        {/* Top Learner Navbar matching screenshot */}
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 border-b border-border bg-surface/95 backdrop-blur-md px-4 sm:px-6 overflow-x-clip">
+        {/* Compact Top Learner Navbar (Mobile-first hybrid; desktop controls preserved) */}
+        <header className="sticky top-0 z-40 flex h-14 pt-safe items-center justify-between gap-2 border-b border-border bg-surface/95 backdrop-blur-md px-3 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="lg:hidden shrink-0"
-              onClick={() => setMobileOpen(true)}
-              aria-label="Open navigation sidebar"
-            >
-              <Menu className="h-5 w-5" />
-            </Button>
+            {/* Compact QuizNurse Brand Monogram on Mobile (<lg) */}
+            <div className="flex lg:hidden items-center shrink-0">
+              <Logo size="sm" variant="symbol" href="/learner" />
+            </div>
 
-            {/* Global Search Bar */}
+            {/* Global Search Bar (sm+ in header; <sm in More drawer) */}
             <form onSubmit={handleGlobalSearch} className="relative hidden sm:block w-full max-w-44 md:max-w-64 lg:max-w-80 min-w-0">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
               <input
                 type="search"
+                aria-label="Search exams, subjects, or keywords"
                 value={topSearch}
                 onChange={(e) => setTopSearch(e.target.value)}
                 placeholder="Search exams, subjects, or keywords..."
-                className="w-full rounded-full border border-border bg-background pl-9 pr-4 py-1.5 text-xs sm:text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                className="w-full rounded-full border border-border bg-background pl-9 pr-4 py-1.5 text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
               />
             </form>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-  <NavbarSubscriptionButton />
-  <NavbarSupportMessaging />
-  {user && <SuperadminSwitcher />}
-  <ThemeToggle />
-  {user ? (
-    <UserAccountMenu avatarUrl={avatarUrl} />
-  ) : (
-    <div className="flex items-center gap-2">
-      <Link href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}>
-        <Button variant="ghost" size="sm" className="text-xs">Sign In</Button>
-      </Link>
-      <Link href={`/sign-up?returnTo=${encodeURIComponent(currentReturnTo)}`}>
-        <Button size="sm" className="text-xs">Register</Button>
-      </Link>
-    </div>
-  )}
-  <Link
-    href="/"
-    className="ml-4 flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:bg-surface-muted hover:text-foreground transition-colors"
-    aria-label="Back to homepage"
-  >
-    <Home className="h-4 w-4" />
-    <span>Homepage</span>
-  </Link>
-</div>
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+            <div className="hidden sm:flex items-center">
+              <NavbarSubscriptionButton />
+            </div>
+            <NavbarSupportMessaging />
+            {user && (
+              <div className="hidden xl:flex items-center">
+                <SuperadminSwitcher />
+              </div>
+            )}
+            <div className="hidden md:flex items-center">
+              <ThemeToggle />
+            </div>
+            {user ? (
+              <UserAccountMenu avatarUrl={avatarUrl} />
+            ) : (
+              <div className="flex items-center gap-1.5 sm:gap-2">
+                <Link
+                  href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}
+                  className={buttonVariants({
+                    variant: "ghost",
+                    size: "sm",
+                    className: "text-xs whitespace-nowrap shrink-0 h-9 px-2.5",
+                  })}
+                >
+                  Sign In
+                </Link>
+                <Link
+                  href={`/sign-up?returnTo=${encodeURIComponent(currentReturnTo)}`}
+                  className={buttonVariants({
+                    size: "sm",
+                    className: "hidden sm:inline-flex text-xs whitespace-nowrap shrink-0 h-9 px-3",
+                  })}
+                >
+                  Register
+                </Link>
+              </div>
+            )}
+            <Link
+              href="/"
+              className="hidden lg:flex ml-2 items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:bg-surface-muted hover:text-foreground transition-colors whitespace-nowrap"
+              aria-label="Back to homepage"
+            >
+              <Home className="h-4 w-4 shrink-0" />
+              <span>Homepage</span>
+            </Link>
+          </div>
         </header>
 
-        {/* Page Content Body */}
-        <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 max-w-7xl w-full mx-auto">
-          {user?.emailVerified === false ? (
+        {/* Page Content Body (with safe-area bottom-nav clearance on mobile) */}
+        <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 pb-bottom-nav lg:pb-6 max-w-7xl w-full mx-auto">
+          {status === "authenticated" && verificationStatus === "loading" ? (
+            <VerificationStatusRecoveryCard mode="loading" />
+          ) : status === "authenticated" && verificationStatus === "error" ? (
+            <VerificationStatusRecoveryCard
+              mode="error"
+              errorMessage={verificationError}
+              retrying={retryingVerification}
+              onRetry={() => {
+                setRetryingVerification(true);
+                void recheckVerification({ force: true }).finally(() =>
+                  setRetryingVerification(false)
+                );
+              }}
+              onSignOut={() => void signOut()}
+            />
+          ) : isVerificationBlocked ? (
             <div className="py-16 text-center space-y-3">
               <p className="text-sm font-semibold text-foreground">
                 Email Verification Required
@@ -568,10 +718,17 @@ export function LearnerShell({
             children
           )}
         </main>
-        {status === "authenticated" && user?.emailVerified === false && (
+        {isVerificationBlocked && (
           <LearnerVerificationModal isOpen={true} returnTo={currentReturnTo} />
         )}
       </div>
+
+      {/* Persistent 5-Item Mobile Bottom Navigation (<lg) */}
+      <LearnerBottomNav
+        drawerOpen={mobileOpen}
+        onOpenMore={() => setMobileOpen(true)}
+        disabled={isVerificationBlocked}
+      />
     </div>
   );
 }

@@ -33,9 +33,9 @@ export function StudyLibrarySearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="h-8 md:h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-12 text-xs sm:text-sm text-foreground shadow-2xs transition-colors placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        className="min-h-[44px] sm:min-h-0 sm:h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-12 text-base sm:text-sm text-foreground shadow-2xs transition-colors placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
       />
-      <div className="absolute right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
+      <div className="absolute right-1.5 sm:right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
         {isSearching && (
           <span className="text-[11px] text-foreground-muted" aria-live="polite">
             Searching...
@@ -46,7 +46,7 @@ export function StudyLibrarySearch({
             type="button"
             onClick={() => onChange("")}
             aria-label="Clear search"
-            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+            className="inline-flex h-8 w-8 sm:h-6 sm:w-6 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
           >
             <X className="h-3.5 w-3.5" />
           </button>

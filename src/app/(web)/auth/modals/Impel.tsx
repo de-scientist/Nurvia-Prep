@@ -36,7 +36,7 @@ export default function ImpelModal({
         </button>
 
         <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3 py-0.5 text-[11px] font-semibold text-[#0D9488] dark:text-teal-300 mb-3">
-          NURVIA Learner Account
+          QuizNurse Learner Account
         </div>
         <h2 className="text-2xl font-extrabold text-[#142B4A] dark:text-white mb-2">
           Welcome to {APP_NAME}

@@ -80,7 +80,7 @@ export function RichQuestionContent({
             // Tables in clinical stems
             if (domNode.name === "table") {
               return (
-                <div className="my-3 overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
+                <div className="my-3 max-w-full overflow-x-auto rounded-xl border border-border bg-surface shadow-xs">
                   <table className="w-full border-collapse text-left text-xs">
                     {domToReact(domNode.children as DOMNode[])}
                   </table>
@@ -137,7 +137,7 @@ export function RichQuestionContent({
   }, [content, fallback]);
 
   return (
-    <Component className={cn("leading-relaxed", className)}>
+    <Component className={cn("min-w-0 break-words leading-relaxed", className)}>
       {rendered}
     </Component>
   );

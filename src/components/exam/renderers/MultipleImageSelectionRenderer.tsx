@@ -121,7 +121,7 @@ export function MultipleImageSelectionRenderer({
                   aria-pressed={isSelected}
                   onClick={() => handleToggle(mediaId)}
                   className={cn(
-                    "p-4 rounded-xl border text-left transition-all space-y-3 flex flex-col justify-between",
+                    "p-3 sm:p-4 min-w-0 rounded-xl border text-left transition-all space-y-3 flex flex-col justify-between",
                     disabled && "cursor-default",
                     cardClass
                   )}
@@ -141,8 +141,8 @@ export function MultipleImageSelectionRenderer({
                     </Badge>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs w-full gap-2">
-                    <span className="font-medium text-foreground">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs w-full gap-1.5 sm:gap-2 min-w-0">
+                    <span className="font-medium text-foreground break-words min-w-0">
                       {media.description || `Exhibit Panel ${String.fromCharCode(65 + idx)}`}
                     </span>
                     {isReview && (
@@ -191,7 +191,7 @@ export function MultipleImageSelectionRenderer({
                   aria-pressed={isSelected}
                   onClick={() => handleToggle(opt.id)}
                   className={cn(
-                    "p-4 rounded-xl border text-left transition-all space-y-3 flex flex-col justify-between",
+                    "p-3 sm:p-4 min-w-0 rounded-xl border text-left transition-all space-y-3 flex flex-col justify-between",
                     disabled && "cursor-default",
                     cardClass
                   )}
@@ -211,8 +211,8 @@ export function MultipleImageSelectionRenderer({
                     </Badge>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs w-full gap-2">
-                    <RichQuestionContent content={opt.optionText} as="span" className="font-medium text-foreground flex-1" />
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs w-full gap-1.5 sm:gap-2 min-w-0">
+                    <RichQuestionContent content={opt.optionText} as="span" className="font-medium text-foreground flex-1 min-w-0 break-words" />
                     {isReview && (
                       <span className="shrink-0 inline-flex items-center gap-1 text-[11px] font-semibold">
                         {opt.isCorrect ? (

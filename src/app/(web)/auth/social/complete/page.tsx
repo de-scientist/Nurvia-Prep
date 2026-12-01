@@ -125,7 +125,9 @@ export default function SocialCompletePage() {
           return;
         }
 
-        clearAuthReturnContext();
+        if (verifiedUser?.emailVerified === true) {
+          clearAuthReturnContext();
+        }
         setStatusText("Returning to your study session…");
         window.location.replace(safeNext);
       } catch (err) {

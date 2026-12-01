@@ -164,7 +164,7 @@ export default function LoginModal({
 
         <div className="text-center mb-5">
           <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3 py-0.5 text-[11px] font-semibold text-[#0D9488] dark:text-teal-300 mb-2">
-            NURVIA Learner Access
+            QuizNurse Learner Access
           </div>
           <div className="flex items-center justify-center gap-2">
             <h1 className="text-xl md:text-2xl font-extrabold text-[#142B4A] dark:text-white">{APP_NAME}</h1>

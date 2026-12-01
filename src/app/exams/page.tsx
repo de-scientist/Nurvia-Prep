@@ -9,7 +9,7 @@ import { FloatingStudyChat } from "@/components/home/floating-study-chat";
 export default function PublicExamsPage() {
   return (
     <PublicShell>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 sm:py-16">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:py-12 lg:py-16">
         <Suspense fallback={<div className="p-8 text-center text-xs text-foreground-muted">Loading exam catalog...</div>}>
           <StudyLibraryView isPublic />
         </Suspense>

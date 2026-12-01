@@ -61,11 +61,11 @@ export default function DesignSystemShowcasePage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <Card className="p-6 flex flex-col items-center justify-center text-center space-y-3">
               <Logo size="lg" variant="full" withLink={false} />
               <div className="text-xs text-foreground-muted font-medium">
-                Primary Horizontal Lockup with Slogan
+                Primary Horizontal Lockup
               </div>
             </Card>
 
@@ -79,7 +79,14 @@ export default function DesignSystemShowcasePage() {
             <Card className="p-6 flex flex-col items-center justify-center text-center space-y-3">
               <Logo size="lg" variant="symbol" withLink={false} />
               <div className="text-xs text-foreground-muted font-medium">
-                Geometric Learning Path Symbol
+                Official Geometric QN Monogram
+              </div>
+            </Card>
+
+            <Card className="p-6 flex flex-col items-center justify-center text-center space-y-3">
+              <Logo size="lg" variant="icon" withLink={false} />
+              <div className="text-xs text-foreground-muted font-medium">
+                Compact Application Icon
               </div>
             </Card>
           </div>

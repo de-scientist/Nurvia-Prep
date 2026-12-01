@@ -64,7 +64,7 @@ export function NumericCalculationRenderer({
         <div className="space-y-2">
           <label
             htmlFor={`numeric-${question.id}`}
-            className="text-xs font-semibold text-foreground-secondary flex items-center justify-between"
+            className="text-xs font-semibold text-foreground-secondary flex flex-wrap items-center justify-between gap-2"
           >
             <span>Calculated Dosage / Value:</span>
             <Badge variant="outline" className="text-[10px] font-mono">Precision: ±0.01</Badge>
@@ -114,7 +114,7 @@ export function NumericCalculationRenderer({
 
         {isReview && expectedTarget && (
           <div className="p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-500/40 text-xs space-y-1">
-            <div className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="flex flex-wrap items-center gap-2 font-bold text-emerald-700 dark:text-emerald-300">
               <CheckCircle2 className="w-4 h-4" />
               <span>Expected Calculation:</span>
               <span className="font-mono text-base font-bold text-foreground">

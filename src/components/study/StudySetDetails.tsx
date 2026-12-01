@@ -35,7 +35,7 @@ interface StudySetDetailsProps {
 
 export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsProps) {
   const router = useRouter();
-  const { status, user } = useAuth();
+  const { status, user, verificationStatus, recheckVerification } = useAuth();
   const feedback = useFeedback();
   const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Tutor" | null>(null);
 
@@ -123,7 +123,22 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
       return;
     }
 
-    if (status === "authenticated" && user?.emailVerified === false) {
+    let resolvedVerification = verificationStatus;
+    if (status === "authenticated" && resolvedVerification === "loading") {
+      setCheckingMode(mode);
+      resolvedVerification = await recheckVerification({ force: false });
+      setCheckingMode(null);
+    }
+
+    if (status === "authenticated" && resolvedVerification === "error") {
+      feedback.showWarning(
+        "We couldn't confirm your email verification status right now. Please try again in a moment.",
+        "Verification Check Unavailable"
+      );
+      return;
+    }
+
+    if (status === "authenticated" && (resolvedVerification === "unverified" || user?.emailVerified === false)) {
       persistReturnCtx();
       feedback.showWarning(
         `Please verify your email address before launching ${mode} Mode.`,
@@ -266,17 +281,17 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
         )}
       </div>
 
-      <Card className="space-y-6 p-6">
+      <Card className="space-y-6 p-4 sm:p-6">
         <div className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="teal">
               {detail.pathway.replace("_", " ")} · {detail.category.replace(/([a-z])([A-Z])/g, "$1 $2")}
             </Badge>
-            <span className="text-xs font-mono text-foreground-muted">{detail.code}</span>
+            <span className="text-xs font-mono text-foreground-muted break-all">{detail.code}</span>
             {detail.difficulty && <Badge variant="outline">{detail.difficulty}</Badge>}
           </div>
 
-          <h1 className="font-brand text-2xl font-extrabold text-foreground sm:text-3xl">
+          <h1 className="font-brand text-xl font-extrabold text-foreground sm:text-2xl md:text-3xl break-words">
             {detail.title}
           </h1>
           <p className="text-sm leading-relaxed text-foreground-secondary">{detail.description}</p>
@@ -336,7 +351,10 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
 
             {canReview ? (
               <Link href={buildStudySessionHref(detail.id, "Review", detail.allowedLayouts)}>
-                <Button variant="outline" className="w-full">
+                <Button
+                  variant="outline"
+                  className="w-full rounded-md border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-all hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+                >
                   Launch Review Mode
                 </Button>
               </Link>
@@ -344,7 +362,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
               <Button
                 variant="outline"
                 disabled
-                className="w-full"
+                className="w-full rounded-md border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed"
                 title="Review mode isn't currently enabled for this exam."
               >
                 Review Mode Unavailable
@@ -356,7 +374,11 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
                 href={buildStudySessionHref(detail.id, "Tutor", detail.allowedLayouts)}
                 onClick={(e) => handleLaunchMode("Tutor", e)}
               >
-                <Button variant="outline" className="w-full" disabled={checkingMode !== null}>
+                <Button
+                  variant="outline"
+                  className="w-full rounded-md border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-all hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+                  disabled={checkingMode !== null}
+                >
                   {checkingMode === "Tutor" ? (
                     <>
                       <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
@@ -371,7 +393,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
               <Button
                 variant="outline"
                 disabled
-                className="w-full"
+                className="w-full rounded-md border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed"
                 title="Tutor mode isn't currently enabled for this exam."
               >
                 Tutor Mode Unavailable
@@ -422,7 +444,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
       </Card>
 
       {/* Authentic Reviews & Ratings */}
-      <Card className="space-y-5 p-6">
+      <Card className="space-y-5 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="font-brand text-lg font-bold text-foreground">Learner Reviews</h2>
@@ -437,7 +459,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
         </div>
 
         {!isPublic && detail.canReview && (
-          <form onSubmit={(e) => void handleSubmitReview(e)} className="space-y-3 rounded-xl border border-border bg-background/60 p-4">
+          <form onSubmit={(e) => void handleSubmitReview(e)} className="space-y-3 rounded-xl border border-border bg-background/60 p-3.5 sm:p-4">
             <p className="text-xs font-semibold text-foreground">
               {detail.learnerReview ? "Update your review" : "Rate this exam"}
             </p>
@@ -448,7 +470,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
                   type="button"
                   aria-label={`${star} star${star === 1 ? "" : "s"}`}
                   onClick={() => setRating(star)}
-                  className="rounded p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                  className="rounded p-2 sm:p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
                 >
                   <Star
                     className={`h-5 w-5 ${
@@ -465,7 +487,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
               rows={3}
               maxLength={1000}
             />
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               <Button type="submit" size="sm" isLoading={submittingReview}>
                 {detail.learnerReview ? "Update Review" : "Submit Review"}
               </Button>
@@ -481,8 +503,8 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
         ) : (
           <div className="space-y-3">
             {detail.reviews.map((rev) => (
-              <div key={rev.id} className="rounded-xl border border-border p-4">
-                <div className="flex items-center justify-between gap-2">
+              <div key={rev.id} className="rounded-xl border border-border p-3.5 sm:p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-foreground">{rev.learnerName}</span>
                   <div className="flex items-center gap-0.5 text-amber-400">
                     {Array.from({ length: 5 }).map((_, idx) => (

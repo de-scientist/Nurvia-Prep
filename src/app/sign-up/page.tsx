@@ -72,7 +72,7 @@ function GoogleIcon({ className }: { className?: string }) {
 
 export default function SignUpPage() {
   const router = useRouter();
-  const { status, user } = useAuth();
+  const { status, user, verificationStatus, refresh } = useAuth();
 
   const [name, setName] = React.useState("");
   const [email, setEmail] = React.useState("");
@@ -124,11 +124,11 @@ export default function SignUpPage() {
       saveAuthReturnContext(buildValidatedLearningContext({ returnTo: safeDest }));
     }
 
-    if (status === "authenticated" && user) {
+    if (status === "authenticated" && user && verificationStatus !== "loading") {
       const targetDestination = safeDest || "/learner";
       router.replace(user.role === "Learner" ? targetDestination : "/access-denied");
     }
-  }, [status, user, router]);
+  }, [status, user, verificationStatus, router]);
 
   const clearFieldError = React.useCallback((key: FieldKey) => {
     setFieldErrors((prev) => {
@@ -239,6 +239,13 @@ export default function SignUpPage() {
       );
     } else {
       setVerifyHref(`/auth/validate?reason=verification&email=${encodeURIComponent(cleanEmail)}`);
+    }
+
+    // If registration established an authenticated session directly, sync AuthProvider
+    // so the background email-verification check runs automatically.
+    const registeredData = response.data as Record<string, unknown> | undefined;
+    if (registeredData && typeof registeredData === "object" && (registeredData.id || registeredData.guidId)) {
+      void refresh();
     }
 
     // Automatically initiate email-verification process for new learner
