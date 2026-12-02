@@ -3,6 +3,62 @@ export interface ExamSortable {
   order?: string | number | null;
   createdAt?: string | Date | null;
   season?: string | null;
+  academicYear?: number | string | null;
+  year?: number | string | null;
+  title?: string | null;
+}
+
+const SEASON_CHRONO_RANK: Record<string, number> = {
+  december: 12,
+  dec: 12,
+  november: 11,
+  nov: 11,
+  fall: 10,
+  autumn: 10,
+  october: 10,
+  oct: 10,
+  september: 9,
+  sep: 9,
+  sept: 9,
+  august: 8,
+  aug: 8,
+  summer: 7,
+  july: 7,
+  jul: 7,
+  june: 6,
+  jun: 6,
+  may: 5,
+  spring: 4,
+  april: 4,
+  apr: 4,
+  march: 3,
+  mar: 3,
+  february: 2,
+  feb: 2,
+  january: 1,
+  jan: 1,
+  winter: 1,
+};
+
+/**
+ * Extracts a chronological rank (1..12) for an examination season or month string.
+ * Higher rank = later in the calendar year (e.g. November=11 > May=5; Fall=10 > Summer=7 > Spring=4 > Winter=1).
+ * Missing, null, or unrecognized season strings return 0 so they safely sort after dated seasons.
+ */
+export function extractExamSeasonRank(season?: string | null): number {
+  if (typeof season !== "string") return 0;
+  const normalized = season.trim().toLowerCase();
+  if (!normalized) return 0;
+  if (SEASON_CHRONO_RANK[normalized] !== undefined) {
+    return SEASON_CHRONO_RANK[normalized];
+  }
+  const tokens = normalized.split(/[\s,/\-_]+/).filter(Boolean);
+  for (const token of tokens) {
+    if (SEASON_CHRONO_RANK[token] !== undefined) {
+      return SEASON_CHRONO_RANK[token];
+    }
+  }
+  return 0;
 }
 
 const SEASON_RANK: Record<string, number> = { fall: 0, spring: 1, summer: 2, winter: 3 };
@@ -26,16 +82,29 @@ export function isExamNew(
 }
 
 /**
- * Sorts examinations newest-first based on the authoritative creation/addition timestamp.
- * Deterministic secondary sorting:
- * 1. Explicit order ascending (if present)
- * 2. Season rank (fall, spring, summer, winter)
- * 3. Title alphabetical ascending
- * 4. ID descending tie-breaker
+ * Sorts examinations chronologically:
+ * 1. Year descending (2026 before 2025 before 2019; undated/malformed records sort last).
+ * 2. Season chronological descending (e.g. November before May; Fall before Summer before Spring before Winter).
+ * 3. Creation timestamp descending (when years and seasons are equal or absent).
+ * 4. Explicit order ascending (if present).
+ * 5. Title alphabetical ascending.
+ * 6. Deterministic ID tie-breaker.
  */
-export function compareExamsByNewest<
+export function compareExamsChronologically<
   T extends ExamSortable & { title?: string | null; id?: number | string | null }
 >(a: T, b: T): number {
+  const yearA = extractExamYear(a);
+  const yearB = extractExamYear(b);
+  if (yearA !== yearB) {
+    return yearB - yearA;
+  }
+
+  const seasonA = extractExamSeasonRank(a.season);
+  const seasonB = extractExamSeasonRank(b.season);
+  if (seasonA !== seasonB) {
+    return seasonB - seasonA;
+  }
+
   const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
   const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
   const timeA = Number.isNaN(ta) ? 0 : ta;
@@ -51,16 +120,26 @@ export function compareExamsByNewest<
   if (oa !== null && ob === null) return -1;
   if (oa === null && ob !== null) return 1;
 
-  const sa = SEASON_RANK[String(a.season ?? "").toLowerCase()] ?? 99;
-  const sb = SEASON_RANK[String(b.season ?? "").toLowerCase()] ?? 99;
-  if (sa !== sb) return sa - sb;
-
   const titleA = String(a.title ?? "");
   const titleB = String(b.title ?? "");
   const tDiff = titleA.localeCompare(titleB);
   if (tDiff !== 0) return tDiff;
 
-  return (Number(b.id) || 0) - (Number(a.id) || 0);
+  const numA = Number(a.id);
+  const numB = Number(b.id);
+  if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {
+    return numB - numA;
+  }
+  return String(a.id ?? "").localeCompare(String(b.id ?? ""));
+}
+
+/**
+ * Sorts examinations newest-first: Year descending -> Season chronological descending -> createdAt descending.
+ */
+export function compareExamsByNewest<
+  T extends ExamSortable & { title?: string | null; id?: number | string | null }
+>(a: T, b: T): number {
+  return compareExamsChronologically(a, b);
 }
 
 export const parseExamOrder = (v: unknown): number | null => {
@@ -245,6 +324,20 @@ export function isHesiBody(item: ExamBodyItem): boolean {
   return /\bhesi\b/i.test(text);
 }
 
+/**
+ * Resolves a concise, canonical examination-body badge label (e.g. ATI, HESI, Examplify, Kaplan)
+ * from structured examination metadata without fabricating missing providers.
+ */
+export function resolveExamBodyLabel(item: ExamBodyItem): string | null {
+  if (isAtiBody(item) && !isHesiBody(item)) return "ATI";
+  if (isHesiBody(item) && !isAtiBody(item)) return "HESI";
+
+  const text = `${item.provider ?? ""} ${item.examBody ?? ""} ${item.courseSeries ?? ""} ${item.category ?? ""} ${item.courseName ?? ""} ${item.title ?? ""} ${item.name ?? ""}`;
+  if (/\b(rhemplify|examplify)\b/i.test(text)) return "Examplify";
+  if (/\bkap-?lan\b/i.test(text)) return "Kaplan";
+  return null;
+}
+
 export function isExitExam(item: { title?: string | null; courseName?: string | null; category?: string | null; pathway?: string | null }): boolean {
   const pathway = String(item.pathway ?? "");
   if (pathway === "RN_Exit" || pathway === "PN_Exit") return true;
@@ -327,6 +420,13 @@ export function compareExitExams<
     return yearB - yearA;
   }
 
+  // 3b. Season chronological descending within the same academic year (e.g. November before May, Fall before Spring)
+  const seasonRankA = extractExamSeasonRank(a.season);
+  const seasonRankB = extractExamSeasonRank(b.season);
+  if (seasonRankA !== seasonRankB) {
+    return seasonRankB - seasonRankA;
+  }
+
   // 4. Preserve secondary ordering within the same provider and academic year
   // A) Explicit order ascending when provided
   const oa = parseExamOrder(a.order);
@@ -341,12 +441,7 @@ export function compareExitExams<
   const tDiff = titleA.localeCompare(titleB);
   if (tDiff !== 0) return tDiff;
 
-  // C) Season ranking
-  const sa = SEASON_RANK[String(a.season ?? "").toLowerCase()] ?? 99;
-  const sb = SEASON_RANK[String(b.season ?? "").toLowerCase()] ?? 99;
-  if (sa !== sb) return sa - sb;
-
-  // D) Deterministic ID tie-breaker
+  // C) Deterministic ID tie-breaker
   const numA = Number(a.id);
   const numB = Number(b.id);
   if (Number.isFinite(numA) && Number.isFinite(numB) && numA !== numB) {

@@ -10,6 +10,7 @@ import { BookMarked, Play, Eye, ArrowRight, Clock, CheckCircle2 } from "lucide-r
 import { nurviaApi } from "@/lib/api-client";
 import { ExamAttemptSummaryDto, StudySetCardDto } from "@/lib/api-types";
 import { StudySetCard } from "@/components/study/StudySetCard";
+import { compareExamsChronologically } from "@/lib/utils/exams/compareExams";
 
 // My Library is driven by the learner's persisted saved study sets and attempt history.
 export default function MyExamsPage() {
@@ -33,7 +34,7 @@ export default function MyExamsPage() {
             setLoadFailed(true);
           }
           if (savedRes.success && savedRes.data) {
-            setSavedSets(savedRes.data);
+            setSavedSets([...savedRes.data].sort(compareExamsChronologically));
           }
         }
       } catch {

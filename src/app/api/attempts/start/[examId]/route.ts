@@ -63,6 +63,8 @@ export async function POST(
     body?.layoutMode === 'AllInOne' || body?.layoutMode === 'Sequential'
       ? body.layoutMode
       : null;
+  const requestedFreshAttempt = body?.freshAttempt === true;
+  const requestedResumeAttempt = body?.resumeAttempt === true;
 
   const siteMeta = extractSiteMetadataFromRequestHeaders(
     request.headers,
@@ -128,8 +130,11 @@ export async function POST(
 
   if (!entitlement.allowed) {
     const trial = getLearnerTrialStatus(learner.userId);
-    // Allow start only if learner is unsubscribed and trial is available
-    const isTrialEligible = entitlement.status === 'None' && trial.isAllowed;
+    const isCrossPathwayMismatch =
+      entitlement.status === 'Active' && entitlement.errorCode === 'ENTITLEMENT_LACKING';
+    // Allow start if learner is unsubscribed OR accessing cross-pathway exam within the server-enforced 10-question free allowance
+    const isTrialEligible =
+      (entitlement.status === 'None' || isCrossPathwayMismatch) && trial.isAllowed;
 
     if (!isTrialEligible) {
       const isExhausted = trial.isExhausted;
@@ -157,7 +162,24 @@ export async function POST(
     layoutMode = 'Sequential';
   }
 
-  const attemptId = buildDurableAttemptId(loaded.examId, loaded.attemptNumber);
+  // For Tutor Mode fresh attempts, allocate a distinct attempt number and start with clean
+  // answer selections so previous Tutor selections never leak in and historical attempts remain preserved.
+  const hasPriorSavedResponses = Object.keys(loaded.savedResponses || {}).length > 0;
+  const baseAttemptId = buildDurableAttemptId(loaded.examId, loaded.attemptNumber);
+  const isFreshTutorAttempt =
+    requestedDeliveryMode === 'Tutor' &&
+    !requestedResumeAttempt &&
+    (requestedFreshAttempt || hasPriorSavedResponses || attemptStore.hasAttempt(baseAttemptId));
+
+  const resolvedAttemptNumber = isFreshTutorAttempt
+    ? attemptStore.allocateFreshAttemptNumber(
+        learner.userId,
+        loaded.examId,
+        hasPriorSavedResponses ? Math.max(loaded.attemptNumber + 1, 2) : loaded.attemptNumber
+      )
+    : loaded.attemptNumber;
+  const attemptId = buildDurableAttemptId(loaded.examId, resolvedAttemptNumber);
+  const initialSavedResponses = isFreshTutorAttempt ? {} : loaded.savedResponses;
   const startedAtUtc = new Date().toISOString();
 
   // Persist initial layout & mode preferences to explicitbackend.com when numeric exam ID exists
@@ -220,12 +242,12 @@ export async function POST(
     allowReview: loaded.modePermissions.reviewReleased,
     configuredQuestionCount: loaded.configuredQuestionCount,
     passingScorePercentage: loaded.passingScorePercentage,
-    attemptNumber: loaded.attemptNumber,
+    attemptNumber: resolvedAttemptNumber,
     modePermissions: loaded.modePermissions,
     isDurableBackendSynced,
     integrityWarnings: loaded.integrityWarnings,
     questions: loaded.questions,
-    savedResponses: loaded.savedResponses,
+    savedResponses: initialSavedResponses,
     tutorProgression: {},
     tutorConversations: {},
     tutorPracticeChecks: {},

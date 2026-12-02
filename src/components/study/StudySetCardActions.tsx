@@ -13,6 +13,10 @@ import {
   buildValidatedLearningContext,
   saveAuthReturnContext,
 } from "@/lib/subscriptions/cart-store";
+import {
+  CrossPathwayNoticeModal,
+  type CrossPathwayNoticeState,
+} from "./CrossPathwayNoticeModal";
 
 export function isModeEnabled(
   modeAllowed: ExamDeliveryMode | string | undefined | null,
@@ -60,6 +64,7 @@ export function StudySetCardActions({
   const { status, user, verificationStatus, recheckVerification } = useAuth();
   const feedback = useFeedback();
   const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Tutor" | null>(null);
+  const [crossPathwayNotice, setCrossPathwayNotice] = React.useState<CrossPathwayNoticeState | null>(null);
 
   const canExam = isModeEnabled(studySet.modeAllowed, "Exam");
   const canTutor = isModeEnabled(studySet.modeAllowed, "Tutor");
@@ -83,10 +88,12 @@ export function StudySetCardActions({
     const subjectParam = activeSubject ? `&subject=${encodeURIComponent(activeSubject)}` : "";
     const subDestination = `/learner/subscription?requiredMode=${mode}&examId=${encodeURIComponent(studySet.id)}&pathway=${pathwayParam}${subjectParam}&layout=${resolvedLayout}&returnTo=${encodeURIComponent(destination)}`;
 
-    const persistReturnCtx = () => {
+    // Preserve exact intended examination + mode return destination across auth and verification
+    // so learners return directly to the selected exam without unnecessary subscription redirects.
+    const persistReturnCtx = (targetReturnTo: string) => {
       saveAuthReturnContext(
         buildValidatedLearningContext({
-          returnTo: subDestination,
+          returnTo: targetReturnTo,
           requiredMode: mode,
           examId: studySet.id,
           pathway: activePathway,
@@ -99,8 +106,8 @@ export function StudySetCardActions({
     };
 
     if (status === "unauthenticated" || !user) {
-      persistReturnCtx();
-      router.push(`/sign-in?returnTo=${encodeURIComponent(subDestination)}`);
+      persistReturnCtx(destination);
+      router.push(`/sign-in?returnTo=${encodeURIComponent(destination)}`);
       return;
     }
 
@@ -120,13 +127,13 @@ export function StudySetCardActions({
     }
 
     if (status === "authenticated" && (resolvedVerification === "unverified" || user?.emailVerified === false)) {
-      persistReturnCtx();
+      persistReturnCtx(destination);
       feedback.showWarning(
         "Please verify your email address before launching " + mode + " Mode.",
         "Email Verification Required"
       );
       router.push(
-        `/auth/validate?reason=verification&email=${encodeURIComponent(user.email || "")}&returnTo=${encodeURIComponent(subDestination)}`
+        `/auth/validate?reason=verification&email=${encodeURIComponent(user.email || "")}&returnTo=${encodeURIComponent(destination)}`
       );
       return;
     }
@@ -143,7 +150,25 @@ export function StudySetCardActions({
         return;
       }
 
-      persistReturnCtx();
+      // Cross-pathway subscription notice (e.g. RN subscriber selecting LPN, or LPN subscriber selecting RN)
+      if (res.ok && data.crossPathwayMismatch && data.subscribedPathway && data.requestedPathway) {
+        persistReturnCtx(subDestination);
+        setCrossPathwayNotice({
+          subscribedPathway: data.subscribedPathway,
+          requestedPathway: data.requestedPathway,
+          planName: data.planName,
+          trialEligible: Boolean(data.crossPathwayTrialEligible),
+          freeQuestionsRemaining: Number(data.freeQuestionsRemaining ?? data.trial?.remaining ?? 0),
+          freeQuestionLimit: Number(data.trial?.limit ?? 10),
+          examTitle: studySet.title,
+          mode,
+          destinationHref: destination,
+          upgradeHref: subDestination,
+        });
+        return;
+      }
+
+      persistReturnCtx(subDestination);
 
       if (data.status === "None" || data.errorCode === "NO_SUBSCRIPTION") {
         feedback.showInfo(
@@ -183,7 +208,8 @@ export function StudySetCardActions({
   };
 
   return (
-    <div className="grid grid-cols-2 gap-1 sm:gap-1.5 pt-2 border-t border-border/60 w-full min-w-0">
+    <>
+      <div className="grid grid-cols-2 gap-1 sm:gap-1.5 pt-2 border-t border-border/60 w-full min-w-0">
       {canTutor ? (
         <Link
           href={buildStudySessionHref(studySet.id, "Tutor", studySet.allowedLayouts)}
@@ -251,7 +277,25 @@ export function StudySetCardActions({
           Exam Mode
         </Button>
       )}
-    </div>
+      </div>
+
+      <CrossPathwayNoticeModal
+        notice={crossPathwayNotice}
+        onClose={() => setCrossPathwayNotice(null)}
+        onReturnToSubscribed={(subscribedPathway) => {
+          setCrossPathwayNotice(null);
+          router.push(`/learner/exams?track=${encodeURIComponent(subscribedPathway)}`);
+        }}
+        onContinueToRequested={(destinationHref) => {
+          setCrossPathwayNotice(null);
+          router.push(destinationHref);
+        }}
+        onUpgradeSubscription={(upgradeHref) => {
+          setCrossPathwayNotice(null);
+          router.push(upgradeHref);
+        }}
+      />
+    </>
   );
 }
 

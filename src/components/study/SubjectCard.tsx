@@ -79,11 +79,17 @@ export function SubjectCard({
   const isLpnLearner = isAllPathways ? !isUserRnLocked : isLpnFilter;
   const isRnLearner = isAllPathways ? !isUserLpnLocked : isRnFilter;
 
-  // When All Pathways is selected, both RN and LPN buttons are visible.
-  // When a specific filter is active, only that pathway's button shows.
-  // RN selection isolates the RN action; LPN selection isolates the LPN action.
-  const showRnButton = isAllPathways || isRnFilter;
-  const showLpnButton = isAllPathways || isLpnFilter;
+  // When All Pathways is selected, display only pathways that have available examinations
+  // so learners never see empty or non-functional CTAs when one pathway has none.
+  // When a specific pathway filter is active, isolate that pathway's button.
+  const hasAnyExams = metrics.rnExamCount > 0 || metrics.pnExamCount > 0;
+  const showRnButton = isAllPathways
+    ? metrics.rnExamCount > 0 || !hasAnyExams
+    : isRnFilter;
+  const showLpnButton = isAllPathways
+    ? metrics.pnExamCount > 0
+    : isLpnFilter;
+  const showBothButtons = showRnButton && showLpnButton;
 
   const isExit =
     presentation.isExitPathway ||
@@ -208,14 +214,14 @@ export function SubjectCard({
       <div
         className={cn(
           "grid gap-1 sm:gap-1.5 pt-1.5 border-t border-border/60 w-full min-w-0 justify-center",
-          isAllPathways ? "grid-cols-2" : "grid-cols-1"
+          showBothButtons ? "grid-cols-2" : "grid-cols-1"
         )}
         data-multitrack={hasMultiplePathways && isAllPathways}
       >
         {showRnButton && (
           <Button
             type="button"
-            variant={isRnDisabled || isAllPathways ? "outline" : "primary"}
+            variant={isRnDisabled || showBothButtons ? "outline" : "primary"}
             size="sm"
             aria-label={isRnDisabled ? (!isRnLearner ? `${rnLabel} Pathway (Unavailable for your programme)` : `${rnLabel} Pathway (No exams available)`) : `${rnLabel} Pathway`}
             disabled={isRnDisabled}
@@ -228,10 +234,10 @@ export function SubjectCard({
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !isAllPathways && "max-w-[220px] justify-self-center",
+              !showBothButtons && "max-w-[220px] justify-self-center",
               isRnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
-                : isAllPathways
+                : showBothButtons
                   ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
@@ -241,7 +247,7 @@ export function SubjectCard({
               <ArrowRight
                 className={cn(
                   "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
-                  isAllPathways && "hidden sm:inline-block"
+                  showBothButtons && "hidden sm:inline-block"
                 )}
                 aria-hidden="true"
               />
@@ -252,7 +258,7 @@ export function SubjectCard({
         {showLpnButton && (
           <Button
             type="button"
-            variant={isLpnDisabled || isAllPathways ? "outline" : "primary"}
+            variant={isLpnDisabled || showBothButtons ? "outline" : "primary"}
             size="sm"
             aria-label={isLpnDisabled ? (!isLpnLearner ? `${lpnLabel} Pathway (Unavailable for your programme)` : `${lpnLabel} Pathway (No exams available)`) : `${lpnLabel} Pathway`}
             disabled={isLpnDisabled}
@@ -265,10 +271,10 @@ export function SubjectCard({
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !isAllPathways && "max-w-[220px] justify-self-center",
+              !showBothButtons && "max-w-[220px] justify-self-center",
               isLpnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
-                : isAllPathways
+                : showBothButtons
                   ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
@@ -278,7 +284,7 @@ export function SubjectCard({
               <ArrowRight
                 className={cn(
                   "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
-                  isAllPathways && "hidden sm:inline-block"
+                  showBothButtons && "hidden sm:inline-block"
                 )}
                 aria-hidden="true"
               />

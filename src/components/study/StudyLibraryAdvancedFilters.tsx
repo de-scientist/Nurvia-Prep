@@ -8,6 +8,7 @@ import {
   isPathwayMatch,
   programIdForPathway,
 } from "@/lib/study-library/curriculum-consolidation";
+import { normalizeSubjectFilterEntries } from "@/lib/study-library/subject-filters";
 
 export interface AdvancedFilterState {
   school: string;
@@ -193,13 +194,13 @@ export function StudyLibraryAdvancedFilters({
             id="filter-subject"
             label="Subject"
             value={value.subject}
-            options={
+            options={normalizeSubjectFilterEntries(
               (selectedPathway === "RN" || selectedPathway === "RN_Exit") && filtersData?.rnSubjects?.length
                 ? filtersData.rnSubjects
                 : (selectedPathway === "PN_LPN" || selectedPathway === "PN_Exit") && filtersData?.lpnSubjects?.length
                   ? filtersData.lpnSubjects
                   : filtersData?.subjects ?? []
-            }
+            ).map((opt) => opt.label)}
             loading={filtersLoading}
             placeholder="All subjects"
             onChange={(subject) => onChange({ subject })}

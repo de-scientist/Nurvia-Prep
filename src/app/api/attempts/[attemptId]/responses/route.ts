@@ -93,7 +93,9 @@ async function handleAutosave(
     const questionId = body.questionId.trim();
 
     if (!isSubscribed) {
-      if (entitlement.status !== 'None') {
+      const isCrossPathwayMismatch =
+        entitlement.status === 'Active' && entitlement.errorCode === 'ENTITLEMENT_LACKING';
+      if (entitlement.status !== 'None' && !isCrossPathwayMismatch) {
         return NextResponse.json(
           {
             success: false,

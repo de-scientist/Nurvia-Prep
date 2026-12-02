@@ -1576,10 +1576,15 @@ export const nurviaApi = {
   // Exam Attempts (Learner Experience)
   async startAttempt(
     examId: string,
-    options?: { deliveryMode?: 'Exam' | 'Tutor'; layoutMode?: ExamLayout | null }
+    options?: { deliveryMode?: 'Exam' | 'Tutor'; layoutMode?: ExamLayout | null; freshAttempt?: boolean; resumeAttempt?: boolean }
   ): Promise<ApiResponse<StartAttemptResultDto>> {
     const body = options
-      ? { deliveryMode: options.deliveryMode || 'Exam', layoutMode: options.layoutMode ?? null }
+      ? {
+          deliveryMode: options.deliveryMode || 'Exam',
+          layoutMode: options.layoutMode ?? null,
+          ...(typeof options.freshAttempt === 'boolean' ? { freshAttempt: options.freshAttempt } : {}),
+          ...(typeof options.resumeAttempt === 'boolean' ? { resumeAttempt: options.resumeAttempt } : {}),
+        }
       : undefined;
     return request<StartAttemptResultDto>(`/api/attempts/start/${encodeURIComponent(examId)}`, {
       method: 'POST',
@@ -2235,7 +2240,7 @@ export const nurviaApi = {
       if (lower.includes('pharmacol') || lower.includes('dosage') || lower.includes('drug')) return 5;
       if (lower.includes('leadership') || lower.includes('management') || lower.includes('professional')) return 6;
       if (lower.includes('adult health')) return 7;
-      if (lower.includes('health assessment') || lower.includes('assessment') || lower.includes('physical assessment')) return 8;
+      if (lower.includes('health assessment') || lower.includes('physical assessment')) return 8;
       if (lower.includes('maternal') || lower.includes('newborn') || lower.includes('obstetric') || lower.includes('maternity') || lower.includes('women')) return 9;
       return 10;
     };
@@ -2386,7 +2391,7 @@ export const nurviaApi = {
         if (lower.includes('pharmacol') || lower.includes('dosage') || lower.includes('drug')) return 5;
         if (lower.includes('leadership') || lower.includes('management') || lower.includes('professional')) return 6;
         if (lower.includes('adult health')) return 7;
-        if (lower.includes('health assessment') || lower.includes('assessment') || lower.includes('physical assessment')) return 8;
+        if (lower.includes('health assessment') || lower.includes('physical assessment')) return 8;
         if (lower.includes('maternal') || lower.includes('newborn') || lower.includes('obstetric') || lower.includes('maternity') || lower.includes('women')) return 9;
         return 10;
       };

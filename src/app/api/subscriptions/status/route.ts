@@ -49,8 +49,29 @@ export async function GET(request: NextRequest) {
   const learnerKey = learner?.userId || learner?.email || session.castoBadge || '';
   const trial = getLearnerTrialStatus(learnerKey);
 
-  // Free trial rules: If learner has no subscription and trial is available, allow mode launch
+  // Detect cross-pathway mismatch (e.g. active RN subscriber selecting LPN, or active LPN subscriber selecting RN)
+  const normRequestedPathway =
+    pathway && /^(pn_lpn|pn_exit|lpn|pn)$/i.test(pathway.trim())
+      ? 'PN_LPN'
+      : pathway && /^(rn|rn_exit)$/i.test(pathway.trim())
+        ? 'RN'
+        : null;
+  const grantedPathways = check.entitlements?.pathways ?? [];
+  const hasRnGrant = grantedPathways.includes('RN') || grantedPathways.includes('RN_Exit');
+  const hasLpnGrant = grantedPathways.includes('PN_LPN') || grantedPathways.includes('PN_Exit');
+  const subscribedPathway: 'RN' | 'PN_LPN' | null =
+    hasRnGrant && !hasLpnGrant ? 'RN' : hasLpnGrant && !hasRnGrant ? 'PN_LPN' : null;
+  const isCrossPathwayMismatch =
+    !check.allowed &&
+    check.status === 'Active' &&
+    check.errorCode === 'ENTITLEMENT_LACKING' &&
+    Boolean(normRequestedPathway && subscribedPathway && normRequestedPathway !== subscribedPathway);
+
+  // Free trial rules: If learner has no subscription and trial is available, allow mode launch.
+  // For cross-pathway mismatch, report crossPathwayMismatch + crossPathwayTrialEligible so the
+  // learner receives the cross-pathway notification with Return to Subscribed / Continue to Other actions.
   const isTrialPermitted = !check.allowed && check.status === 'None' && trial.isAllowed;
+  const crossPathwayTrialEligible = isCrossPathwayMismatch && trial.isAllowed;
   const effectiveAllowed = check.allowed || isTrialPermitted;
 
   return NextResponse.json(
@@ -59,6 +80,10 @@ export async function GET(request: NextRequest) {
       status: check.status,
       allowed: effectiveAllowed,
       isTrial: isTrialPermitted,
+      crossPathwayMismatch: isCrossPathwayMismatch,
+      subscribedPathway,
+      requestedPathway: normRequestedPathway,
+      crossPathwayTrialEligible,
       freeQuestionsRemaining: trial.remaining,
       trial: {
         totalAnswered: trial.totalAnswered,
@@ -70,9 +95,13 @@ export async function GET(request: NextRequest) {
         ? undefined
         : isTrialPermitted
           ? undefined
-          : trial.isExhausted
-            ? 'TRIAL_EXHAUSTED'
-            : check.errorCode || 'NO_SUBSCRIPTION',
+          : isCrossPathwayMismatch
+            ? trial.isExhausted
+              ? 'TRIAL_EXHAUSTED'
+              : 'CROSS_PATHWAY_MISMATCH'
+            : trial.isExhausted
+              ? 'TRIAL_EXHAUSTED'
+              : check.errorCode || 'NO_SUBSCRIPTION',
       message: check.allowed
         ? check.reason || 'Subscription status resolved.'
         : isTrialPermitted

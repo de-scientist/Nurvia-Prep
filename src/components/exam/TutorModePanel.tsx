@@ -16,6 +16,7 @@ import {
   wasCanonicalOptionSelected,
 } from "@/lib/attempts/strata-answer-core.mjs";
 import { isSataQuestion, validateSataSelection } from "@/lib/attempts/sata-validation";
+import { shouldSuppressDuplicateGeneralRationale } from "@/lib/attempts/rationale-deduplication";
 import { feedback } from "@/lib/feedback/feedback-context";
 import type {
   TutorEvaluateResponseDto,
@@ -448,23 +449,30 @@ export function TutorModePanel({
               </div>
             </div>
           ) : (
-            /* Revealed State: Display complete rationale */
-            evaluation && (
+            /* Revealed State: Display coherent rationale without duplicating option breakdown */
+            evaluation && (() => {
+              const suppressGeneralRationale = shouldSuppressDuplicateGeneralRationale(
+                evaluation.generalRationale,
+                evaluation.optionRationales
+              );
+              return (
               <div className="space-y-4 animate-in fade-in duration-300">
-                {/* Official Bank Rationale */}
-                <div className="space-y-1.5 max-w-[72ch]">
-                  <h5 className="text-[11px] font-bold uppercase tracking-wider text-clinical-teal dark:text-brand-teal">
-                    Official Examination Bank Rationale
-                  </h5>
-                  <RichQuestionContent
-                    content={evaluation.generalRationale}
-                    className="text-sm leading-relaxed text-clinical-slate dark:text-slate-200"
-                  />
-                </div>
+                {/* Official Bank Rationale — shown only when it adds distinct clinical context not already duplicated in the option breakdown */}
+                {!suppressGeneralRationale && (
+                  <div className="space-y-1.5 max-w-[72ch]">
+                    <h5 className="text-[11px] font-bold uppercase tracking-wider text-clinical-teal dark:text-brand-teal">
+                      Official Examination Bank Rationale
+                    </h5>
+                    <RichQuestionContent
+                      content={evaluation.generalRationale}
+                      className="text-sm leading-relaxed text-clinical-slate dark:text-slate-200"
+                    />
+                  </div>
+                )}
 
                 {/* Option Breakdown */}
                 {evaluation.optionRationales.length > 0 && (
-                  <div className="space-y-2 border-t border-clinical-sage/70 dark:border-border pt-3">
+                  <div className={suppressGeneralRationale ? "space-y-2" : "space-y-2 border-t border-clinical-sage/70 dark:border-border pt-3"}>
                     <h5 className="text-[11px] font-bold uppercase tracking-wider text-clinical-slate dark:text-slate-200">
                       Detailed Option Breakdown
                     </h5>
@@ -566,7 +574,8 @@ export function TutorModePanel({
                   </div>
                 )}
               </div>
-            )
+              );
+            })()
           )}
         </div>
       </div>

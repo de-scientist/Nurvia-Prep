@@ -33,7 +33,7 @@ export function StudyLibrarySearch({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className="min-h-[44px] sm:min-h-0 sm:h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-12 text-base sm:text-sm text-foreground shadow-2xs transition-colors placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        className="h-9 w-full rounded-lg border border-border bg-surface pl-8 pr-9 text-xs sm:text-sm text-foreground shadow-2xs transition-colors placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
       />
       <div className="absolute right-1.5 sm:right-2 top-1/2 flex -translate-y-1/2 items-center gap-1">
         {isSearching && (

@@ -292,12 +292,12 @@ export function ExamShell({
   return (
     <div
       className="flex min-h-[100dvh] flex-col bg-background text-foreground"
-      style={{ "--exam-header-height": "58px" } as React.CSSProperties}
+      style={{ "--exam-header-height": "50px" } as React.CSSProperties}
     >
       {/* Focused Compact Exam Top Header */}
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md pt-safe">
         {/* Primary Header Bar: Brand Identity (left, truncatable) + Essential Controls (right, shrink-0) */}
-        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6">
+        <div className="mx-auto flex min-h-12 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 py-1.5 sm:px-5">
           {/* Left: Brand Monogram & Compact Exam Identity */}
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
             <button
@@ -464,8 +464,8 @@ export function ExamShell({
           data-testid="desktop-exam-toolbar"
           className="hidden lg:block border-t border-border/70 bg-surface-muted/40"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-1.5">
-            <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-1">
+            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
               {onModeChange && (
                 <div
                   role="group"
@@ -612,7 +612,7 @@ export function ExamShell({
 
       {/* Stage Progress Bar rendered outside sticky header so mobile scrolling frees full viewport */}
       {stageBar && (
-        <div className="border-b border-border/60 bg-surface/60 px-3 pb-2 sm:px-6">
+        <div className="border-b border-border/60 bg-surface/60 px-2.5 py-1.5 sm:px-5">
           {stageBar}
         </div>
       )}
@@ -920,7 +920,7 @@ export function ExamShell({
       />
 
       {/* Main Examination Canvas */}
-      <main className="flex-1 mx-auto max-w-6xl w-full p-3.5 sm:p-6 lg:p-8">{children}</main>
+      <main className="flex-1 mx-auto max-w-5xl w-full px-3 py-3 sm:px-5 sm:py-4 lg:px-6 lg:py-5">{children}</main>
     </div>
   );
 }

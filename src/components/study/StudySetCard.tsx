@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import type { StudySetCardDto } from "@/lib/api-types";
-import { isExamNew } from "@/lib/utils/exams/compareExams";
+import { isExamNew, resolveExamBodyLabel } from "@/lib/utils/exams/compareExams";
 import { StudySetCardActions } from "./StudySetCardActions";
 
 interface StudySetCardProps {
@@ -12,6 +12,21 @@ interface StudySetCardProps {
   isPublic?: boolean;
   onToggleSave?: (studySet: StudySetCardDto) => void;
   onNotify?: (message: string) => void;
+}
+
+function getExamBodyBadgeClasses(examBody: string): string {
+  switch (examBody) {
+    case "ATI":
+      return "border-brand-teal/35 bg-brand-teal/10 text-brand-tealDark dark:border-teal-400/40 dark:bg-teal-950/40 dark:text-teal-200";
+    case "HESI":
+      return "border-amber-500/35 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-950/40 dark:text-amber-200";
+    case "Examplify":
+      return "border-slate-400/35 bg-slate-100 text-slate-700 dark:border-slate-500/40 dark:bg-slate-800/70 dark:text-slate-200";
+    case "Kaplan":
+      return "border-indigo-400/35 bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-950/40 dark:text-indigo-200";
+    default:
+      return "border-border bg-surface-muted text-foreground-secondary";
+  }
 }
 
 export function StudySetCard({
@@ -44,54 +59,71 @@ export function StudySetCard({
         ? String(studySet.academicYear).trim()
         : null;
 
-  return (
-    <Card className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]">
-      <div className="w-full min-w-0 space-y-1.5 text-center">
-        <div className="flex items-center justify-center gap-1.5 flex-wrap min-w-0">
-          <Link
-            href={detailHref}
-            title={studySet.title}
-            className="font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors break-words text-center"
-          >
-            {studySet.title}
-          </Link>
-          {/* Authoritative dynamic NEW badge; regression anchor: studySet.isNew && */}
-          {(studySet.isNew && isAuthoritativeNew || (!("isNew" in studySet) && isAuthoritativeNew)) ? (
-            <span
-              className="inline-flex items-center rounded-full border border-teal-600/30 bg-teal-50 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-teal-700 shadow-xs dark:border-teal-500/40 dark:bg-teal-950/50 dark:text-teal-300 shrink-0"
-              aria-label="New examination"
-            >
-              <span className="sr-only">New examination</span>
-              <span aria-hidden="true">NEW</span>
-            </span>
-          ) : null}
-        </div>
+  const examBody = resolveExamBodyLabel(studySet);
+  const showNewBadge =
+    (studySet.isNew && isAuthoritativeNew) || (!("isNew" in studySet) && isAuthoritativeNew);
 
-        {/* Ordered Metadata Presentation: [ <count> Questions ] [ <season> ] [ <academicYear> ] */}
-        {(questionCount !== null || season !== null || academicYear !== null) && (
-          <div
-            className="flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 pt-0.5"
-            aria-label="Examination metadata"
-          >
+  return (
+    <Card
+      data-testid="examination-card"
+      className="flex h-full min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3.5 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
+    >
+      {/* Top Row: Number of questions (left) | Season and year (right) */}
+      {(questionCount !== null || season !== null || academicYear !== null || showNewBadge) && (
+        <div
+          className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/50 pb-2"
+          aria-label="Examination metadata"
+        >
+          <div className="flex items-center gap-1.5 min-w-0">
             {questionCount !== null && (
-              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
+              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
               </span>
             )}
-            {season !== null && (
-              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark/90 dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
-                {studySet.season}
+            {/* Authoritative dynamic NEW badge; regression anchor: studySet.isNew && */}
+            {showNewBadge ? (
+              <span
+                className="inline-flex items-center rounded-full border border-teal-600/30 bg-teal-50 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide text-teal-700 shadow-xs dark:border-teal-500/40 dark:bg-teal-950/50 dark:text-teal-300 shrink-0"
+                aria-label="New examination"
+              >
+                <span className="sr-only">New examination</span>
+                <span aria-hidden="true">NEW</span>
               </span>
-            )}
-            {academicYear !== null && (
-              <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-brand-tealDark/90 dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
-                {studySet.academicYear}
-              </span>
-            )}
+            ) : null}
           </div>
+
+          {(season !== null || academicYear !== null) && (
+            <div className="flex items-center gap-1 text-right ml-auto">
+              <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface-muted/70 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-foreground-secondary dark:border-border dark:bg-surface-muted/50">
+                {season !== null && <span>{studySet.season}</span>}
+                {academicYear !== null && <span className="font-semibold text-foreground">{studySet.academicYear}</span>}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Middle Section: Examination title + centred examination-body badge */}
+      <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-0.5 text-center min-w-0">
+        <Link
+          href={detailHref}
+          title={studySet.title}
+          className="font-brand text-xs sm:text-sm md:text-[15px] font-bold leading-snug text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors break-words text-center"
+        >
+          {studySet.title}
+        </Link>
+
+        {examBody && (
+          <span
+            data-testid="exam-body-badge"
+            className={`inline-flex items-center justify-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getExamBodyBadgeClasses(examBody)}`}
+          >
+            {examBody}
+          </span>
         )}
       </div>
 
+      {/* Action Section: Exam Mode & Tutor Mode */}
       <div className="w-full min-w-0">
         <StudySetCardActions studySet={studySet} />
       </div>

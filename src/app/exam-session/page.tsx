@@ -409,6 +409,7 @@ function ExamSessionContent() {
       const res = await nurviaApi.startAttempt(examIdParam!, {
         deliveryMode: modeParam === "Tutor" ? "Tutor" : "Exam",
         layoutMode: chosenLayout,
+        freshAttempt: modeParam === "Tutor",
       });
       if (cancelled) return;
       if (res.success && res.data) {
@@ -1320,19 +1321,15 @@ function ExamSessionContent() {
       tutorResponseJsons[q.id] === (answers[q.id] ?? null)
     );
 
-  const isAssessmentRevealed = (q: RendererQuestion) => {
-    if (deliveryMode !== "Exam" || stage !== "assessment") return false;
-    const ans = latestAnswersRef.current[q.id] ?? answers[q.id] ?? null;
-    if (!ans) return false;
-    if (isSataQuestion(q.questionType)) {
-      const sataVal = validateSataSelection(q, ans);
-      return sataVal.isValid;
-    }
-    return isResponseAnswered(ans);
-  };
+  // STRICT EXAM MODE INTEGRITY: During an active Exam Mode session (before submission),
+  // NEVER reveal correctness, green/red indicators, correct answers, hints, or rationales.
+  // Correctness and rationales are revealed ONLY after submission in Results/Review, or in Tutor Mode.
+  const isActiveExamMode = deliveryMode === "Exam" && !isSubmitted && !isReviewContent;
 
-  const reviewStateFor = (q: RendererQuestion) =>
-    isSubmitted || isReviewContent || deliveryMode === "Review" || isTutorRevealed(q) || isAssessmentRevealed(q);
+  const reviewStateFor = (q: RendererQuestion) => {
+    if (isActiveExamMode) return false;
+    return isSubmitted || isReviewContent || deliveryMode === "Review" || isTutorRevealed(q);
+  };
 
   const scrollToQuestion = (qId: string) => {
     const el = allInOneRefs.current[qId];
@@ -1476,8 +1473,8 @@ function ExamSessionContent() {
         }}
         className="scroll-mt-28"
       >
-        <Card className="p-6 space-y-6">
-          <div className="space-y-3">
+        <Card className="p-4 sm:p-5 space-y-4">
+          <div className="space-y-2.5">
             <div className="flex items-center justify-between text-xs text-foreground-muted">
               <span className="font-semibold text-brand-teal">
                 Item {index + 1}
@@ -1743,7 +1740,7 @@ function ExamSessionContent() {
         />
       }
     >
-      <div className="space-y-6">
+      <div className="space-y-4">
         {isTrialSession && !isSubmitted && !isReviewContent && (
           <div
             data-testid="free-trial-banner"

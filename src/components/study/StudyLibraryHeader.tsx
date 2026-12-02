@@ -6,12 +6,20 @@ import { Button } from "@/components/ui/button";
 import type { StudyLibrarySummaryDto } from "@/lib/api-types";
 import { formatPathwayLabel } from "@/lib/study-library/curriculum-consolidation";
 
+export interface StudyLibraryTrackHeader {
+  badge: string;
+  categoryBadge?: string;
+  title: string;
+  subtitle: string;
+}
+
 interface StudyLibraryHeaderProps {
   isPublic?: boolean;
   summary: StudyLibrarySummaryDto | null;
   selectedPathway?: string;
   selectedSubject?: string;
   searchSlot?: React.ReactNode;
+  trackHeader?: StudyLibraryTrackHeader;
   onBackToCatalogue?: () => void;
 }
 
@@ -20,6 +28,7 @@ export function StudyLibraryHeader({
   selectedPathway,
   selectedSubject,
   searchSlot,
+  trackHeader,
   onBackToCatalogue,
 }: StudyLibraryHeaderProps) {
   const isExamView = Boolean(selectedSubject);
@@ -68,22 +77,22 @@ export function StudyLibraryHeader({
             )}
           </div>
 
-          {/* Center controls: Back + Search stacked on narrow phones, inline on sm+ */}
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto md:flex-1 md:max-w-xl md:mx-3 min-w-0">
+          {/* Center controls: Back (left) + Search (right) side-by-side across mobile and desktop */}
+          <div className="flex flex-row items-center gap-1.5 sm:gap-2 w-full md:w-auto md:flex-1 md:max-w-xl md:mx-3 min-w-0">
             {onBackToCatalogue && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={onBackToCatalogue}
-                className="min-h-[40px] sm:min-h-0 sm:h-9 w-full sm:w-auto shrink-0 flex items-center justify-center rounded-lg border border-border/60 bg-surface hover:border-teal-300 hover:text-teal-600 text-xs font-medium transition-colors shadow-2xs"
+                className="h-9 shrink-0 max-w-[54%] sm:max-w-none flex items-center justify-center gap-1 rounded-lg border border-border/60 bg-surface hover:border-teal-300 hover:text-teal-600 px-2 sm:px-3 text-[11px] sm:text-xs font-medium transition-colors shadow-2xs"
               >
                 <ChevronLeft className="h-3.5 w-3.5 shrink-0 text-teal-600" />
                 <span className="truncate">Back to Subject Catalogue</span>
               </Button>
             )}
             {searchSlot && (
-              <div className="w-full min-w-0 flex-1">
+              <div className="min-w-0 flex-1">
                 {searchSlot}
               </div>
             )}
@@ -94,6 +103,44 @@ export function StudyLibraryHeader({
             <span className="hidden md:inline-flex shrink-0 items-center rounded-full bg-brand-teal/15 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-brand-tealDark dark:text-teal-200">
               {pathwayDisplay}
             </span>
+          )}
+        </div>
+      </header>
+    );
+  }
+
+  if (trackHeader) {
+    return (
+      <header
+        data-testid="pathway-track-header"
+        className="rounded-xl border border-border bg-gradient-to-r from-surface via-surface to-brand-teal/5 px-4 py-3.5 sm:px-5 sm:py-4"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center rounded-full border border-brand-teal/25 bg-brand-teal/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-tealDark dark:text-teal-200">
+                {trackHeader.badge}
+              </span>
+              {trackHeader.categoryBadge && (
+                <span className="inline-flex items-center rounded-full border border-border bg-surface px-2 py-0.5 text-[10px] font-semibold text-foreground-secondary">
+                  {trackHeader.categoryBadge}
+                </span>
+              )}
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">
+                Learner Workspace · Subject Library
+              </span>
+            </div>
+            <h1 className="font-brand text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight text-foreground break-words">
+              {trackHeader.title}
+            </h1>
+            <p className="max-w-2xl text-xs sm:text-sm text-foreground-secondary leading-snug">
+              {trackHeader.subtitle}
+            </p>
+          </div>
+          {searchSlot && (
+            <div className="w-full lg:w-72 xl:w-80 shrink-0">
+              {searchSlot}
+            </div>
           )}
         </div>
       </header>

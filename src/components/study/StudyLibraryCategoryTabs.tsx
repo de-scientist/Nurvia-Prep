@@ -44,11 +44,16 @@ import {
   LPN_EXAM_BODY_CATEGORIES,
   getPathwayExamBodyCategories,
 } from "@/lib/utils/exams/compareExams";
+import {
+  simplifySubjectName,
+  normalizeSubjectFilterEntries,
+} from "@/lib/study-library/subject-filters";
 
 export {
   RN_EXAM_BODY_CATEGORIES,
   LPN_EXAM_BODY_CATEGORIES,
   getPathwayExamBodyCategories,
+  simplifySubjectName,
 };
 
 export function getExamBodyLabel(categoryId: string): string {
@@ -65,26 +70,6 @@ export function simplifyExamBodyLabel(label: string): string {
   return label;
 }
 
-export function simplifySubjectName(name: string): string {
-  const trimmed = name.trim();
-  const lower = trimmed.toLowerCase();
-  if (lower === "all" || lower === "all subjects") return "All Subjects";
-  if (lower.includes("medical-surgical") || lower.includes("med-surg") || lower.includes("med surg") || lower.includes("medical surgical")) return "Medical-Surgical";
-  if (lower.includes("pediatric") || lower.includes("peds") || lower.includes("child")) return "Pediatrics";
-  if (lower.includes("mental health") || lower.includes("psych")) return "Mental Health";
-  if (lower.includes("fundamental") || lower.includes("foundation")) return "Fundamentals";
-  if (lower.includes("pharmacol")) return "Pharmacology";
-  if (lower.includes("leadership") || lower.includes("delegation") || lower.includes("management")) return "Leadership";
-  if (lower.includes("adult health")) return "Adult Health";
-  if (lower.includes("health assessment") || lower.includes("assessment")) return "Health Assessment";
-  if (lower.includes("maternal") || lower.includes("newborn") || lower.includes("obstetric") || lower.includes("maternity") || lower.includes("women")) return "Maternity";
-  if (lower.includes("dosage") || lower.includes("calculation")) return "Dosage Calculations";
-  if (lower.includes("nutrition")) return "Nutrition";
-  if (lower.includes("community")) return "Community Health";
-  if (lower.includes("pathophysiology")) return "Pathophysiology";
-  return trimmed;
-}
-
 export const NURSING_SUBJECT_FILTERS = [
   { id: "All", label: "All Subjects" },
   { id: "Medical-Surgical Nursing", label: "Medical-Surgical" },
@@ -95,7 +80,8 @@ export const NURSING_SUBJECT_FILTERS = [
   { id: "Leadership & Delegation", label: "Leadership" },
   { id: "Adult Health Nursing", label: "Adult Health" },
   { id: "Health Assessment", label: "Health Assessment" },
-  { id: "Maternal & Newborn Nursing (OB)", label: "Maternity" },
+  { id: "Concept-Based Assessment", label: "Concept-Based Assessment" },
+  { id: "Capstone", label: "Capstone" },
   { id: "Dosage Calculations", label: "Dosage Calculations" },
   { id: "Nutrition", label: "Nutrition" },
   { id: "Community Health Nursing", label: "Community Health" },
@@ -190,7 +176,8 @@ export function StudyLibraryCategoryTabs({
         "Leadership & Delegation",
         "Adult Health Nursing",
         "Health Assessment",
-        "Maternal & Newborn Nursing (OB)",
+        "Concept-Based Assessment",
+        "Capstone",
         "Dosage Calculations",
         "Nutrition",
         "Community Health Nursing",
@@ -201,10 +188,9 @@ export function StudyLibraryCategoryTabs({
       }
     }
 
-    const unique = Array.from(new Set(list.filter(Boolean)));
     return [
       { id: "All", label: "All Subjects" },
-      ...unique.map((s) => ({ id: s, label: simplifySubjectName(s) })),
+      ...normalizeSubjectFilterEntries(list),
     ];
   }, [selectedPathway, rnSubjects, lpnSubjects, availableSubjects]);
 

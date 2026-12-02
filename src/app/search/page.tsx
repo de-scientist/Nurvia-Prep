@@ -42,7 +42,7 @@ const SUGGESTED_QUERIES = [
   "Mark Klimek",
   "Pediatric Milestones",
   "Infection Control",
-  "Maternity & Labor",
+  "Health Assessment",
   "Dosage Calculations",
 ];
 
@@ -108,51 +108,57 @@ function SearchContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10">
+    <div className="min-h-screen bg-background py-6 sm:py-8">
       <div className="container mx-auto max-w-5xl px-4 sm:px-6">
         {/* Header */}
-        <div className="mb-6">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700">
+        <div className="mb-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-teal">
             <Link href="/learner" className="hover:underline">
               Dashboard
             </Link>
             <span>/</span>
-            <span className="text-slate-700">Search</span>
+            <span className="text-foreground-secondary">Search</span>
           </div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
+          <h1 className="mt-1.5 font-brand text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Global Nursing Search
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
-            Search across exam sets, care plans, Mark Klimek audio & notes, study guides, community posts, groups, and mentors.
+          <p className="mt-1 text-xs sm:text-sm text-foreground-secondary">
+            Search across exam sets, care plans, Mark Klimek audio &amp; notes, study guides, community posts, groups, and mentors.
           </p>
         </div>
 
-        {/* Search Bar */}
-        <form onSubmit={handleSubmit} className="mb-6">
+        {/* Compact Clinical Warmth Search Bar */}
+        <form onSubmit={handleSubmit} className="mb-5 max-w-2xl">
           <div className="relative flex items-center">
-            <Search className="absolute left-4 h-5 w-5 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 h-4 w-4 text-foreground-muted" aria-hidden="true" />
+            <label htmlFor="global-nursing-search" className="sr-only">
+              Search QuizNurse
+            </label>
             <input
+              id="global-nursing-search"
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search concepts, medications, guidelines, questions, mentors, or study groups..."
-              className="w-full rounded-2xl border border-slate-300 bg-white py-4 pl-12 pr-28 text-base text-slate-800 shadow-sm transition-all focus:border-teal-600 focus:outline-none focus:ring-2 focus:ring-teal-100"
+              placeholder="Search exams, subjects, medications, study guides, or mentors..."
+              className="h-10 w-full rounded-lg border border-border bg-surface pl-9 pr-24 text-xs sm:text-sm text-foreground shadow-2xs transition-colors placeholder:text-foreground-muted focus:border-brand-teal focus:outline-none focus:ring-2 focus:ring-brand-teal/20"
             />
             {query && (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => {
                   setQuery("");
                   setResults([]);
                 }}
-                className="absolute right-24 text-slate-400 hover:text-slate-600"
+                className="absolute right-[78px] inline-flex h-6 w-6 items-center justify-center rounded-md text-foreground-muted hover:bg-surface-muted hover:text-foreground"
               >
-                <X className="h-5 w-5" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
             <Button
               type="submit"
-              className="absolute right-2 rounded-xl bg-[#0A5C66] px-5 py-2 font-medium text-white hover:bg-[#084c55]"
+              size="sm"
+              className="absolute right-1.5 h-7.5 rounded-md bg-brand-teal px-3 text-xs font-semibold text-white hover:bg-brand-tealDark"
             >
               Search
             </Button>

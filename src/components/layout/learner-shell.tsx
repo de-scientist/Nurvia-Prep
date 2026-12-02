@@ -468,7 +468,7 @@ export function LearnerShell({
           {/* Drawer Brand Header */}
           <div className="flex h-14 shrink-0 items-center justify-between px-4 border-b border-border">
             <Link
-              href="/learner"
+              href="/"
               onClick={() => setMobileOpen(false)}
               className="flex items-center gap-2 overflow-hidden"
             >
@@ -562,7 +562,7 @@ export function LearnerShell({
       >
         {/* Brand Header */}
         <div className="flex h-16 items-center justify-between px-4 border-b border-border">
-          <Link href="/learner" className="flex items-center gap-2 overflow-hidden">
+          <Link href="/" className="flex items-center gap-2 overflow-hidden">
             <Logo size={collapsed ? "sm" : "md"} variant={collapsed ? "symbol" : "full"} withLink={false} />
           </Link>
           <Button
@@ -622,7 +622,7 @@ export function LearnerShell({
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             {/* Compact QuizNurse Brand Monogram on Mobile (<lg) */}
             <div className="flex lg:hidden items-center shrink-0">
-              <Logo size="sm" variant="symbol" href="/learner" />
+              <Logo size="sm" variant="symbol" href="/" />
             </div>
 
             {/* Global Search Bar (sm+ in header; <sm in More drawer) */}

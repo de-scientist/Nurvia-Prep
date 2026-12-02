@@ -16,6 +16,8 @@ import type {
   UserSubscriptionDto,
 } from "@/lib/api-types";
 import { SubjectCard } from "@/components/study/SubjectCard";
+import { StudySetCard } from "@/components/study/StudySetCard";
+import { compareExamsChronologically } from "@/lib/utils/exams/compareExams";
 import { TableSkeleton } from "@/components/shared/feedback";
 import { computePerformanceSummary } from "@/lib/analytics/performance-analytics";
 import { getPersonalizedGreeting } from "@/lib/greeting-utils";
@@ -81,7 +83,7 @@ export default function LearnerDashboardPage() {
         setAttempts(attemptResponse.data);
       }
       if (examResponse.success && examResponse.data?.items) {
-        setExams(examResponse.data.items);
+        setExams([...examResponse.data.items].sort(compareExamsChronologically));
       }
       if (subjectsResponse.success && subjectsResponse.data?.items) {
         setSubjects(subjectsResponse.data.items);
@@ -136,28 +138,28 @@ export default function LearnerDashboardPage() {
 
   return (
     <LearnerShell>
-      <div className="space-y-8">
-        <section className="relative overflow-hidden rounded-2xl border border-border/80 bg-gradient-to-br from-surface via-surface to-teal-50/30 p-6 sm:p-8 shadow-xs dark:to-teal-950/20">
-          <div className="flex flex-col gap-2">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full border border-brand-teal/20 bg-brand-teal/10 px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand-teal">
-              <Stethoscope className="h-3.5 w-3.5" />
+      <div className="space-y-5">
+        <section className="relative overflow-hidden rounded-xl border border-border/80 bg-gradient-to-br from-surface via-surface to-teal-50/30 px-4 py-4 sm:px-5 sm:py-5 shadow-xs dark:to-teal-950/20">
+          <div className="flex flex-col gap-1">
+            <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand-teal/20 bg-brand-teal/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-teal">
+              <Stethoscope className="h-3 w-3" />
               <span>Learner Workspace</span>
             </div>
-            <h1 className="mt-1 font-brand text-2xl font-bold text-foreground sm:text-3xl">
+            <h1 className="font-brand text-xl font-bold text-foreground sm:text-2xl">
               {getPersonalizedGreeting(user?.name) || "Welcome to QuizNurse"}
             </h1>
-            <p className="mt-1 max-w-2xl text-sm leading-relaxed text-foreground-secondary">
+            <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-foreground-secondary">
               Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
             </p>
           </div>
         </section>
 
         {/* Additive Ecosystem Banner */}
-        <section className="rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-slate-50/70 p-5 shadow-sm dark:border-teal-900/60 dark:bg-surface">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-teal-100/80 pb-4 dark:border-border">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-600 text-white shadow-sm">
-                <Sparkles className="h-5 w-5" />
+        <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-slate-50/70 p-3.5 sm:p-4 shadow-2xs dark:border-teal-900/60 dark:bg-surface">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-teal-100/80 pb-3 dark:border-border">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-xs">
+                <Sparkles className="h-4 w-4" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -173,14 +175,14 @@ export default function LearnerDashboardPage() {
                 </p>
               </div>
             </div>
-            <Link href="/qotd">
-              <Button size="sm" className="bg-[#0A5C66] text-white hover:bg-[#084c55] font-semibold text-xs">
+            <Link href="/qotd" className="shrink-0">
+              <Button size="sm" className="h-8 bg-[#0A5C66] text-white hover:bg-[#084c55] font-semibold text-xs">
                 Solve Today&apos;s Question →
               </Button>
             </Link>
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6 pt-1">
+          <div className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
             <a
               href="https://www.prepford.com/"
               target="_blank"
@@ -283,26 +285,26 @@ export default function LearnerDashboardPage() {
           </div>
         ) : !error && (
           <>
-            <section aria-label="Your progress" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <Card className="rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
+            <section aria-label="Your progress" className="grid gap-3 grid-cols-2 lg:grid-cols-4">
+              <Card className="rounded-xl border border-border/80 bg-surface p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Completed attempts</p>
-                  <p className="mt-2 font-brand text-3xl font-bold text-foreground">{completedAttempts.length}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">Completed attempts</p>
+                  <p className="mt-1.5 font-brand text-2xl font-bold text-foreground">{completedAttempts.length}</p>
                 </div>
               </Card>
-              <Card className="rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
+              <Card className="rounded-xl border border-border/80 bg-surface p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Average recorded score</p>
-                  <p className="mt-2 font-brand text-3xl font-bold text-foreground">{averageScore === null ? "—" : `${averageScore}%`}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">Average recorded score</p>
+                  <p className="mt-1.5 font-brand text-2xl font-bold text-foreground">{averageScore === null ? "—" : `${averageScore}%`}</p>
                 </div>
               </Card>
-              <Card className="rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
+              <Card className="rounded-xl border border-border/80 bg-surface p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Available exams</p>
-                  <p className="mt-2 font-brand text-3xl font-bold text-foreground">{totalEligibleExams.toLocaleString()}</p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-foreground-muted">Available exams</p>
+                  <p className="mt-1.5 font-brand text-2xl font-bold text-foreground">{totalEligibleExams.toLocaleString()}</p>
                 </div>
               </Card>
-              <Card className="rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
+              <Card className="rounded-xl border border-border/80 bg-surface p-3.5 sm:p-4 flex flex-col justify-between shadow-xs hover:border-brand-teal/40 transition-all">
                 <div>
                   <div className="flex items-center justify-between gap-1">
                     <p className="text-xs font-semibold uppercase tracking-wider text-foreground-muted">Subscription status</p>
@@ -390,7 +392,7 @@ export default function LearnerDashboardPage() {
               </div>
 
               {subjects.length > 0 ? (
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
                   {subjects.map((subject) => (
                     <SubjectCard
                       key={subject.presentationId ?? subject.id}
@@ -423,39 +425,19 @@ export default function LearnerDashboardPage() {
               )}
             </section>
 
-            {/* Published Examinations Catalogue */}
+            {/* Published Examinations Catalogue — uses shared reusable StudySetCard sorted Year desc -> Season desc */}
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
-                <h2 className="font-brand text-xl font-bold text-foreground">Published Examinations</h2>
-                <Link href="/learner/library" className="text-sm font-semibold text-brand-teal hover:underline flex items-center gap-1">
+                <h2 className="font-brand text-lg sm:text-xl font-bold text-foreground">Published Examinations</h2>
+                <Link href="/learner/library" className="text-xs sm:text-sm font-semibold text-brand-teal hover:underline flex items-center gap-1">
                   View complete library ({totalEligibleExams.toLocaleString()})
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
               {exams.length ? (
-                <div className="grid gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
                   {exams.map((exam) => (
-                    <Card key={exam.id} className="flex flex-col justify-between gap-2.5 p-3.5 sm:p-4 rounded-xl hover:border-brand-teal/50 transition-colors">
-                      <div className="space-y-1.5">
-                        <div className="sr-only">
-                          <span>{exam.pathway.replace("_", " ")} · {exam.category}</span>
-                          {exam.difficulty && <span>{exam.difficulty}</span>}
-                        </div>
-                        <h3 className="font-brand text-sm sm:text-base font-bold text-foreground line-clamp-2">{exam.title}</h3>
-                        <p className="line-clamp-2 text-xs leading-relaxed text-foreground-secondary">{exam.description}</p>
-                        <p className="text-xs text-foreground-muted">{exam.totalQuestions} questions · {exam.timeLimitMinutes} minutes</p>
-                      </div>
-                      <Link
-                        href={
-                          user
-                            ? `/exam-session?examId=${encodeURIComponent(exam.id)}`
-                            : `/sign-in?returnTo=${encodeURIComponent(`/exam-session?examId=${encodeURIComponent(exam.id)}`)}`
-                        }
-                        className="block w-full"
-                      >
-                        <Button size="sm" className="w-full h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs">Start Exam</Button>
-                      </Link>
-                    </Card>
+                    <StudySetCard key={exam.id} studySet={exam} />
                   ))}
                 </div>
               ) : (

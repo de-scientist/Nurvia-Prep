@@ -206,6 +206,24 @@ class AttemptStore {
   }
 
   /**
+   * Allocates a fresh attempt number strictly greater than any existing stored attempt
+   * for the same learner and exam, ensuring historical attempts are never overwritten.
+   */
+  allocateFreshAttemptNumber(userId: string, examId: string, baseAttemptNumber: number): number {
+    let highest = Math.max(0, Number.isFinite(baseAttemptNumber) ? baseAttemptNumber : 1);
+    let foundExisting = false;
+    for (const attempt of this.attempts.values()) {
+      if (attempt.userId === userId && attempt.examId === examId) {
+        foundExisting = true;
+        if (attempt.attemptNumber >= highest) {
+          highest = attempt.attemptNumber;
+        }
+      }
+    }
+    return foundExisting ? highest + 1 : Math.max(1, baseAttemptNumber);
+  }
+
+  /**
    * Generates a stable canonical attempt ID.
    */
   createAttemptId(examId: string): string {
