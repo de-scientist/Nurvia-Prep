@@ -143,19 +143,19 @@ test('1.1 Local development resolves to http://localhost:3000', () => {
   assert.equal(originDefault, 'http://localhost:3000');
 });
 
-test('1.2 Production resolves to https://quiznurse.com', () => {
+test('1.2 Production resolves to https://www.quiznurse.com', () => {
   const origin = resolveCanonicalOrigin({
     NODE_ENV: 'production',
-    SKEW_LINE_APP_DOMAIN: 'https://quiznurse.com',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
   });
-  assert.equal(origin, 'https://quiznurse.com');
+  assert.equal(origin, 'https://www.quiznurse.com');
 
   // Strip trailing slashes
   const originSlash = resolveCanonicalOrigin({
     NODE_ENV: 'production',
-    SKEW_LINE_APP_DOMAIN: 'https://quiznurse.com/',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com/',
   });
-  assert.equal(originSlash, 'https://quiznurse.com');
+  assert.equal(originSlash, 'https://www.quiznurse.com');
 });
 
 test('1.3 Production rejects localhost and never silently falls back to localhost', () => {
@@ -197,7 +197,7 @@ test('1.4 Missing production configuration fails closed when required and defaul
     NODE_ENV: 'production',
     SKEW_LINE_APP_DOMAIN: '',
   });
-  assert.equal(defaultProd, 'https://quiznurse.com');
+  assert.equal(defaultProd, 'https://www.quiznurse.com');
   assert.notEqual(defaultProd, 'http://localhost:3000');
 });
 
@@ -261,8 +261,8 @@ test('1.7 Untrusted Preview origin fails closed', () => {
 
 test('1.8 Canonical social completion URL resolves accurately per environment', () => {
   assert.equal(
-    resolveSocialCompleteUrl({ NODE_ENV: 'production', SKEW_LINE_APP_DOMAIN: 'https://quiznurse.com' }),
-    'https://quiznurse.com/auth/social/complete'
+    resolveSocialCompleteUrl({ NODE_ENV: 'production', SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com' }),
+    'https://www.quiznurse.com/auth/social/complete'
   );
   assert.equal(
     resolveSocialCompleteUrl({ NODE_ENV: 'development', SKEW_LINE_APP_DOMAIN: 'http://localhost:3000' }),
@@ -291,9 +291,9 @@ test('2.2 resolveApplicationIdentity accepts canonical production domain', () =>
   const identity = resolveApplicationIdentity({
     NODE_ENV: 'production',
     SKEW_LINE_APP_KEY: 'test-key',
-    SKEW_LINE_APP_DOMAIN: 'https://quiznurse.com/',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com/',
   });
-  assert.equal(identity.appDomain, 'https://quiznurse.com');
+  assert.equal(identity.appDomain, 'https://www.quiznurse.com');
   assert.equal(identity.appName, 'QuizNurse');
 });
 
@@ -376,7 +376,7 @@ test('4.3 Middleware resolves canonical origin without hardcoded localhost', () 
 
 test('4.4 next.config.ts prevents baking localhost into production bundle', () => {
   const nextConfigSrc = fs.readFileSync('next.config.ts', 'utf8');
-  assert.ok(nextConfigSrc.includes('https://quiznurse.com'), 'next.config.ts must enforce production fallback to https://quiznurse.com');
+  assert.ok(nextConfigSrc.includes('https://www.quiznurse.com'), 'next.config.ts must enforce production fallback to https://www.quiznurse.com');
   assert.ok(nextConfigSrc.includes('!process.env.SKEW_LINE_APP_DOMAIN.includes("localhost")'), 'next.config.ts must reject localhost in production');
 });
 

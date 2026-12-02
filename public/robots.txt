@@ -5,4 +5,4 @@ Disallow: /admin/
 Disallow: /learner/settings/
 Disallow: /learner/account/
 
-Sitemap: https://quiznurse.com/sitemap.xml
+Sitemap: https://www.quiznurse.com/sitemap.xml

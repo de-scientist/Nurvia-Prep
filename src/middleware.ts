@@ -79,7 +79,12 @@ export function middleware(req: NextRequest) {
 
   const res = NextResponse.next({ request: { headers: h } });
   if (isNew) {
-    res.cookies.set("x-site-session", sid, { httpOnly: true, sameSite: "lax", path: "/" });
+    res.cookies.set("x-site-session", sid, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      path: "/",
+    });
   }
   return res;
 }

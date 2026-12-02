@@ -9,22 +9,13 @@ import {
   subscriptionCart,
   getSubscriptionCart,
 } from "@/lib/subscriptions/cart-store";
+import { classifyGoogleAuthError } from "@/lib/auth/google-oauth";
 
-function formatSocialErrorMessage(rawError?: string | null): string {
-  if (!rawError) {
-    return "Google sign-in was cancelled or could not be completed. Your selected examination has been preserved.";
-  }
-  const lower = rawError.toLowerCase();
-  if (lower.includes("access_denied") || lower.includes("cancel")) {
-    return "Google sign-in was cancelled. You can try again or continue with your email and password.";
-  }
-  if (lower.includes("state") || lower.includes("expired")) {
-    return "Your Google sign-in session expired. Please initiate Google sign-in again.";
-  }
-  if (lower.includes("link") || lower.includes("conflict") || lower.includes("already")) {
-    return "An account with this email already exists under another sign-in method. Please sign in with your password or recover your account.";
-  }
-  return rawError;
+function writeSocialErrorCookie(message: string) {
+  if (typeof document === "undefined") return;
+  const secureFlag =
+    typeof window !== "undefined" && window.location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = `socialError=${encodeURIComponent(message)}; path=/; max-age=45; SameSite=Lax${secureFlag}`;
 }
 
 export default function SocialCompletePage() {
@@ -37,7 +28,11 @@ export default function SocialCompletePage() {
 
       const badge = (hashParams.get("badge") || searchParams.get("badge") || "").trim();
       const line = (hashParams.get("line") || searchParams.get("line") || "").trim();
-      const error = hashParams.get("error") || searchParams.get("error");
+      const error =
+        hashParams.get("error") ||
+        searchParams.get("error") ||
+        hashParams.get("error_description") ||
+        searchParams.get("error_description");
       const rawNext =
         hashParams.get("next") ||
         searchParams.get("next") ||
@@ -67,8 +62,8 @@ export default function SocialCompletePage() {
       const safeNext = urlSafeNext || storedCtx?.returnTo || cartSafeNext || "/learner";
 
       if (error || !badge || !line) {
-        const errorMsg = formatSocialErrorMessage(error);
-        document.cookie = `socialError=${encodeURIComponent(errorMsg)}; path=/; max-age=45; SameSite=Lax`;
+        const classified = classifyGoogleAuthError(error);
+        writeSocialErrorCookie(classified.message);
         const failureDestination = `/sign-in${
           safeNext && safeNext !== "/learner" ? `?returnTo=${encodeURIComponent(safeNext)}` : ""
         }`;
@@ -93,10 +88,10 @@ export default function SocialCompletePage() {
         const sessionPayload = await res.json().catch(() => ({}));
 
         if (!res.ok || sessionPayload.success === false) {
-          const rejectMsg =
-            sessionPayload.message ||
-            "Google authentication could not be verified by the security service. Please sign in again.";
-          document.cookie = `socialError=${encodeURIComponent(rejectMsg)}; path=/; max-age=45; SameSite=Lax`;
+          const classified = classifyGoogleAuthError(
+            sessionPayload.errorCode || sessionPayload.message || "session"
+          );
+          writeSocialErrorCookie(classified.message);
           const failureDestination = `/sign-in${
             safeNext && safeNext !== "/learner" ? `?returnTo=${encodeURIComponent(safeNext)}` : ""
           }`;
@@ -132,8 +127,8 @@ export default function SocialCompletePage() {
         window.location.replace(safeNext);
       } catch (err) {
         console.error("Failed to establish server session after social authentication:", err);
-        const netMsg = "Network error while establishing your secure session. Please try again.";
-        document.cookie = `socialError=${encodeURIComponent(netMsg)}; path=/; max-age=45; SameSite=Lax`;
+        const classified = classifyGoogleAuthError("network");
+        writeSocialErrorCookie(classified.message);
         const failureDestination = `/sign-in${
           safeNext && safeNext !== "/learner" ? `?returnTo=${encodeURIComponent(safeNext)}` : ""
         }`;
@@ -145,9 +140,16 @@ export default function SocialCompletePage() {
   }, []);
 
   return (
-    <div className="min-h-[60vh] flex items-center justify-center bg-background p-8">
+    <div
+      role="status"
+      aria-live="polite"
+      className="min-h-[60vh] flex items-center justify-center bg-background p-8"
+    >
       <div className="text-center space-y-2.5">
-        <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#0A6265] border-t-transparent" />
+        <div
+          aria-hidden="true"
+          className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-[#0A6265] border-t-transparent"
+        />
         <p className="text-sm font-semibold text-foreground">{statusText}</p>
       </div>
     </div>

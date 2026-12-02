@@ -14,7 +14,7 @@ export const APP_ENV = process.env.SKEW_LINE_APP_ENV || "live";
 export const APP_DEBUG = process.env.SKEW_LINE_APP_DEBUG === "true";
 export const APP_TIMEZONE = process.env.SKEW_LINE_APP_TIMEZONE || "UTC";
 export const APP_LOCALE = process.env.SKEW_LINE_APP_LOCALE || "en";
-export const APP_DOMAIN = process.env.SKEW_LINE_APP_DOMAIN || "https://quiznurse.com";
+export const APP_DOMAIN = process.env.SKEW_LINE_APP_DOMAIN || "https://www.quiznurse.com";
 export const APP_KEY = process.env.SKEW_LINE_APP_KEY || "QUIZNURSE_APP_KEY";
 
 // -----------------------------------------------------------------------------
@@ -39,7 +39,7 @@ export const CONTACT = {
   REDDIT: process.env.SKEW_LINE_APP_REDDIT || "",
   YOUTUBE: process.env.SKEW_LINE_APP_YOUTUBE || "",
   PINTEREST: process.env.SKEW_LINE_APP_PINTEREST || "",
-  CANONICALLINK: process.env.SKEW_LINE_APP_CANONICALLINK || "https://quiznurse.com",
+  CANONICALLINK: process.env.SKEW_LINE_APP_CANONICALLINK || "https://www.quiznurse.com",
   DEVELOPER: process.env.SKEW_LINE_APP_DEVELOPER || "",
   DEVLINK: process.env.SKEW_LINE_APP_DEVLINK || "",
   SENDWHATSAPP: process.env.SKEW_LINE_APP_SENDWHATSAPP || "",
@@ -90,6 +90,6 @@ export const DEVELOPER = {
 export const SEO = {
   author: DEVELOPER.NAME || "QuizNurse Team",
   keywords: "QuizNurse, Nursing Exam Preparation, RN, LPN, ATI TEAS 7, HESI A2, Nursing Study",
-  ogImage: `${CONTACT.CANONICALLINK || "https://quiznurse.com"}/brand/quiznurse-social-preview.svg`,
-  siteUrl: CONTACT.CANONICALLINK || "https://quiznurse.com",
+  ogImage: `${CONTACT.CANONICALLINK || "https://www.quiznurse.com"}/brand/quiznurse-social-preview.svg`,
+  siteUrl: CONTACT.CANONICALLINK || "https://www.quiznurse.com",
 };

@@ -180,9 +180,9 @@ export default function WebLoginPage() {
           <Button
             type="button"
             className="w-full h-11 bg-clinical-teal text-white font-semibold hover:bg-clinical-tealHover"
-            onClick={() => window.location.assign('/dashboards')}
+            onClick={() => window.location.assign(resolveLandingPath())}
           >
-            <span>Proceed to Learner Dashboard</span>
+            <span>Proceed to Learner Workspace</span>
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
@@ -201,7 +201,7 @@ export default function WebLoginPage() {
           <div className="relative flex items-center justify-center py-0.5">
             <div className="w-full border-t border-border" />
             <span className="relative bg-surface-elevated px-3 text-xs sm:text-[13px] font-medium text-foreground-muted whitespace-nowrap">
-              or sign in with email
+              Or continue with email
             </span>
             <div className="w-full border-t border-border" />
           </div>

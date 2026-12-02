@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://quiznurse.com"),
+  metadataBase: new URL("https://www.quiznurse.com"),
   title: "QuizNurse — Nursing Examination Preparation Platform",
   description:
     "QuizNurse is the premier nursing examination preparation and learning platform for RN, LPN, ATI TEAS 7, HESI A2, and clinical exit examinations.",
@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "QuizNurse — Nursing Examination Preparation Platform",
     description: "Prepare with clinical confidence for RN, LPN, ATI TEAS 7, and HESI A2 with QuizNurse.",
-    url: "https://quiznurse.com",
+    url: "https://www.quiznurse.com",
     siteName: "QuizNurse",
     images: [
       {

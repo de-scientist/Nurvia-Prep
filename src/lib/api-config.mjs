@@ -5,7 +5,7 @@
 
 const ALLOWED_PROTOCOLS = new Set(['http:', 'https:']);
 
-export const CANONICAL_PRODUCTION_ORIGIN = 'https://quiznurse.com';
+export const CANONICAL_PRODUCTION_ORIGIN = 'https://www.quiznurse.com';
 export const DEFAULT_DEVELOPMENT_ORIGIN = 'http://localhost:3000';
 
 export class BackendConfigurationError extends Error {
@@ -64,7 +64,7 @@ export function isTrustedPreviewOrigin(origin) {
  * Resolves the canonical, environment-aware application origin for QuizNurse.
  *
  * Rules:
- * 1. Production resolves to https://quiznurse.com (and never localhost).
+ * 1. Production resolves to https://www.quiznurse.com (and never localhost).
  * 2. Development resolves to configured SKEW_LINE_APP_DOMAIN or http://localhost:3000.
  * 3. Preview follows a validated trusted-preview policy (*.vercel.app or *.quiznurse.com).
  * 4. Missing or invalid production configuration fails closed rather than using localhost.
@@ -112,7 +112,7 @@ export function resolveCanonicalOrigin(env = process.env, options = {}) {
 
     if (isLocalhostOrigin(rawDomain)) {
       throw new BackendConfigurationError(
-        'Production application origin cannot be localhost. Configure canonical production domain "https://quiznurse.com".',
+        'Production application origin cannot be localhost. Configure canonical production domain "https://www.quiznurse.com".',
         'INVALID_PRODUCTION_ORIGIN'
       );
     }
@@ -293,7 +293,7 @@ export function resolveApplicationIdentity(env = process.env) {
   if (env.NODE_ENV === 'production' && (env.VERCEL_ENV || '').trim().toLowerCase() !== 'preview') {
     if (isLocalhostOrigin(appDomain)) {
       throw new BackendConfigurationError(
-        'Production application domain cannot be localhost. Configure canonical production domain "https://quiznurse.com".',
+        'Production application domain cannot be localhost. Configure canonical production domain "https://www.quiznurse.com".',
         'INVALID_PRODUCTION_ORIGIN'
       );
     }

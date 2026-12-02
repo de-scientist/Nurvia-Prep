@@ -197,9 +197,9 @@ export default function RegisterPage() {
           <Button
             type="button"
             className="w-full h-11 bg-clinical-teal text-white font-semibold hover:bg-clinical-tealHover"
-            onClick={() => router.push('/dashboards')}
+            onClick={() => router.push(resolveReturnPath())}
           >
-            <span>Continue to Learner Dashboard</span>
+            <span>Continue to Learner Workspace</span>
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </div>
@@ -218,7 +218,7 @@ export default function RegisterPage() {
           <div className="relative flex items-center justify-center py-0.5">
             <div className="w-full border-t border-border" />
             <span className="relative bg-surface-elevated px-3 text-xs sm:text-[13px] font-medium text-foreground-muted whitespace-nowrap">
-              or create account with email
+              Or create an account with email
             </span>
             <div className="w-full border-t border-border" />
           </div>

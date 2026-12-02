@@ -72,7 +72,7 @@ function sanitizeCheckoutPayload(
   if (typeof src.returnUrl === "string" && src.returnUrl.trim()) {
     try {
       const parsed = new URL(src.returnUrl.trim(), req.nextUrl.origin);
-      const configuredDomain = (process.env.SKEW_LINE_APP_DOMAIN || "https://quiznurse.com").replace(/\/+$/, "");
+      const configuredDomain = (process.env.SKEW_LINE_APP_DOMAIN || "https://www.quiznurse.com").replace(/\/+$/, "");
       const configuredHost = new URL(configuredDomain).host.toLowerCase();
       const reqHost = (req.headers.get("host") || req.nextUrl.host || "").toLowerCase();
       const targetHost = parsed.host.toLowerCase();

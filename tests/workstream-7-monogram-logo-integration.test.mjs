@@ -65,7 +65,7 @@ async function runTests() {
     path.resolve(repoRoot, "src/app/layout.tsx"),
     "utf8"
   );
-  assert.ok(layoutSource.includes("https://quiznurse.com"), "Root layout must target https://quiznurse.com");
+  assert.ok(layoutSource.includes("https://www.quiznurse.com"), "Root layout must target https://www.quiznurse.com");
   assert.ok(layoutSource.includes("/brand/favicon.svg"), "Root layout must link to /brand/favicon.svg");
   assert.ok(layoutSource.includes("/brand/apple-touch-icon.png"), "Root layout must link to /brand/apple-touch-icon.png");
   assert.ok(layoutSource.includes("/brand/quiznurse-app-icon.svg"), "Root layout must link to /brand/quiznurse-app-icon.svg");

@@ -224,7 +224,7 @@ export function SubjectCard({
             title={
               !isRnLearner || metrics.rnExamCount === 0
                 ? `No ${rnLabel} exams available`
-                : `${rnLabel} · ${metrics.rnExamCount} exams`
+                : `${rnLabel} · ${metrics.rnExamCount} ${metrics.rnExamCount === 1 ? "exam" : "exams"}`
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
@@ -236,7 +236,7 @@ export function SubjectCard({
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="min-w-0 break-words sm:truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} exams` : `No ${rnLabel} exams`}</span>
+            <span className="min-w-0 break-words sm:truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} ${metrics.rnExamCount === 1 ? "exam" : "exams"}` : `No ${rnLabel} exams`}</span>
             {!isRnDisabled && (
               <ArrowRight
                 className={cn(
@@ -261,7 +261,7 @@ export function SubjectCard({
             title={
               !isLpnLearner || metrics.pnExamCount === 0
                 ? `No ${lpnLabel} exams available`
-                : `${lpnLabel} · ${metrics.pnExamCount} exams`
+                : `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}`
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
@@ -273,7 +273,7 @@ export function SubjectCard({
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="min-w-0 break-words sm:truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`}</span>
+            <span className="min-w-0 break-words sm:truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}` : `No ${lpnLabel} exams`}</span>
             {!isLpnDisabled && (
               <ArrowRight
                 className={cn(

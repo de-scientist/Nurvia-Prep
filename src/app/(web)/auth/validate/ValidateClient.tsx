@@ -114,7 +114,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
     const sanitizedRequested = sanitizeInternalDestination(requested);
     if (sanitizedRequested) {
       try {
-        const url = new URL(sanitizedRequested, "https://quiznurse.com");
+        const url = new URL(sanitizedRequested, "https://www.quiznurse.com");
         if (track && !url.searchParams.has("track") && !url.searchParams.has("pathway")) {
           url.searchParams.set("track", track);
         }

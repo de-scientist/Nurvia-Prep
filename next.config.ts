@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
       process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview"
         ? (process.env.SKEW_LINE_APP_DOMAIN && !process.env.SKEW_LINE_APP_DOMAIN.includes("localhost")
             ? process.env.SKEW_LINE_APP_DOMAIN
-            : "https://quiznurse.com")
+            : "https://www.quiznurse.com")
         : process.env.SKEW_LINE_APP_DOMAIN,
 
     // ---------------------------------------------------------------------
@@ -106,6 +106,26 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
+  },
+  async headers() {
+    const securityHeaders = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+    ];
+    if (process.env.NODE_ENV === "production") {
+      securityHeaders.push({
+        key: "Strict-Transport-Security",
+        value: "max-age=63072000; includeSubDomains; preload",
+      });
+    }
+    return [
+      {
+        source: "/(.*)",
+        headers: securityHeaders,
+      },
+    ];
   },
   async redirects() {
     return [

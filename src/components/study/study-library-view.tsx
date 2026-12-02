@@ -619,7 +619,7 @@ export function StudyLibraryView({
               totalCount={regularSubjects.length}
               pageNumber={pageNumber}
               totalPages={totalPages}
-              itemLabel="published subject"
+              itemLabel="subject"
               isUpdating={isUpdating}
             />
           )}

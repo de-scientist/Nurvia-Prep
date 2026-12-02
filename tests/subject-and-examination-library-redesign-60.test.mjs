@@ -228,7 +228,7 @@ console.log("\n--- Section C: LPN Terminology Standardization (32 - 36) ---");
 
 runTest(32, "Learner-facing pathway labels use RN and LPN", () => {
   assert.equal(tabsSrc.includes('PN_LPN: "LPN"'), true, "CategoryTabs maps PN_LPN to LPN");
-  assert.equal(subjectCardSrc.includes('metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} exams` : `No ${lpnLabel} exams`'), true, "SubjectCard uses LPN label");
+  assert.equal(subjectCardSrc.includes('metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}` : `No ${lpnLabel} exams`'), true, "SubjectCard uses LPN label");
 });
 
 runTest(33, "RN Exit and LPN Exit labels are correct", () => {

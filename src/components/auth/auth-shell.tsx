@@ -380,10 +380,10 @@ export function AuthShell({ mode, children }: AuthShellProps) {
                 </div>
 
                 <div className="relative z-10 space-y-1.5">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <Logo variant="compact" size="sm" inverted={true} withLink={false} />
-                    <span className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-clinical-sand">
-                      <Sparkles className="h-2.5 w-2.5" />
+                    <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[10px] font-semibold text-clinical-sand">
+                      <Sparkles className="h-2.5 w-2.5 shrink-0" aria-hidden="true" />
                       {story.tag}
                     </span>
                   </div>
@@ -397,12 +397,12 @@ export function AuthShell({ mode, children }: AuthShellProps) {
 
             {/* Desktop Quick Header Indicator */}
             <div className="hidden lg:flex items-center justify-between pb-2 text-xs text-foreground-secondary border-b border-border/60 mb-4">
-              <span className="inline-flex items-center gap-1.5 font-medium text-clinical-teal">
-                <CheckCircle2 className="h-3.5 w-3.5 text-clinical-teal" />
+              <span className="inline-flex items-center gap-1.5 font-medium text-clinical-teal dark:text-teal-300">
+                <CheckCircle2 className="h-3.5 w-3.5 text-clinical-teal dark:text-teal-300" />
                 Accredited Nursing Preparation Standards
               </span>
               <span className="text-[11px] font-semibold tracking-wider uppercase text-foreground-muted">
-                RN &amp; PN • ATI • HESI
+                RN &amp; LPN • ATI • HESI
               </span>
             </div>
 
@@ -421,21 +421,21 @@ export function AuthShell({ mode, children }: AuthShellProps) {
                 <span>•</span>
                 <Link
                   href="/privacy"
-                  className="hover:text-clinical-teal hover:underline transition-colors"
+                  className="hover:text-clinical-teal dark:hover:text-teal-300 hover:underline transition-colors"
                 >
                   Privacy Policy
                 </Link>
                 <span>•</span>
                 <Link
                   href="/terms"
-                  className="hover:text-clinical-teal hover:underline transition-colors"
+                  className="hover:text-clinical-teal dark:hover:text-teal-300 hover:underline transition-colors"
                 >
                   Terms of Service
                 </Link>
                 <span>•</span>
                 <Link
                   href="/faq"
-                  className="hover:text-clinical-teal hover:underline transition-colors"
+                  className="hover:text-clinical-teal dark:hover:text-teal-300 hover:underline transition-colors"
                 >
                   Help & FAQ
                 </Link>

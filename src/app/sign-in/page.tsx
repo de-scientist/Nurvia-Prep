@@ -109,6 +109,7 @@ export default function SignInPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [socialLoading, setSocialLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [signUpHref, setSignUpHref] = React.useState("/sign-up");
   const completedSignIn = React.useRef(false);
 
   React.useEffect(() => {
@@ -120,6 +121,9 @@ export default function SignInPage() {
       }
     }
     if (typeof window !== "undefined") {
+      if (window.location.search) {
+        setSignUpHref(`/sign-up${window.location.search}`);
+      }
       const sp = new URLSearchParams(window.location.search);
       const prefillEmail = sp.get("email");
       if (prefillEmail && !email) {
@@ -226,8 +230,8 @@ export default function SignInPage() {
     <AuthShell mode="sign-in">
       {/* Editorial Form Header */}
       <div className="mb-4 space-y-1.5">
-        <div className="inline-flex items-center gap-2 rounded-full border border-clinical-teal/30 bg-clinical-mist px-3 py-1 text-xs font-semibold text-clinical-teal">
-          <span className="h-2 w-2 rounded-full bg-clinical-teal animate-pulse" />
+        <div className="inline-flex items-center gap-2 rounded-full border border-clinical-teal/30 bg-clinical-mist px-3 py-1 text-xs font-semibold text-clinical-teal dark:border-teal-400/30 dark:bg-teal-950/60 dark:text-teal-300">
+          <span className="h-2 w-2 rounded-full bg-clinical-teal dark:bg-teal-300 animate-pulse" />
           Candidate Sign-In
         </div>
         <h1 className="font-brand text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -254,16 +258,24 @@ export default function SignInPage() {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={submitting || socialLoading}
+          aria-busy={socialLoading}
           className="flex h-11 w-full items-center justify-center gap-3 rounded-xl border border-border bg-white px-4 text-sm font-semibold text-foreground shadow-xs transition-all hover:border-clinical-teal/60 hover:bg-clinical-mist/50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal disabled:cursor-not-allowed disabled:opacity-60 dark:bg-surface dark:hover:bg-surface-muted"
         >
-          <GoogleIcon className="h-5 w-5" />
+          {socialLoading ? (
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border-2 border-clinical-teal border-t-transparent"
+            />
+          ) : (
+            <GoogleIcon className="h-5 w-5" />
+          )}
           <span>{socialLoading ? "Connecting securely to Google..." : "Continue with Google"}</span>
         </button>
 
         <div className="relative flex items-center justify-center py-0.5">
           <div className="w-full border-t border-border" />
           <span className="relative bg-surface-elevated px-3 text-xs sm:text-[13px] font-medium text-foreground-muted whitespace-nowrap">
-            or sign in with email
+            Or continue with email
           </span>
           <div className="w-full border-t border-border" />
         </div>
@@ -301,7 +313,7 @@ export default function SignInPage() {
             </label>
             <Link
               href="/forgot-password"
-              className="text-xs font-semibold text-clinical-teal underline-offset-4 hover:underline"
+              className="text-xs font-semibold text-clinical-teal dark:text-teal-300 underline-offset-4 hover:underline"
             >
               Forgot password?
             </Link>
@@ -376,12 +388,8 @@ export default function SignInPage() {
       <p className="mt-4 border-t border-border pt-3.5 text-center text-sm text-foreground-secondary">
         New to QuizNurse?{" "}
         <Link
-          href={
-            typeof window !== "undefined" && window.location.search
-              ? `/sign-up${window.location.search}`
-              : "/sign-up"
-          }
-          className="font-semibold text-clinical-teal underline-offset-4 hover:underline"
+          href={signUpHref}
+          className="font-semibold text-clinical-teal dark:text-teal-300 underline-offset-4 hover:underline"
         >
           Create your learner account
         </Link>

@@ -1,7 +1,17 @@
-// D:\Estupendo\FastAPI\skewblanc\frontend\src\app\api\system\developer\route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getBackendBaseUrl } from "@/lib/api/api/api"; // your helper function
-import { getSiteHeaders } from "@/lib/config/siteHeaders";
+import { buildCurrentUserEndpointPath } from "@/lib/lexmacasto/contracts";
+import {
+  extractRawUserFromPayload,
+  extractSiteMetadataFromRequestHeaders,
+  lexmaCastoRequest,
+  sanitizeAuthUser,
+} from "@/lib/lexmacasto/client";
+import { getServerCastoSession, validateSameOriginRequest } from "@/lib/lexmacasto/session";
+
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, private",
+  Pragma: "no-cache",
+};
 
 export interface SeedDeveloperResponse {
   message?: string;
@@ -9,37 +19,72 @@ export interface SeedDeveloperResponse {
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    // Parse request body (if any)
-    const body = await req.json().catch(() => ({}));
-
-    // Build backend URL
-    const backendBaseUrl = getBackendBaseUrl(); // e.g., "http://127.0.0.1:8000"
-    const backendUrl = `${backendBaseUrl}/api/castoline/system/user/developer/seed`;
-
-    console.log("🌱 [developerRoute] Forwarding POST to:", backendUrl);
-    console.log("Request body:", JSON.stringify(body));
-
-    // Forward request to FastAPI backend
-    const backendResponse = await fetch(backendUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(await getSiteHeaders()),
-      },
-      body: JSON.stringify(body),
-    });
-
-    const responseBody: SeedDeveloperResponse = await backendResponse.json().catch(() => ({
-      error: "Failed to Parse Backend Response ⚓",
-    }));
-
-    console.log("📌 Backend Response Body : ", responseBody);
-
-    return NextResponse.json(responseBody, { status: backendResponse.status });
-  } catch (err: unknown) {
-    console.error("❌ [developerRoute] Error seeding developer:", err);
-    const errorMsg = err instanceof Error ? err.message : "Unknown seed error";
-    return NextResponse.json({ error: errorMsg }, { status: 500 });
+  // Never permit developer seeding in production
+  if (process.env.NODE_ENV === "production") {
+    return NextResponse.json(
+      { success: false, errorCode: "FORBIDDEN", message: "This operation is disabled in production." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
   }
+
+  const csrf = validateSameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { success: false, errorCode: "CSRF_REJECTED", message: csrf.reason },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const session = await getServerCastoSession();
+  if (!session) {
+    return NextResponse.json(
+      { success: false, errorCode: "UNAUTHORIZED", message: "Authentication is required." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const siteMeta = extractSiteMetadataFromRequestHeaders(req.headers, "/api/users/seed");
+  const userRes = await lexmaCastoRequest<Record<string, unknown>>(buildCurrentUserEndpointPath(), {
+    method: "GET",
+    session,
+    siteMeta,
+  });
+
+  const verifiedUser = sanitizeAuthUser(extractRawUserFromPayload(userRes.data));
+  if (!userRes.ok || !verifiedUser) {
+    return NextResponse.json(
+      { success: false, errorCode: "UNAUTHORIZED", message: "Unable to verify active session." },
+      { status: 401, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (verifiedUser.role.toLowerCase() !== "superadmin") {
+    return NextResponse.json(
+      { success: false, errorCode: "FORBIDDEN", message: "Superadmin authorization is required." },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const result = await lexmaCastoRequest<SeedDeveloperResponse>(
+    "/api/castoline/system/user/developer/seed",
+    {
+      method: "POST",
+      body,
+      session,
+      siteMeta,
+    }
+  );
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { success: false, message: result.message, errorCode: result.errorCode },
+      { status: result.status, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  return NextResponse.json(
+    result.data ?? { success: true, message: result.message },
+    { status: result.status, headers: NO_STORE_HEADERS }
+  );
 }

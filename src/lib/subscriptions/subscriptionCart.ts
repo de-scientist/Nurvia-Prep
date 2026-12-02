@@ -186,8 +186,8 @@ export function sanitizeInternalDestination(
   }
 
   try {
-    const parsed = new URL(trimmed, "https://quiznurse.com");
-    if (parsed.origin !== "https://quiznurse.com") {
+    const parsed = new URL(trimmed, "https://www.quiznurse.com");
+    if (parsed.origin !== "https://www.quiznurse.com") {
       return buildFromFallback();
     }
     if (DISALLOWED_AUTH_PATHS.has(parsed.pathname)) {
@@ -273,7 +273,7 @@ export function buildValidatedLearningContext(input?: {
 
   if (input?.returnTo && input.returnTo.startsWith("/") && !input.returnTo.startsWith("//")) {
     try {
-      const u = new URL(input.returnTo, "https://quiznurse.com");
+      const u = new URL(input.returnTo, "https://www.quiznurse.com");
       if (u.pathname === "/exam-session") {
         parsedExamId = parsedExamId || sanitizeExamIdentifier(u.searchParams.get("examId"));
         parsedAttemptId = parsedAttemptId || sanitizeExamIdentifier(u.searchParams.get("attemptId"));
