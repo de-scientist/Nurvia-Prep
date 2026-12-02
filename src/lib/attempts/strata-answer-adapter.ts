@@ -10,6 +10,7 @@ import {
   getStrataSubmissionType as coreGetSubType,
   toStrataAnswerPayload as coreToPayload,
   fromStrataSavedUserAnswer as coreFromSaved,
+  isOptionAuthoritativelyCorrect as coreIsOptionAuthoritativelyCorrect,
   isResponseAnswered as coreIsAnswered,
   evaluateCanonicalQuestion as coreEvaluate,
   scoreCanonicalQuestion as coreScore,
@@ -84,6 +85,13 @@ export function fromStrataSavedUserAnswer(
   } | null
 ): string | undefined {
   return coreFromSaved(q, savedUserAnswer);
+}
+
+export function isOptionAuthoritativelyCorrect(
+  opt: { id?: string; numericId?: number; isCorrect?: boolean } | null | undefined,
+  meta?: { correctOptionIds?: string[] } | null
+): boolean {
+  return coreIsOptionAuthoritativelyCorrect(opt, meta);
 }
 
 export function isResponseAnswered(responseJson?: string | null): boolean {

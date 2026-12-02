@@ -296,9 +296,10 @@ export function ExamShell({
     >
       {/* Focused Compact Exam Top Header */}
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md pt-safe">
-        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 px-3 py-2 sm:px-6">
+        {/* Primary Header Bar: Brand Identity (left, truncatable) + Essential Controls (right, shrink-0) */}
+        <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 py-2 sm:px-6">
           {/* Left: Brand Monogram & Compact Exam Identity */}
-          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 overflow-hidden">
             <button
               type="button"
               onClick={handleRequestExit}
@@ -307,36 +308,36 @@ export function ExamShell({
             >
               <Logo size="sm" variant="symbol" withLink={false} />
             </button>
-            <div className="flex flex-col min-w-0">
-              <span className="text-xs font-bold text-foreground truncate max-w-[140px] min-[375px]:max-w-[170px] sm:max-w-xs lg:max-w-sm">
+            <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
+              <h1 className="text-xs sm:text-sm font-bold text-foreground truncate">
                 {examTitle}
-              </span>
-              <div className="flex items-center gap-1.5 text-[11px] text-foreground-secondary">
-                <span className="whitespace-nowrap">
+              </h1>
+              <div className="flex items-center gap-1.5 text-[11px] text-foreground-secondary min-w-0 overflow-hidden">
+                <span className="whitespace-nowrap shrink-0">
                   <span className="hidden sm:inline">Question </span>
                   <span className="sm:hidden">Q</span>
                   <strong>{Math.min(currentQuestion, Math.max(totalQuestions, 1))}</strong>/{totalQuestions}
                   {configuredQuestionCount &&
                   configuredQuestionCount > 0 &&
                   configuredQuestionCount !== totalQuestions ? (
-                    <span className="hidden md:inline">{` (Configured: ${configuredQuestionCount})`}</span>
+                    <span className="hidden xl:inline">{` (Configured: ${configuredQuestionCount})`}</span>
                   ) : null}
                 </span>
-                <span className="text-border" aria-hidden="true">•</span>
+                <span className="text-border shrink-0" aria-hidden="true">•</span>
                 <Badge
                   variant={mode === "Review" ? "teal" : mode === "Exam" ? "destructive" : "info"}
-                  className="text-[10px] py-0 px-1.5 sm:px-2 whitespace-nowrap"
+                  className="text-[10px] py-0 px-1.5 sm:px-2 whitespace-nowrap shrink-0"
                 >
                   <span className="hidden sm:inline">{modeBadge || `${mode} Mode`}</span>
                   <span className="sm:hidden">{mode}</span>
                 </Badge>
                 {pathway && (
-                  <Badge variant="outline" className="hidden md:inline-flex text-[10px] py-0 px-2">
+                  <Badge variant="outline" className="hidden md:inline-flex text-[10px] py-0 px-2 shrink-0">
                     {pathway}
                   </Badge>
                 )}
                 {examCategory && (
-                  <Badge variant="outline" className="hidden lg:inline-flex text-[10px] py-0 px-2">
+                  <Badge variant="outline" className="hidden xl:inline-flex text-[10px] py-0 px-2 truncate max-w-[140px]">
                     {examCategory}
                   </Badge>
                 )}
@@ -344,96 +345,7 @@ export function ExamShell({
             </div>
           </div>
 
-          {/* Desktop Center-Left: Segmented Mode Switcher & Layout Switcher */}
-          <div className="hidden lg:flex items-center gap-2 shrink-0">
-            {onModeChange && (
-              <div
-                role="group"
-                aria-label="Examination Mode Switcher"
-                className="inline-flex items-center rounded-lg border border-border bg-surface-muted/80 p-0.5 text-[11px]"
-              >
-                {modeOptions.map((opt) => {
-                  const isActive = mode === opt.key;
-                  const locked = !opt.allowed && !isActive;
-                  return (
-                    <button
-                      key={opt.key}
-                      type="button"
-                      aria-disabled={locked}
-                      title={locked ? opt.reason : `Switch to ${opt.key} mode`}
-                      onClick={() => handleModeClick(opt)}
-                      className={cn(
-                        "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-all",
-                        isActive
-                          ? "bg-brand-teal text-white shadow-xs"
-                          : locked
-                            ? "text-foreground-muted/60 hover:text-foreground-secondary cursor-not-allowed"
-                            : "text-foreground-secondary hover:bg-surface hover:text-foreground"
-                      )}
-                    >
-                      {locked && <Lock className="w-3 h-3 opacity-70" />}
-                      <span>{opt.key}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-
-            {onLayoutChange && allowLayoutSwitching && (
-              <div
-                role="group"
-                aria-label="Question Layout"
-                className="inline-flex items-center rounded-lg border border-border bg-surface-muted/80 p-0.5 text-[11px]"
-              >
-                <button
-                  type="button"
-                  onClick={() => onLayoutChange("Sequential")}
-                  aria-label="Sequential layout: one question per step"
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
-                    layoutMode === "Sequential"
-                      ? "bg-surface text-foreground shadow-xs border border-border/60"
-                      : "text-foreground-secondary hover:text-foreground"
-                  )}
-                  title="One question per step (Sequential)"
-                >
-                  <Rows3 className="w-3 h-3 text-brand-teal" />
-                  <span>Sequential</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onLayoutChange("AllInOne")}
-                  aria-label="All-in-One layout: all questions scrollable together"
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
-                    layoutMode === "AllInOne"
-                      ? "bg-surface text-foreground shadow-xs border border-border/60"
-                      : "text-foreground-secondary hover:text-foreground"
-                  )}
-                  title="All questions scrollable together (All-in-One)"
-                >
-                  <LayoutList className="w-3 h-3 text-brand-teal" />
-                  <span>All-in-One</span>
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Desktop Center-Right: Progress */}
-          <div className="hidden xl:flex flex-col items-center w-40 shrink-0">
-            <div className="w-full flex justify-between text-[11px] text-foreground-muted mb-1 font-medium">
-              <span>Progress</span>
-              <span>{Math.round(progressPct)}%</span>
-            </div>
-            <div className="w-full h-2 rounded-full bg-surface-muted overflow-hidden border border-border/60">
-              <div
-                className="h-full bg-primary transition-all duration-300"
-                style={{ width: `${progressPct}%` }}
-              />
-            </div>
-          </div>
-
-          {/* Right: Essential Exam Controls (Compact on mobile; full toolbar on lg+) */}
+          {/* Right: Essential Exam Controls (Compact on mobile; full toolbar split cleanly on lg+) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
             {showTimer && (
               <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-surface-muted border border-border font-mono text-[11px] sm:text-xs font-bold text-foreground whitespace-nowrap">
@@ -508,46 +420,12 @@ export function ExamShell({
               <SlidersHorizontal className="w-4 h-4" />
             </Button>
 
-            {/* Desktop-only toolbar items (also in Mobile Tools modal on <lg) */}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCalculator(!showCalculator)}
-              aria-label="Open Clinical Dosage and IV Calculator"
-              className={cn(
-                "hidden lg:inline-flex text-xs h-8 px-2.5 shrink-0",
-                showCalculator && "border-brand-teal text-brand-teal"
-              )}
-              title="Clinical Dosage & IV Calculator"
-            >
-              <Calculator className="w-3.5 h-3.5 mr-1" />
-              <span>Calc</span>
-            </Button>
-
-            {showFlag && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onToggleFlag}
-                aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
-                className={cn(
-                  "hidden lg:inline-flex text-xs h-8 px-2.5 shrink-0",
-                  isFlagged &&
-                    "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
-                )}
-                title="Flag question for review"
-              >
-                <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
-                <span>{isFlagged ? "Flagged" : "Flag"}</span>
-              </Button>
-            )}
-
-            <div className="hidden lg:flex items-center">
+            <div className="hidden lg:flex items-center shrink-0">
               <ThemeToggle />
             </div>
 
             {user && (
-              <div className="hidden lg:flex items-center">
+              <div className="hidden lg:flex items-center shrink-0">
                 <UserAccountMenu avatarUrl={user.avatarUrl ?? null} />
               </div>
             )}
@@ -564,7 +442,7 @@ export function ExamShell({
               title={shouldConfirmExit ? "Save & Exit to Dashboard" : "Return to Learner Dashboard"}
             >
               <LogOut className="w-4 h-4 sm:w-3.5 sm:h-3.5 sm:mr-1" />
-              <span className="hidden xl:inline">Exit</span>
+              <span className="hidden sm:inline">Exit</span>
             </Button>
 
             {showSubmitExam && (
@@ -581,8 +459,135 @@ export function ExamShell({
           </div>
         </div>
 
-        {/* Thin compact mobile/tablet progress hairline (<xl) */}
-        <div className="xl:hidden h-0.5 w-full bg-surface-muted overflow-hidden" aria-hidden="true">
+        {/* Desktop Secondary Exam Toolbar (lg+) — collision-free Mode, Layout, Tools & Progress bar */}
+        <div
+          data-testid="desktop-exam-toolbar"
+          className="hidden lg:block border-t border-border/70 bg-surface-muted/40"
+        >
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-1.5">
+            <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+              {onModeChange && (
+                <div
+                  role="group"
+                  aria-label="Examination Mode Switcher"
+                  className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
+                >
+                  {modeOptions.map((opt) => {
+                    const isActive = mode === opt.key;
+                    const locked = !opt.allowed && !isActive;
+                    return (
+                      <button
+                        key={opt.key}
+                        type="button"
+                        aria-disabled={locked}
+                        title={locked ? opt.reason : `Switch to ${opt.key} mode`}
+                        onClick={() => handleModeClick(opt)}
+                        className={cn(
+                          "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-all",
+                          isActive
+                            ? "bg-brand-teal text-white shadow-xs"
+                            : locked
+                              ? "text-foreground-muted/60 hover:text-foreground-secondary cursor-not-allowed"
+                              : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+                        )}
+                      >
+                        {locked && <Lock className="w-3 h-3 opacity-70" />}
+                        <span>{opt.key}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {onLayoutChange && allowLayoutSwitching && (
+                <div
+                  role="group"
+                  aria-label="Question Layout"
+                  className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
+                >
+                  <button
+                    type="button"
+                    onClick={() => onLayoutChange("Sequential")}
+                    aria-label="Sequential layout: one question per step"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
+                      layoutMode === "Sequential"
+                        ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
+                        : "text-foreground-secondary hover:text-foreground"
+                    )}
+                    title="One question per step (Sequential)"
+                  >
+                    <Rows3 className="w-3 h-3 text-brand-teal" />
+                    <span>Sequential</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onLayoutChange("AllInOne")}
+                    aria-label="All-in-One layout: all questions scrollable together"
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
+                      layoutMode === "AllInOne"
+                        ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
+                        : "text-foreground-secondary hover:text-foreground"
+                    )}
+                    title="All questions scrollable together (All-in-One)"
+                  >
+                    <LayoutList className="w-3 h-3 text-brand-teal" />
+                    <span>All-in-One</span>
+                  </button>
+                </div>
+              )}
+
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCalculator(!showCalculator)}
+                aria-label="Open Clinical Dosage and IV Calculator"
+                className={cn(
+                  "text-xs h-7 px-2.5 shrink-0 bg-surface",
+                  showCalculator && "border-brand-teal text-brand-teal"
+                )}
+                title="Clinical Dosage & IV Calculator"
+              >
+                <Calculator className="w-3.5 h-3.5 mr-1" />
+                <span>Calc</span>
+              </Button>
+
+              {showFlag && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={onToggleFlag}
+                  aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
+                  className={cn(
+                    "text-xs h-7 px-2.5 shrink-0 bg-surface",
+                    isFlagged &&
+                      "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
+                  )}
+                  title="Flag question for review"
+                >
+                  <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
+                  <span>{isFlagged ? "Flagged" : "Flag"}</span>
+                </Button>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2.5 w-44 shrink-0">
+              <span className="text-[11px] text-foreground-muted font-medium whitespace-nowrap">
+                Progress {Math.round(progressPct)}%
+              </span>
+              <div className="flex-1 h-2 rounded-full bg-surface border border-border/60 overflow-hidden">
+                <div
+                  className="h-full bg-primary transition-all duration-300"
+                  style={{ width: `${progressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Thin compact mobile/tablet progress hairline (<lg) */}
+        <div className="lg:hidden h-0.5 w-full bg-surface-muted overflow-hidden" aria-hidden="true">
           <div
             className="h-full bg-brand-teal transition-all duration-300"
             style={{ width: `${progressPct}%` }}

@@ -325,24 +325,39 @@ export function extractQuestionOptions(raw: Record<string, unknown>): ExtractedO
         ? String(opt.id).trim()
         : String(opt.guidId ?? `opt-${idx + 1}`);
 
-    const matchingCorrectRecord = correctAnswers.find((ca) => {
+    const isTruthyFlag = (val: unknown): boolean =>
+      val === true ||
+      val === 1 ||
+      (typeof val === 'string' && val.trim().toLowerCase() === 'true');
+
+    const matchesCorrectAnswerRecord = (ca: Record<string, unknown>): boolean => {
       if (numericId !== undefined && ca.questionOptionId !== undefined && ca.questionOptionId !== null) {
-        return Number(ca.questionOptionId) === numericId;
+        if (Number(ca.questionOptionId) === numericId) return true;
       }
       if (ca.questionOptionId !== undefined && ca.questionOptionId !== null) {
-        return String(ca.questionOptionId) === canonicalId;
+        if (String(ca.questionOptionId).trim() === canonicalId) return true;
+      }
+      if (
+        typeof opt.guidId === 'string' &&
+        opt.guidId.trim() &&
+        ca.questionOptionGuidId !== undefined &&
+        ca.questionOptionGuidId !== null
+      ) {
+        if (String(ca.questionOptionGuidId).trim() === opt.guidId.trim()) return true;
       }
       return false;
-    });
+    };
 
-    const isCorrect = Boolean(
-      opt.isCorrect ??
-        opt.correct ??
-        opt.isAnswer ??
-        opt.state === 'correct' ??
-        matchingCorrectRecord?.isCorrect ??
-        false
-    );
+    const matchingCorrectRecord =
+      correctAnswers.find((ca) => matchesCorrectAnswerRecord(ca) && isTruthyFlag(ca.isCorrect)) ??
+      correctAnswers.find((ca) => matchesCorrectAnswerRecord(ca));
+
+    const isCorrect =
+      isTruthyFlag(opt.isCorrect) ||
+      isTruthyFlag(opt.correct) ||
+      isTruthyFlag(opt.isAnswer) ||
+      (typeof opt.state === 'string' && opt.state.trim().toLowerCase() === 'correct') ||
+      isTruthyFlag(matchingCorrectRecord?.isCorrect);
 
     const specificRationale =
       opt.specificRationale ??

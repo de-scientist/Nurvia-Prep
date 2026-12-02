@@ -46,10 +46,12 @@ import {
   TutorHintResponseDto,
 } from "@/lib/api-types";
 import {
+  isOptionAuthoritativelyCorrect,
   isResponseAnswered,
   scoreCanonicalQuestion,
   wasCanonicalOptionSelected,
 } from "@/lib/attempts/strata-answer-core.mjs";
+import { normalizeExamModeParam } from "@/lib/attempts/exam-mode-utils.mjs";
 import {
   canTransitionStage,
   getStageAvailability,
@@ -170,7 +172,7 @@ function toReviewQuestionDto(
       label: o.label,
       order: o.order,
       link: o.link,
-      isCorrect: Boolean(o.isCorrect),
+      isCorrect: isOptionAuthoritativelyCorrect(o, q.correctAnswerMeta),
       specificRationale: o.specificRationale,
       wasSelected:
         Boolean(o.wasSelected) ||
@@ -206,7 +208,7 @@ function ExamSessionContent() {
 
   const attemptIdParam = searchParams?.get("attemptId");
   const examIdParam = searchParams?.get("examId");
-  const modeParam = searchParams?.get("mode") as "Exam" | "Tutor" | "Review" | "Preview" | null;
+  const modeParam = normalizeExamModeParam(searchParams?.get("mode"));
   const layoutParam = searchParams?.get("layout") as ExamLayout | null;
 
   // Core session & explicit experience stage state
@@ -693,15 +695,23 @@ function ExamSessionContent() {
     setSecondsRemaining(data.remainingSeconds);
     setLayoutPolicy(data.allowedLayouts);
     setLayout(data.layoutMode || "Sequential");
+    const canUseExamMode = data.modePermissions ? data.modePermissions.canExam !== false : true;
+    const canUseTutorMode = data.modePermissions ? data.modePermissions.canTutor !== false : true;
     const effectiveDeliveryMode: DeliveryMode =
-      (data.deliveryMode as string) === "Tutor" || modeParam === "Tutor"
-        ? "Tutor"
-        : (data.deliveryMode as string) === "Review" || modeParam === "Review"
-        ? "Review"
-        : "Exam";
+      modeParam === "Exam" && canUseExamMode
+        ? "Exam"
+        : modeParam === "Tutor" && canUseTutorMode
+          ? "Tutor"
+          : modeParam === "Review"
+            ? "Review"
+            : (data.deliveryMode as string) === "Tutor" && canUseTutorMode
+              ? "Tutor"
+              : (data.deliveryMode as string) === "Review"
+                ? "Review"
+                : "Exam";
     setDeliveryMode(effectiveDeliveryMode);
     setStage(
-      effectiveDeliveryMode === "Tutor" && savedView?.stage === "tutor"
+      effectiveDeliveryMode === "Tutor" && modeParam !== "Exam" && savedView?.stage === "tutor"
         ? "tutor"
         : "assessment"
     );

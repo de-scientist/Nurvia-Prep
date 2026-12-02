@@ -465,30 +465,38 @@ export function ContextualTutorWorkspace({
       </div>
 
       {/* Collapsible Question Context */}
-      <div className="rounded-2xl border border-border bg-surface overflow-hidden">
+      <div className="rounded-2xl border border-clinical-sage/80 dark:border-border bg-surface overflow-hidden">
         <button
           type="button"
+          aria-expanded={showContextPanel}
+          aria-controls={`tutor-context-panel-${question.questionId}`}
           onClick={() => setShowContextPanel((v) => !v)}
-          className="w-full px-5 py-3.5 flex items-center justify-between gap-2 bg-surface-muted/40 hover:bg-surface-muted/70 transition-colors text-left"
+          className="w-full min-h-[48px] px-4 sm:px-5 py-3 flex items-center justify-between gap-3 bg-clinical-mist/70 dark:bg-surface-muted/40 hover:bg-clinical-mist dark:hover:bg-surface-muted/70 transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-clinical-teal dark:focus-visible:ring-brand-teal"
         >
-          <span className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <BookOpenCheck className="w-4 h-4 text-brand-teal" />
-            Question #{questionNumber} Clinical Context
+          <span className="text-xs font-bold uppercase tracking-wider text-clinical-slate dark:text-foreground flex items-center gap-2 min-w-0">
+            <BookOpenCheck className="w-4 h-4 text-clinical-teal dark:text-brand-teal shrink-0" aria-hidden="true" />
+            <span className="truncate">Question #{questionNumber} Clinical Context</span>
           </span>
-          {showContextPanel ? (
-            <ChevronUp className="w-4 h-4 text-foreground-secondary" />
-          ) : (
-            <ChevronDown className="w-4 h-4 text-foreground-secondary" />
-          )}
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-clinical-teal dark:text-brand-teal shrink-0">
+            <span>{showContextPanel ? "Hide" : "Show"}</span>
+            {showContextPanel ? (
+              <ChevronUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+            ) : (
+              <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+            )}
+          </span>
         </button>
 
         {showContextPanel && (
-          <div className="p-5 space-y-4 border-t border-border">
+          <div
+            id={`tutor-context-panel-${question.questionId}`}
+            className="p-4 sm:p-5 space-y-4 border-t border-border min-w-0"
+          >
             {keysReleased && (
               <div
                 data-testid="tutor-answer-state-banner"
                 className={cn(
-                  "rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs",
+                  "rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm",
                   questionStatus === "correct"
                     ? "border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-100"
                     : questionStatus === "partial"
@@ -498,32 +506,32 @@ export function ContextualTutorWorkspace({
                         : "border-border bg-surface-muted/60 text-foreground-secondary"
                 )}
               >
-                <div className="flex items-center gap-2 font-bold">
+                <div className="flex items-start sm:items-center gap-2 font-bold min-w-0">
                   {questionStatus === "correct" ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                       <span>Your Answer Status: Correct</span>
                     </>
                   ) : questionStatus === "partial" ? (
                     <>
-                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                      <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                       <span>Your Answer Status: Partially Correct</span>
                     </>
                   ) : questionStatus === "incorrect" ? (
                     <>
-                      <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                      <XCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                       <span>Your Answer Status: Incorrect — Review Your Selection vs Correct Answer Below</span>
                     </>
                   ) : (
                     <>
-                      <Info className="w-4 h-4 text-foreground-muted shrink-0" />
+                      <Info className="w-4 h-4 text-foreground-muted shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                       <span>Your Answer Status: Unanswered — Correct Answer Highlighted Below</span>
                     </>
                   )}
                 </div>
                 {typeof question.pointsAwarded === "number" &&
                   typeof question.maxPoints === "number" && (
-                    <span className="font-semibold">
+                    <span className="font-semibold shrink-0">
                       Score: {question.pointsAwarded} / {question.maxPoints} pt
                     </span>
                   )}
@@ -532,7 +540,7 @@ export function ContextualTutorWorkspace({
 
             <RichQuestionContent
               content={question.stem}
-              className="text-sm leading-relaxed text-foreground font-medium"
+              className="text-sm sm:text-[15px] leading-relaxed text-foreground font-medium max-w-[72ch]"
             />
 
             {(() => {
@@ -547,7 +555,7 @@ export function ContextualTutorWorkspace({
                     {exhibits.map((ex, i) => (
                       <div
                         key={ex.id ? `tutor-exh-${ex.id}` : `tutor-exh-idx-${i}`}
-                        className="rounded-xl border border-border bg-background p-3 text-xs space-y-1 max-h-48 overflow-y-auto"
+                        className="rounded-xl border border-border bg-background p-3.5 text-xs sm:text-sm space-y-1.5 max-h-56 overflow-y-auto"
                       >
                         <div className="font-bold text-foreground">{ex.title || `Exhibit ${i + 1}`}</div>
                         <RichQuestionContent
@@ -562,7 +570,10 @@ export function ContextualTutorWorkspace({
             })()}
 
             {/* Interactive / Read-Only Answer-State Breakdown Across All 18 Question Types */}
-            <div className="pt-2 border-t border-border/70">
+            <div
+              id={`tutor-official-rationale-${question.questionId}`}
+              className="pt-2 border-t border-border/70"
+            >
               <QuestionRendererRegistry
                 question={toTutorRendererQuestion(question)}
                 value={question.learnerResponse ?? null}
@@ -576,13 +587,22 @@ export function ContextualTutorWorkspace({
               <div className="pt-2 border-t border-border/70">
                 <button
                   type="button"
+                  aria-expanded={showOfficialRationale}
+                  aria-controls={`tutor-official-rationale-${question.questionId}`}
                   onClick={() => setShowOfficialRationale((v) => !v)}
-                  className="text-xs font-semibold text-brand-teal hover:underline inline-flex items-center gap-1.5"
+                  className="inline-flex w-full sm:w-auto min-h-[44px] sm:min-h-[36px] items-center justify-center gap-2 rounded-lg border border-clinical-teal/35 dark:border-brand-teal/40 bg-clinical-mist/70 dark:bg-brand-teal/10 hover:bg-clinical-sage/50 dark:hover:bg-brand-teal/20 px-3.5 py-2 text-xs font-semibold text-clinical-teal dark:text-brand-teal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal dark:focus-visible:ring-brand-teal"
                 >
-                  <Info className="w-3.5 h-3.5" />
-                  {showOfficialRationale
-                    ? "Hide Official Examination Bank Rationale"
-                    : "View Official Examination Bank Rationale"}
+                  <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>
+                    {showOfficialRationale
+                      ? "Hide Official Examination Bank Rationale"
+                      : "View Official Examination Bank Rationale"}
+                  </span>
+                  {showOfficialRationale ? (
+                    <ChevronUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
                 </button>
               </div>
             )}
@@ -669,22 +689,22 @@ export function ContextualTutorWorkspace({
       )}
 
       {/* Tutor Conversation Stream */}
-      <section className="rounded-2xl border border-border bg-surface p-5 space-y-4">
+      <section className="rounded-2xl border border-border bg-surface p-4 sm:p-5 space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-foreground-secondary flex items-center gap-1.5">
-          <Bot className="w-4 h-4 text-brand-teal" /> Coaching Conversation
+          <Bot className="w-4 h-4 text-clinical-teal dark:text-brand-teal shrink-0" aria-hidden="true" /> Coaching Conversation
         </h3>
 
         {isLoadingInitial ? (
-          <div className="flex items-center gap-2 py-8 justify-center text-xs text-foreground-secondary">
-            <Loader2 className="w-4 h-4 animate-spin text-brand-teal" />
+          <div className="flex items-center gap-2 py-8 justify-center text-xs sm:text-sm text-foreground-secondary" role="status">
+            <Loader2 className="w-4 h-4 animate-spin text-clinical-teal dark:text-brand-teal shrink-0" aria-hidden="true" />
             <span>Loading Tutor session history for Question #{questionNumber}...</span>
           </div>
         ) : messages.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-border bg-background/60 p-6 text-center space-y-1.5">
+          <div className="rounded-xl border border-dashed border-clinical-sage dark:border-border bg-clinical-mist/40 dark:bg-background/60 p-5 sm:p-6 text-center space-y-1.5">
             <p className="text-sm font-semibold text-foreground">
               Choose a guided action above or ask your own question below
             </p>
-            <p className="text-xs text-foreground-secondary max-w-xl mx-auto">
+            <p className="text-xs sm:text-sm text-foreground-secondary max-w-xl mx-auto leading-relaxed">
               Every explanation is grounded in Question #{questionNumber}, its clinical exhibits,
               your submitted answer, and official nursing reasoning principles.
             </p>
@@ -700,45 +720,48 @@ export function ContextualTutorWorkspace({
                 <div
                   key={msg.id}
                   className={cn(
-                    "rounded-xl border p-4 space-y-3",
+                    "rounded-xl border p-3.5 sm:p-4 space-y-3 min-w-0",
                     isLearner
-                      ? "border-brand-teal/40 bg-brand-teal/5 ml-auto max-w-2xl"
-                      : "border-border bg-background"
+                      ? "border-clinical-teal/35 dark:border-brand-teal/40 bg-clinical-mist/70 dark:bg-brand-teal/5 ml-auto max-w-2xl"
+                      : "border-clinical-sage/80 dark:border-border bg-background"
                   )}
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                    <span className="font-bold text-foreground">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <span className="font-bold text-clinical-slate dark:text-foreground">
                       {isLearner ? "You" : msg.providerLabel}
                     </span>
-                    <span className="text-foreground-muted">
+                    <span className="text-[11px] text-foreground-muted">
                       {new Date(msg.createdAtUtc).toLocaleTimeString()}
                     </span>
                   </div>
 
                   {msg.sections && msg.sections.length > 0 ? (
-                    <div className="space-y-3">
+                    <div className="space-y-3.5 max-w-[72ch]">
                       {msg.sections.map((sec, sIdx) => (
-                        <div key={sIdx} className="space-y-1">
-                          <div className="text-xs font-bold text-foreground">
+                        <div
+                          key={sIdx}
+                          className="space-y-1 border-l-2 border-clinical-sage dark:border-slate-700 pl-3"
+                        >
+                          <h4 className="text-xs sm:text-sm font-bold text-clinical-slate dark:text-foreground">
                             {sec.stepNumber ? `${sec.stepNumber}. ` : ""}
                             {sec.heading}
-                          </div>
-                          <div className="text-xs text-foreground-secondary whitespace-pre-line leading-relaxed">
+                          </h4>
+                          <div className="text-sm text-foreground-secondary whitespace-pre-line leading-relaxed break-words">
                             {sec.body}
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <div className="text-xs text-foreground whitespace-pre-line leading-relaxed">
+                    <div className="text-sm text-foreground whitespace-pre-line leading-relaxed break-words max-w-[72ch]">
                       {msg.content}
                     </div>
                   )}
 
                   {practice && (
-                    <div className="mt-3 rounded-xl border border-brand-teal/40 bg-surface p-4 space-y-3">
+                    <div className="mt-3 rounded-xl border border-clinical-teal/35 dark:border-brand-teal/40 bg-surface p-3.5 sm:p-4 space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-brand-teal">
+                        <span className="text-xs sm:text-sm font-bold text-clinical-teal dark:text-brand-teal">
                           Isolated Practice Check
                         </span>
                         <Badge variant="outline" className="text-[10px]">
@@ -748,7 +771,7 @@ export function ContextualTutorWorkspace({
 
                       <RichQuestionContent
                         content={practice.stem}
-                        className="text-xs text-foreground font-medium leading-relaxed"
+                        className="text-sm text-foreground font-medium leading-relaxed max-w-[72ch]"
                       />
 
                       <div className="space-y-2">
@@ -767,9 +790,9 @@ export function ContextualTutorWorkspace({
                                 }))
                               }
                               className={cn(
-                                "w-full text-left rounded-lg border p-2.5 text-xs transition-all",
+                                "w-full min-h-[44px] text-left rounded-lg border p-3 text-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal dark:focus-visible:ring-brand-teal",
                                 picked
-                                  ? "border-brand-teal bg-brand-teal/10 font-semibold text-foreground"
+                                  ? "border-clinical-teal dark:border-brand-teal bg-clinical-teal/10 dark:bg-brand-teal/10 font-semibold text-foreground"
                                   : "border-border bg-background hover:bg-surface-muted text-foreground-secondary"
                               )}
                             >
@@ -783,6 +806,7 @@ export function ContextualTutorWorkspace({
                         <Button
                           size="sm"
                           variant="primary"
+                          className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px]"
                           disabled={
                             !practiceSelections[practice.practiceId] ||
                             checkingPracticeId === practice.practiceId
@@ -791,7 +815,7 @@ export function ContextualTutorWorkspace({
                         >
                           {checkingPracticeId === practice.practiceId ? (
                             <>
-                              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" /> Checking...
+                              <Loader2 className="w-3.5 h-3.5 mr-1.5 animate-spin" aria-hidden="true" /> Checking...
                             </>
                           ) : (
                             "Check Practice Answer"
@@ -800,23 +824,23 @@ export function ContextualTutorWorkspace({
                       ) : (
                         <div
                           className={cn(
-                            "rounded-lg border p-3 text-xs space-y-1.5",
+                            "rounded-lg border p-3.5 text-sm space-y-2 max-w-[72ch]",
                             practiceCheck.isCorrect
                               ? "border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-900 dark:text-emerald-100"
                               : "border-rose-500/40 bg-rose-50/70 dark:bg-rose-950/30 text-rose-900 dark:text-rose-100"
                           )}
                         >
-                          <div className="font-bold flex items-center gap-1.5">
+                          <div className="font-bold flex items-start gap-2">
                             {practiceCheck.isCorrect ? (
-                              <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                              <CheckCircle2 className="w-4 h-4 mt-0.5 text-emerald-600 dark:text-emerald-400 shrink-0" aria-hidden="true" />
                             ) : (
-                              <XCircle className="w-4 h-4 text-rose-600" />
+                              <XCircle className="w-4 h-4 mt-0.5 text-rose-600 dark:text-rose-400 shrink-0" aria-hidden="true" />
                             )}
-                            {practiceCheck.feedback}
+                            <span>{practiceCheck.feedback}</span>
                           </div>
                           {practiceCheck.officialRationale && (
                             <p className="text-foreground-secondary leading-relaxed">
-                              <strong>Official Rationale: </strong>
+                              <strong className="text-foreground">Official Rationale: </strong>
                               {practiceCheck.officialRationale}
                             </p>
                           )}
@@ -835,11 +859,11 @@ export function ContextualTutorWorkspace({
         <form onSubmit={handleSubmitCustom} className="pt-3 border-t border-border space-y-2">
           <label
             htmlFor={`tutor-follow-up-${question.questionId}`}
-            className="text-xs font-semibold text-foreground-secondary block"
+            className="text-xs sm:text-sm font-semibold text-foreground-secondary block"
           >
             Ask a specific follow-up question about Question #{questionNumber}:
           </label>
-          <div className="flex flex-col sm:flex-row gap-2">
+          <div className="flex flex-col sm:flex-row gap-2.5">
             <textarea
               id={`tutor-follow-up-${question.questionId}`}
               rows={2}
@@ -852,21 +876,21 @@ export function ContextualTutorWorkspace({
                   ? "Maximum Tutor turns reached for this question."
                   : "e.g., Why is assessing airway prioritized before administering this medication?"
               }
-              className="flex-1 rounded-xl border border-border bg-background p-3 text-xs text-foreground focus:outline-brand-teal focus:ring-1 focus:ring-brand-teal"
+              className="flex-1 rounded-xl border border-border bg-background p-3 text-base sm:text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-clinical-teal dark:focus:ring-brand-teal"
             />
             <Button
               type="submit"
               variant="primary"
               disabled={!customInput.trim() || Boolean(loadingAction) || remainingTurns <= 0}
-              className="sm:self-end"
+              className="w-full sm:w-auto min-h-[44px] sm:min-h-[40px] sm:self-end"
             >
               {loadingAction === "custom_question" ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" /> Sending...
+                  <Loader2 className="w-4 h-4 mr-1.5 animate-spin" aria-hidden="true" /> Sending...
                 </>
               ) : (
                 <>
-                  <Send className="w-4 h-4 mr-1.5" /> Ask Tutor
+                  <Send className="w-4 h-4 mr-1.5" aria-hidden="true" /> Ask Tutor
                 </>
               )}
             </Button>

@@ -132,15 +132,17 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
     <article
       id={`review-q-${question.questionId}`}
       className={cn(
-        "rounded-2xl border bg-surface p-5 sm:p-7 shadow-xs space-y-5 scroll-mt-32 transition-all",
+        "rounded-2xl border bg-surface p-4 sm:p-7 shadow-xs space-y-5 scroll-mt-32 transition-all min-w-0",
         isFocused ? "border-brand-teal/70 ring-1 ring-brand-teal/20" : "border-border"
       )}
     >
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-border/80">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="text-xs font-bold">
-            Question #{originalNumber}
-          </Badge>
+          <h2 className="m-0 inline-flex">
+            <Badge variant="outline" className="text-xs font-bold">
+              Question #{originalNumber}
+            </Badge>
+          </h2>
           {question.sectionName && (
             <Badge variant="outline" className="text-[11px] font-medium">
               {question.sectionName}
@@ -185,7 +187,7 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
               variant="outline"
               size="sm"
               onClick={() => onAskTutor(question.questionId)}
-              className="h-7 px-2.5 text-xs border-brand-teal/40 text-brand-teal hover:bg-brand-teal/10"
+              className="min-h-[40px] sm:min-h-0 sm:h-7 px-3 sm:px-2.5 text-xs border-brand-teal/40 text-brand-teal hover:bg-brand-teal/10"
             >
               <Sparkles className="w-3 h-3 mr-1" aria-hidden="true" /> Ask Tutor
             </Button>
@@ -298,7 +300,7 @@ export function ReviewWorkspace({
           </span>
         </div>
         {onBackToResults && (
-          <Button variant="ghost" size="sm" onClick={onBackToResults} className="h-7 text-xs">
+          <Button variant="ghost" size="sm" onClick={onBackToResults} className="min-h-[40px] sm:min-h-0 sm:h-7 text-xs">
             <Trophy className="w-3.5 h-3.5 mr-1 text-brand-teal" /> Results Summary
           </Button>
         )}
@@ -464,32 +466,38 @@ export function ReviewWorkspace({
                   isFocused
                 />
 
-                <div className="flex items-center justify-between gap-3 pt-1">
-                  <Button
-                    variant="outline"
-                    disabled={activeIdxInFiltered <= 0}
-                    onClick={() => {
-                      const prev = filteredQuestions[activeIdxInFiltered - 1];
-                      if (prev) onSelectQuestion(prev.questionId);
-                    }}
-                  >
-                    <ChevronLeft className="w-4 h-4 mr-1" /> Previous ({activeFilter})
-                  </Button>
-
-                  <span className="text-xs font-semibold text-foreground-secondary">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
+                  <span className="text-xs font-semibold text-foreground-secondary text-center sm:order-2">
                     Showing {activeIdxInFiltered + 1} of {filteredQuestions.length} ({activeFilter})
                   </span>
 
-                  <Button
-                    variant="outline"
-                    disabled={activeIdxInFiltered >= filteredQuestions.length - 1}
-                    onClick={() => {
-                      const next = filteredQuestions[activeIdxInFiltered + 1];
-                      if (next) onSelectQuestion(next.questionId);
-                    }}
-                  >
-                    Next ({activeFilter}) <ChevronRight className="w-4 h-4 ml-1" />
-                  </Button>
+                  <div className="grid grid-cols-2 sm:contents gap-2">
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px] sm:min-h-[38px] sm:order-1"
+                      disabled={activeIdxInFiltered <= 0}
+                      onClick={() => {
+                        const prev = filteredQuestions[activeIdxInFiltered - 1];
+                        if (prev) onSelectQuestion(prev.questionId);
+                      }}
+                    >
+                      <ChevronLeft className="w-4 h-4 mr-1 shrink-0" aria-hidden="true" />
+                      <span className="truncate">Previous ({activeFilter})</span>
+                    </Button>
+
+                    <Button
+                      variant="outline"
+                      className="min-h-[44px] sm:min-h-[38px] sm:order-3"
+                      disabled={activeIdxInFiltered >= filteredQuestions.length - 1}
+                      onClick={() => {
+                        const next = filteredQuestions[activeIdxInFiltered + 1];
+                        if (next) onSelectQuestion(next.questionId);
+                      }}
+                    >
+                      <span className="truncate">Next ({activeFilter})</span>
+                      <ChevronRight className="w-4 h-4 ml-1 shrink-0" aria-hidden="true" />
+                    </Button>
+                  </div>
                 </div>
               </>
             ) : (

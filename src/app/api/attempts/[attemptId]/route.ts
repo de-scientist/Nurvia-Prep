@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, resolveAttemptLearner } from '@/lib/attempts/auth-helper';
 import { attemptStore } from '@/lib/attempts/attempt-store';
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
+import { normalizeExamModeParam } from '@/lib/attempts/exam-mode-utils.mjs';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
 
@@ -34,8 +35,11 @@ export async function GET(
     `/api/attempts/${attemptId}`
   );
 
-  const modeParam = request.nextUrl.searchParams.get('mode');
-  const preferredMode = modeParam === 'Tutor' ? 'Tutor' : modeParam === 'Exam' ? 'Exam' : undefined;
+  const normalizedMode = normalizeExamModeParam(request.nextUrl.searchParams.get('mode'));
+  const preferredMode =
+    normalizedMode === 'Tutor' || normalizedMode === 'Exam' || normalizedMode === 'Review'
+      ? normalizedMode
+      : undefined;
   const loaded = await ensureAttemptLoaded(learner, attemptId, siteMeta, preferredMode);
   if (!loaded.ok) {
     return NextResponse.json(

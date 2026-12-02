@@ -22,6 +22,22 @@ export function ThemeToggle({ className }: { className?: string }) {
       document.documentElement.classList.remove("dark");
       document.documentElement.classList.add("light");
     }
+
+    const syncFromDom = () => {
+      setIsDark(document.documentElement.classList.contains("dark"));
+    };
+
+    const observer = new MutationObserver(syncFromDom);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+    window.addEventListener("storage", syncFromDom);
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("storage", syncFromDom);
+    };
   }, []);
 
   const toggleTheme = () => {

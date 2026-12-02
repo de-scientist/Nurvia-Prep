@@ -87,12 +87,20 @@ export function MatrixGridRenderer({
   if (matrix && matrix.cells.length > 0) {
     const rowCount = Math.max(matrix.rowCount || 0, matrix.rowHeaders.length);
     const colCount = Math.max(matrix.columnCount || 0, matrix.columnHeaders.length);
+    const cleanCellText = (raw?: string | null) => {
+      if (!raw) return "";
+      const trimmed = raw.trim();
+      if (!trimmed || /^celldataabsent$/i.test(trimmed)) return "";
+      return trimmed;
+    };
+
+    const safeMatrixInstructions = cleanCellText(matrix.instructions);
 
     return (
-      <div className="space-y-4">
-        {matrix.instructions && (
+      <div className="space-y-4 min-w-0 w-full">
+        {safeMatrixInstructions && (
           <div className="text-xs text-foreground-secondary">
-            <RichQuestionContent content={matrix.instructions} as="span" />
+            <RichQuestionContent content={safeMatrixInstructions} as="span" />
           </div>
         )}
 
@@ -102,12 +110,100 @@ export function MatrixGridRenderer({
           </div>
         )}
 
-        <div className="rounded-xl border border-border overflow-hidden bg-background">
-          <div className="overflow-x-auto">
+        {/* Mobile Stacked Card Layout (<640px) — zero clipping at 320px–430px */}
+        <div className="sm:hidden space-y-3 min-w-0" data-matrix-mobile-cards="true">
+          {Array.from({ length: rowCount }).map((_, rIdx) => {
+            const rowLabel = matrix.rowHeaders[rIdx] || `Row ${rIdx + 1}`;
+            return (
+              <fieldset
+                key={rIdx}
+                className="rounded-xl border border-border bg-background p-3 space-y-2.5 min-w-0"
+              >
+                <legend className="text-xs font-semibold text-foreground leading-snug break-words w-full pb-1.5 border-b border-border/70">
+                  <RichQuestionContent content={rowLabel} as="span" />
+                </legend>
+                <div className="space-y-1.5">
+                  {Array.from({ length: colCount }).map((__, cIdx) => {
+                    const cell = matrix.cells.find(
+                      (c) => c.rowIndex === rIdx && c.columnIndex === cIdx
+                    );
+                    const colLabel = matrix.columnHeaders[cIdx] || `Column ${cIdx + 1}`;
+                    if (!cell) return null;
+
+                    const isSelected = isMultiSelect
+                      ? parsedState.selectedCellIds.includes(cell.id) ||
+                        (cell.numericId !== undefined &&
+                          parsedState.selectedCellIds.includes(String(cell.numericId)))
+                      : parsedState.selectedCellId === cell.id ||
+                        (cell.numericId !== undefined &&
+                          parsedState.selectedCellId === String(cell.numericId));
+                    const isCorrectCell = Boolean(cell.isCorrect);
+                    const safeCellValue = cleanCellText(cell.cellValue);
+
+                    return (
+                      <label
+                        key={cell.id}
+                        className={cn(
+                          "flex min-h-[44px] items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs transition-colors cursor-pointer",
+                          isReview && isCorrectCell
+                            ? "border-emerald-400/80 bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100"
+                            : isReview && isSelected && !isCorrectCell
+                              ? "border-rose-400/80 bg-rose-50/90 dark:bg-rose-950/40 text-rose-950 dark:text-rose-100"
+                              : isSelected
+                                ? "border-brand-teal bg-brand-teal/10 text-foreground"
+                                : "border-border/80 bg-surface/60 text-foreground"
+                        )}
+                      >
+                        <span className="flex items-center gap-2.5 min-w-0 flex-1">
+                          <input
+                            type={isMultiSelect ? "checkbox" : "radio"}
+                            name={isMultiSelect ? undefined : `matrix-mobile-${question.id}`}
+                            aria-label={`${rowLabel} — ${colLabel}`}
+                            disabled={disabled || cell.isLocked}
+                            checked={isSelected}
+                            onChange={() => handleCellToggle(cell.id)}
+                            className="w-5 h-5 shrink-0 text-brand-teal focus:ring-brand-teal cursor-pointer"
+                          />
+                          <span className="font-medium break-words min-w-0">
+                            <RichQuestionContent content={colLabel} as="span" />
+                            {safeCellValue && (
+                              <span className="block text-[11px] font-normal text-foreground-secondary">
+                                <RichQuestionContent content={safeCellValue} as="span" />
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                        {isReview && (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold shrink-0">
+                            {isCorrectCell ? (
+                              <span className="inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-300">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" aria-hidden="true" />
+                                <span>{isSelected ? "Correct" : "Correct Key"}</span>
+                              </span>
+                            ) : isSelected ? (
+                              <span className="inline-flex items-center gap-0.5 text-rose-700 dark:text-rose-300">
+                                <XCircle className="w-3.5 h-3.5 text-rose-500 shrink-0" aria-hidden="true" />
+                                <span>Incorrect</span>
+                              </span>
+                            ) : null}
+                          </span>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            );
+          })}
+        </div>
+
+        {/* Tablet & Desktop Semantic Matrix Table (>=640px) */}
+        <div className="hidden sm:block rounded-xl border border-border overflow-hidden bg-background min-w-0">
+          <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={matrix.title || "Clinical matrix table"}>
             <table className="w-full text-xs">
               <thead>
                 <tr className="bg-surface-muted border-b border-border text-foreground font-semibold">
-                  <th className="p-2.5 sm:p-3 text-left min-w-[140px] sm:min-w-[180px]">
+                  <th scope="col" className="p-2.5 sm:p-3 text-left min-w-[140px] sm:min-w-[180px]">
                     {matrix.topLeftCell ? (
                       <RichQuestionContent content={matrix.topLeftCell} as="span" />
                     ) : (
@@ -115,7 +211,7 @@ export function MatrixGridRenderer({
                     )}
                   </th>
                   {Array.from({ length: colCount }).map((_, cIdx) => (
-                    <th key={cIdx} className="p-3 text-center whitespace-nowrap">
+                    <th key={cIdx} scope="col" className="p-3 text-center whitespace-normal sm:whitespace-nowrap">
                       {matrix.columnHeaders[cIdx] ? (
                         <RichQuestionContent content={matrix.columnHeaders[cIdx]} as="span" />
                       ) : (
@@ -128,13 +224,13 @@ export function MatrixGridRenderer({
               <tbody className="divide-y divide-border">
                 {Array.from({ length: rowCount }).map((_, rIdx) => (
                   <tr key={rIdx} className="hover:bg-surface-muted/40 transition-colors">
-                    <td className="p-3 text-foreground font-medium">
+                    <th scope="row" className="p-3 text-left text-foreground font-medium align-middle">
                       {matrix.rowHeaders[rIdx] ? (
                         <RichQuestionContent content={matrix.rowHeaders[rIdx]} />
                       ) : (
                         `Row ${rIdx + 1}`
                       )}
-                    </td>
+                    </th>
                     {Array.from({ length: colCount }).map((__, cIdx) => {
                       const cell = matrix.cells.find(
                         (c) => c.rowIndex === rIdx && c.columnIndex === cIdx
@@ -156,6 +252,7 @@ export function MatrixGridRenderer({
                             parsedState.selectedCellId === String(cell.numericId));
 
                       const isCorrectCell = Boolean(cell.isCorrect);
+                      const safeCellValue = cleanCellText(cell.cellValue);
                       let tdClass = "";
                       if (isReview) {
                         if (isCorrectCell) {
@@ -179,9 +276,9 @@ export function MatrixGridRenderer({
                                 className="w-5 h-5 sm:w-4 sm:h-4 text-brand-teal focus:ring-brand-teal cursor-pointer"
                               />
                             </label>
-                            {cell.cellValue && (
+                            {safeCellValue && (
                               <span className="text-[11px] text-foreground-secondary">
-                                <RichQuestionContent content={cell.cellValue} as="span" />
+                                <RichQuestionContent content={safeCellValue} as="span" />
                               </span>
                             )}
                             {isReview && (

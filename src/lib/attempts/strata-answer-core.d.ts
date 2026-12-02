@@ -26,6 +26,11 @@ export interface CanonicalQuestionScoreResult {
   scoringRule: 'all_or_nothing' | 'partial_credit_plus_minus' | 'partial_credit_proportional';
 }
 
+export function isOptionAuthoritativelyCorrect(
+  opt: { id?: string; numericId?: number; isCorrect?: boolean } | null | undefined,
+  meta?: { correctOptionIds?: string[] } | null
+): boolean;
+
 export function isResponseAnswered(responseJson?: string | null): boolean;
 
 export function evaluateCanonicalQuestion(

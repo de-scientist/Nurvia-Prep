@@ -82,11 +82,15 @@ export function resolveAuthoritativeExhibitId(ex) {
  * Computes a sanitized content signature for fallback deduplication
  * when authoritative identifiers are absent.
  */
-function computeExhibitContentSignature(ex) {
-  const title = String(ex.title || ex.name || '').trim().toLowerCase();
-  const rawContent = String(ex.content || ex.description || '').trim();
-  const cleaned = cleanExhibitHtml(rawContent).trim().toLowerCase();
-  return `${title}:::${cleaned}`;
+function computeExhibitContentSignature(title, content) {
+  const normTitle = String(title || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  const normContent = String(content || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+  return `${normTitle}:::${normContent}`;
+}
+
+function isInternalExhibitSentinel(text) {
+  const plain = String(text || '').replace(/<[^>]+>/g, '').trim();
+  return /^(casebaseddata|casestudydata|celldataabsent)$/i.test(plain);
 }
 
 /**
@@ -120,33 +124,70 @@ export function normalizeExhibits(rawExhibits) {
 
     let rawContent = '';
     if (typeof ex.content === 'string' && ex.content.trim()) {
-      rawContent = ex.content;
+      rawContent = ex.content
+        .split(/\r?\n/)
+        .filter((line) => !isInternalExhibitSentinel(line))
+        .join('\n');
     } else {
       const parts = [];
-      if (typeof ex.description === 'string' && ex.description.trim()) parts.push(ex.description);
-      if (typeof ex.instructions === 'string' && ex.instructions.trim()) parts.push(ex.instructions);
-      if (typeof ex.prerequisites === 'string' && ex.prerequisites.trim()) parts.push(ex.prerequisites);
+      if (
+        typeof ex.description === 'string' &&
+        ex.description.trim() &&
+        !isInternalExhibitSentinel(ex.description)
+      ) {
+        parts.push(ex.description);
+      }
+      if (
+        typeof ex.instructions === 'string' &&
+        ex.instructions.trim() &&
+        !isInternalExhibitSentinel(ex.instructions)
+      ) {
+        parts.push(ex.instructions);
+      }
+      if (
+        typeof ex.prerequisites === 'string' &&
+        ex.prerequisites.trim() &&
+        !isInternalExhibitSentinel(ex.prerequisites)
+      ) {
+        parts.push(ex.prerequisites);
+      }
       rawContent = parts.join('\n');
     }
 
     const content = cleanExhibitHtml(rawContent).trim();
+    const hasMeaningfulContent = content.replace(/<[^>]+>/g, '').trim().length > 0;
+    const hadSentinelOnlyPayload =
+      !hasMeaningfulContent &&
+      (isInternalExhibitSentinel(ex.content) ||
+        isInternalExhibitSentinel(ex.description) ||
+        isInternalExhibitSentinel(ex.instructions) ||
+        isInternalExhibitSentinel(ex.prerequisites));
 
-    // Skip empty exhibits with neither valid title nor content
-    if (!content && title === `Exhibit ${idx + 1}`) {
+    // Skip empty exhibits with neither valid title nor content, or sentinel-only stub rows
+    if (hadSentinelOnlyPayload || (!content && title === `Exhibit ${idx + 1}`)) {
       continue;
     }
 
     const authorId = resolveAuthoritativeExhibitId(ex);
+    const signature = computeExhibitContentSignature(title, content);
 
     if (authorId) {
       if (seenAuthoritativeIds.has(authorId)) {
         // Genuine duplicate reference to the same exhibit identifier: skip
         continue;
       }
+      // Also collapse repeated API rows that carry distinct join-table IDs
+      // but identical normalized title AND identical non-empty content.
+      // Distinct exhibits sharing a title with different content have different signatures and are preserved.
+      if (hasMeaningfulContent && seenSignatures.has(signature)) {
+        continue;
+      }
       seenAuthoritativeIds.add(authorId);
+      if (hasMeaningfulContent) {
+        seenSignatures.add(signature);
+      }
     } else {
       // Fallback content-signature comparison when records lack explicit authoritative IDs
-      const signature = computeExhibitContentSignature(ex);
       if (seenSignatures.has(signature)) {
         // Exact duplicate content and title reference: skip
         continue;

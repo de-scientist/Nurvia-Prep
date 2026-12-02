@@ -112,9 +112,65 @@ export function RichQuestionContent({
                 return <span className="inline">{domToReact(domNode.children as DOMNode[])}</span>;
               }
               return (
-                <p className="mb-2 last:mb-0 leading-relaxed">
+                <p className="mb-2.5 last:mb-0 leading-relaxed">
                   {domToReact(domNode.children as DOMNode[])}
                 </p>
+              );
+            }
+
+            // Unordered lists in clinical explanations and stems
+            if (domNode.name === "ul") {
+              if (Component === "span") {
+                return <span className="inline">{domToReact(domNode.children as DOMNode[])}</span>;
+              }
+              return (
+                <ul className="my-2 list-disc pl-5 space-y-1.5 leading-relaxed">
+                  {domToReact(domNode.children as DOMNode[])}
+                </ul>
+              );
+            }
+
+            // Ordered lists in clinical explanations and priority sequences
+            if (domNode.name === "ol") {
+              if (Component === "span") {
+                return <span className="inline">{domToReact(domNode.children as DOMNode[])}</span>;
+              }
+              return (
+                <ol className="my-2 list-decimal pl-5 space-y-1.5 leading-relaxed">
+                  {domToReact(domNode.children as DOMNode[])}
+                </ol>
+              );
+            }
+
+            if (domNode.name === "li") {
+              if (Component === "span") {
+                return <span className="inline">{domToReact(domNode.children as DOMNode[])}</span>;
+              }
+              return (
+                <li className="pl-0.5 leading-relaxed">
+                  {domToReact(domNode.children as DOMNode[])}
+                </li>
+              );
+            }
+
+            // Emphasized clinical terminology
+            if (domNode.name === "strong" || domNode.name === "b") {
+              return (
+                <strong className="font-semibold text-foreground">
+                  {domToReact(domNode.children as DOMNode[])}
+                </strong>
+              );
+            }
+
+            // Clinical callout quotes
+            if (domNode.name === "blockquote") {
+              if (Component === "span") {
+                return <span className="inline">{domToReact(domNode.children as DOMNode[])}</span>;
+              }
+              return (
+                <blockquote className="my-2.5 border-l-2 border-clinical-teal/60 dark:border-brand-teal/60 bg-clinical-mist/70 dark:bg-slate-800/50 pl-3.5 pr-3 py-2 rounded-r-lg text-foreground-secondary italic">
+                  {domToReact(domNode.children as DOMNode[])}
+                </blockquote>
               );
             }
 

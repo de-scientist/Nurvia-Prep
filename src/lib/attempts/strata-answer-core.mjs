@@ -617,6 +617,21 @@ export function isResponseAnswered(responseJson) {
   return false;
 }
 
+export function isOptionAuthoritativelyCorrect(opt, meta) {
+  if (!opt) return false;
+  if (opt.isCorrect === true) return true;
+  const correctIds = Array.isArray(meta?.correctOptionIds)
+    ? meta.correctOptionIds.map((id) => String(id).trim()).filter(Boolean)
+    : [];
+  if (correctIds.length === 0) return false;
+  const optId = opt.id !== undefined && opt.id !== null ? String(opt.id).trim() : '';
+  if (optId && correctIds.includes(optId)) return true;
+  if (opt.numericId !== undefined && opt.numericId !== null && correctIds.includes(String(opt.numericId))) {
+    return true;
+  }
+  return false;
+}
+
 export function evaluateCanonicalQuestion(q, responseJson) {
   if (!responseJson || ['null', '""', '[]', '{}', ''].includes(String(responseJson).trim())) {
     return false;
@@ -719,8 +734,8 @@ export function evaluateCanonicalQuestion(q, responseJson) {
         : String(parsed);
     if (!rawVal) return false;
     const matchedOpt = options.find((o) => o.id === rawVal || String(o.numericId) === rawVal);
-    if (matchedOpt) return Boolean(matchedOpt.isCorrect);
-    const correctOpt = options.find((o) => o.isCorrect);
+    if (matchedOpt) return isOptionAuthoritativelyCorrect(matchedOpt, meta);
+    const correctOpt = options.find((o) => isOptionAuthoritativelyCorrect(o, meta));
     if (correctOpt) {
       return correctOpt.optionText.toLowerCase().trim() === rawVal.toLowerCase().trim();
     }
@@ -912,22 +927,31 @@ export function evaluateCanonicalQuestion(q, responseJson) {
   }
 
   // 12. Default SingleChoice / ImageBased / AudioBased / VideoBased / TabularResponse
+  const metaCorrectIds = Array.isArray(meta?.correctOptionIds)
+    ? meta.correctOptionIds.map((id) => String(id).trim()).filter(Boolean)
+    : [];
+
   if (typeof parsed === 'object' && parsed !== null) {
     if (parsed.SelectedOptionId || parsed.selectedOptionId) {
-      const selectedId = String(parsed.SelectedOptionId || parsed.selectedOptionId);
+      const selectedId = String(parsed.SelectedOptionId || parsed.selectedOptionId).trim();
       const opt = options.find((o) => o.id === selectedId || String(o.numericId) === selectedId);
-      return Boolean(opt?.isCorrect);
+      if (opt) return isOptionAuthoritativelyCorrect(opt, meta);
+      return metaCorrectIds.includes(selectedId);
     }
     if (Array.isArray(parsed.SelectedOptionIds || parsed.selectedOptionIds)) {
       const selectedIds = parsed.SelectedOptionIds || parsed.selectedOptionIds;
-      const expectedIds = options.filter((o) => o.isCorrect).map((o) => o.id);
+      const expectedIds =
+        metaCorrectIds.length > 0
+          ? metaCorrectIds
+          : options.filter((o) => isOptionAuthoritativelyCorrect(o, meta)).map((o) => o.id);
       return sameStringSet(selectedIds.map(String), expectedIds);
     }
   }
 
   const scalar = String(parsed).trim();
   const directOpt = options.find((o) => o.id === scalar || String(o.numericId) === scalar);
-  return Boolean(directOpt?.isCorrect);
+  if (directOpt) return isOptionAuthoritativelyCorrect(directOpt, meta);
+  return metaCorrectIds.includes(scalar);
 }
 
 function computePlusMinusScore(selectedIds, expectedIds) {

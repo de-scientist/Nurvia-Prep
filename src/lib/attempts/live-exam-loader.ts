@@ -63,8 +63,10 @@ import {
 } from './attempt-store';
 import {
   fromStrataSavedUserAnswer,
+  isOptionAuthoritativelyCorrect,
   resolveNormalizedQuestionType,
 } from './strata-answer-adapter';
+import { resolveInitialDeliveryMode } from './exam-mode-utils.mjs';
 
 export interface LiveExamLoadOptions {
   examId: string;
@@ -289,6 +291,16 @@ function parseJsonStringArray(raw: unknown): string[] {
   return [];
 }
 
+function stripInternalSentinel(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const cleaned = cleanWordHtml(raw).trim();
+  const plain = cleaned.replace(/<[^>]+>/g, '').trim();
+  if (!plain || /^(celldataabsent|casebaseddata|casestudydata)$/i.test(plain)) {
+    return undefined;
+  }
+  return cleaned;
+}
+
 function hydrateMatrix(rawMatrix?: StrataSessionQuestionMatrix): QuestionMatrixDto | undefined {
   if (!rawMatrix) return undefined;
   const rowHeaders = parseJsonStringArray(rawMatrix.rowHeaders);
@@ -299,24 +311,24 @@ function hydrateMatrix(rawMatrix?: StrataSessionQuestionMatrix): QuestionMatrixD
         numericId: cell.id,
         rowIndex: Number(cell.rowIndex ?? 0),
         columnIndex: Number(cell.columnIndex ?? 0),
-        cellValue: cell.cellValue ? cleanWordHtml(cell.cellValue) : undefined,
+        cellValue: stripInternalSentinel(cell.cellValue),
         isLocked: Boolean(cell.isLocked),
         isCorrect: Boolean(cell.isCorrect),
-        explanation: cell.explanation ? cleanWordHtml(cell.explanation) : undefined,
+        explanation: stripInternalSentinel(cell.explanation),
       }))
     : [];
 
   return {
     id: String(rawMatrix.guidId || rawMatrix.id),
-    title: rawMatrix.title ? cleanWordHtml(rawMatrix.title) : undefined,
-    description: rawMatrix.description ? cleanWordHtml(rawMatrix.description) : undefined,
-    topLeftCell: rawMatrix.topLeftCell ? cleanWordHtml(rawMatrix.topLeftCell) : undefined,
+    title: stripInternalSentinel(rawMatrix.title),
+    description: stripInternalSentinel(rawMatrix.description),
+    topLeftCell: stripInternalSentinel(rawMatrix.topLeftCell),
     rowCount: Number(rawMatrix.rowCount ?? rowHeaders.length),
     columnCount: Number(rawMatrix.columnCount ?? columnHeaders.length),
     rowHeaders,
     columnHeaders,
     responseType: rawMatrix.responseType || 'singleChoice',
-    instructions: rawMatrix.instructions ? cleanWordHtml(rawMatrix.instructions) : undefined,
+    instructions: stripInternalSentinel(rawMatrix.instructions),
     allowPartialCredit: Boolean(rawMatrix.allowPartialCredit),
     cells,
   };
@@ -494,20 +506,37 @@ function mapStrataQuestion(
   }));
 
   const rawContents = Array.isArray(q.questionContents) ? q.questionContents : [];
-  const mappedExhibits = rawContents.map((c, cIdx) => {
-    const parts = [cleanWordHtml(c.description || '')];
-    if (c.instructions) parts.push(cleanWordHtml(c.instructions));
-    if (c.prerequisites) parts.push(cleanWordHtml(c.prerequisites));
-    return {
-      id: String(c.guidId || c.id || `exh-${cIdx + 1}`),
-      guidId: c.guidId ? String(c.guidId).trim() : undefined,
-      numericId: typeof c.id === 'number' ? c.id : undefined,
-      type: 'ClinicalScenario' as QuestionExhibitDto['type'],
-      title: cleanWordHtml(c.title || `Clinical Exhibit ${cIdx + 1}`),
-      content: parts.filter(Boolean).join('\n'),
-      displayOrder: cIdx + 1,
-    };
-  });
+  const mappedExhibits = rawContents
+    .map((c, cIdx) => {
+      const parts = [
+        stripInternalSentinel(c.description),
+        stripInternalSentinel(c.instructions),
+        stripInternalSentinel(c.prerequisites),
+      ].filter((p): p is string => Boolean(p));
+
+      const rawId =
+        c.guidId && String(c.guidId).trim()
+          ? String(c.guidId).trim()
+          : c.id !== undefined && c.id !== null && String(c.id).trim() !== ''
+            ? String(c.id).trim()
+            : undefined;
+
+      // Drop backend stub rows that contained only internal sentinel tokens (e.g. CaseStudyData / CaseBasedData)
+      if (parts.length === 0 && (c.description || c.instructions || c.prerequisites)) {
+        return null;
+      }
+
+      return {
+        ...(rawId ? { id: rawId } : {}),
+        guidId: c.guidId ? String(c.guidId).trim() : undefined,
+        numericId: typeof c.id === 'number' ? c.id : undefined,
+        type: 'ClinicalScenario' as QuestionExhibitDto['type'],
+        title: cleanWordHtml(c.title || `Clinical Exhibit ${cIdx + 1}`),
+        content: parts.join('\n'),
+        displayOrder: cIdx + 1,
+      };
+    })
+    .filter((ex): ex is NonNullable<typeof ex> => ex !== null);
   const exhibits: QuestionExhibitDto[] = normalizeExhibits(mappedExhibits).map((ex) => ({
     id: ex.id,
     guidId: ex.guidId,
@@ -547,6 +576,16 @@ function mapStrataQuestion(
     options,
     matrix
   );
+
+  // Synchronize authoritative correctness from questionCorrectAnswers/correctAnswerMeta
+  // onto every option so Assessment, Tutor, Review, and Scoring share one canonical truth.
+  if (correctAnswerMeta?.correctOptionIds && correctAnswerMeta.correctOptionIds.length > 0) {
+    for (const opt of options) {
+      if (!opt.isCorrect && isOptionAuthoritativelyCorrect(opt, correctAnswerMeta)) {
+        opt.isCorrect = true;
+      }
+    }
+  }
 
   const blankSelectPassage =
     baseType === 'blankselect'
@@ -912,6 +951,13 @@ export async function ensureAttemptLoaded(
       (owned.modePermissions?.canTutor || owned.status === 'Submitted' || owned.status === 'Graded')
     ) {
       owned.deliveryMode = 'Tutor';
+    } else if (
+      preferredMode === 'Exam' &&
+      owned.modePermissions?.canExam !== false &&
+      owned.status !== 'Submitted' &&
+      owned.status !== 'Graded'
+    ) {
+      owned.deliveryMode = 'Exam';
     }
     return { ok: true, attempt: owned };
   }
@@ -1099,13 +1145,13 @@ export async function ensureAttemptLoaded(
     .toLowerCase();
 
   const inferredDelivery = inferExamDeliveryMode(loaded.exam as unknown as Record<string, unknown>);
-  const canUseTutorMode = loaded.modePermissions.canTutor || isBackendCompleted;
-  const deliveryMode: 'Exam' | 'Tutor' =
-    persistedModeToken === 'tutor' ||
-    inferredDelivery === 'Tutor' ||
-    (preferredMode === 'Tutor' && canUseTutorMode)
-      ? 'Tutor'
-      : 'Exam';
+  const deliveryMode: 'Exam' | 'Tutor' = resolveInitialDeliveryMode({
+    preferredMode,
+    persistedModeToken,
+    inferredDelivery,
+    modePermissions: loaded.modePermissions,
+    isBackendCompleted,
+  });
 
   // Resolve persisted layoutMode from backend examActions or exam.selectedLayout
   const persistedLayoutAction = loaded.examActions.find((a) => {
