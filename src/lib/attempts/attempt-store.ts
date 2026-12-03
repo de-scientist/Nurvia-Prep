@@ -215,8 +215,12 @@ class AttemptStore {
     for (const attempt of this.attempts.values()) {
       if (attempt.userId === userId && attempt.examId === examId) {
         foundExisting = true;
-        if (attempt.attemptNumber >= highest) {
-          highest = attempt.attemptNumber;
+        const num =
+          typeof attempt.attemptNumber === 'number' && Number.isFinite(attempt.attemptNumber)
+            ? attempt.attemptNumber
+            : 1;
+        if (num >= highest) {
+          highest = num;
         }
       }
     }

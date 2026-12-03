@@ -39,7 +39,10 @@
 
 ## 5. Browser Verification Evidence, Outstanding Issues & Dependencies
 
-- **Browser Verification:** Covered in Phase P browser verification pass.
+- **Browser Verification (`http://localhost:3099`, host-verified):**
+  - Initial dark-mode browser check caught a defect on `/search` where the "Popular Search Topics" card, facet tabs, result cards, and no-results state still used hardcoded `bg-white` / `border-slate-200` / `text-slate-800` classes.
+  - Remediated in `src/app/search/page.tsx` by migrating all remaining panels, pills, result cards, and empty states to semantic Clinical Warmth light/dark tokens (`bg-surface`, `bg-surface-muted`, `border-border`, `text-foreground`, `text-foreground-secondary`, `text-foreground-muted`).
+  - Re-verified in live browser at `1440x900` and `375x812`: `0px` horizontal overflow (`scrollDeltaX=0`), compact `40px` search input (`672x40px` desktop, `336x40px` mobile) and `30px` teal Search button (`64.75x30px`), clean dark-mode surfaces and contrast.
 - **Outstanding Issues:** None.
 - **External Dependencies:** None.
 - **Blocked Requirements:** None.

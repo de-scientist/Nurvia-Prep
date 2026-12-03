@@ -167,7 +167,7 @@ function SearchContent() {
 
         {/* Facet Filter Tabs */}
         {facets.length > 0 && (
-          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-slate-200 pb-4">
+          <div className="mb-6 flex flex-wrap items-center gap-2 border-b border-border pb-4">
             {facets.map((f) => {
               const active = selectedType === f.type;
               return (
@@ -176,15 +176,15 @@ function SearchContent() {
                   onClick={() => handleTypeSelect(f.type)}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-all ${
                     active
-                      ? "bg-teal-700 text-white shadow-sm"
-                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                      ? "bg-brand-teal text-white shadow-sm"
+                      : "bg-surface text-foreground-secondary border border-border hover:bg-surface-muted hover:text-foreground"
                   }`}
                 >
                   {TYPE_ICONS[f.type]}
                   <span>{f.label}</span>
                   <span
                     className={`ml-1 rounded-full px-1.5 py-0.2 text-[10px] ${
-                      active ? "bg-teal-800 text-teal-100" : "bg-slate-100 text-slate-500"
+                      active ? "bg-brand-tealDark text-teal-100" : "bg-surface-muted text-foreground-muted"
                     }`}
                   >
                     {f.count}
@@ -197,18 +197,18 @@ function SearchContent() {
 
         {/* Empty / Suggestions State */}
         {!query.trim() && (
-          <div className="mt-8 rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center shadow-sm">
-            <Sparkles className="mx-auto h-10 w-10 text-teal-600" />
-            <h3 className="mt-3 text-lg font-bold text-slate-800">Popular Search Topics</h3>
-            <p className="mt-1 text-xs text-slate-500">
+          <div className="mt-6 rounded-2xl border border-dashed border-border bg-surface p-6 sm:p-8 text-center shadow-xs">
+            <Sparkles className="mx-auto h-9 w-9 text-brand-teal" />
+            <h3 className="mt-3 text-base sm:text-lg font-bold text-foreground">Popular Search Topics</h3>
+            <p className="mt-1 text-xs text-foreground-secondary">
               Jump directly into the most frequently reviewed clinical areas and licensure prep resources:
             </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2 max-w-2xl mx-auto">
+            <div className="mt-5 flex flex-wrap justify-center gap-2 max-w-2xl mx-auto">
               {SUGGESTED_QUERIES.map((item) => (
                 <button
                   key={item}
                   onClick={() => handleSuggestedClick(item)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-medium text-slate-700 hover:border-teal-500 hover:bg-teal-50 hover:text-teal-900 transition-all"
+                  className="rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2 text-xs font-medium text-foreground-secondary hover:border-brand-teal hover:bg-brand-teal/10 hover:text-brand-tealDark dark:hover:text-teal-200 transition-all"
                 >
                   {item}
                 </button>
@@ -220,49 +220,49 @@ function SearchContent() {
         {/* Loading Indicator */}
         {loading && (
           <div className="py-12 text-center">
-            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-teal-600 border-r-transparent" />
-            <p className="mt-2 text-xs font-medium text-slate-500">Searching Nurvia knowledge base...</p>
+            <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-brand-teal border-r-transparent" />
+            <p className="mt-2 text-xs font-medium text-foreground-muted">Searching QuizNurse knowledge base...</p>
           </div>
         )}
 
         {/* Results List */}
         {!loading && query.trim() && results.length > 0 && (
           <div className="space-y-4">
-            <div className="text-xs font-medium text-slate-500">
+            <div className="text-xs font-medium text-foreground-muted">
               Found {totalCount} result{totalCount === 1 ? "" : "s"} for &ldquo;{query}&rdquo;
             </div>
 
             {results.map((item) => (
               <Card
                 key={item.id}
-                className="group rounded-2xl border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-teal-300 hover:shadow-md"
+                className="group rounded-2xl border-border bg-surface p-5 shadow-xs transition-all hover:border-brand-teal/50 hover:shadow-md"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-slate-100">
-                        {TYPE_ICONS[item.type] || <FileText className="h-3.5 w-3.5 text-slate-500" />}
+                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-surface-muted">
+                        {TYPE_ICONS[item.type] || <FileText className="h-3.5 w-3.5 text-foreground-muted" />}
                       </span>
-                      <span className="text-xs font-semibold text-slate-400 capitalize">
+                      <span className="text-xs font-semibold text-foreground-muted capitalize">
                         {item.type.replace("_", " ")}
                       </span>
                       {item.badge && (
-                        <Badge className="bg-teal-50 text-teal-800 text-[10px] font-semibold border border-teal-200">
+                        <Badge className="bg-brand-teal/10 text-brand-tealDark dark:text-teal-200 text-[10px] font-semibold border border-brand-teal/25">
                           {item.badge}
                         </Badge>
                       )}
                       {item.category && (
-                        <span className="text-xs text-slate-400">• {item.category}</span>
+                        <span className="text-xs text-foreground-muted">• {item.category}</span>
                       )}
                     </div>
 
                     <Link href={item.url}>
-                      <h3 className="text-lg font-bold text-slate-900 group-hover:text-teal-700 transition-colors">
+                      <h3 className="text-lg font-bold text-foreground group-hover:text-brand-teal transition-colors">
                         {item.title}
                       </h3>
                     </Link>
 
-                    <p className="text-sm text-slate-600 line-clamp-2 leading-relaxed">
+                    <p className="text-sm text-foreground-secondary line-clamp-2 leading-relaxed">
                       {item.excerpt}
                     </p>
 
@@ -271,7 +271,7 @@ function SearchContent() {
                         {item.tags.map((t) => (
                           <span
                             key={t}
-                            className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                            className="rounded-md bg-surface-muted px-2 py-0.5 text-[11px] font-medium text-foreground-secondary"
                           >
                             {t}
                           </span>
@@ -282,7 +282,7 @@ function SearchContent() {
 
                   <Link
                     href={item.url}
-                    className="flex-shrink-0 rounded-xl bg-slate-50 p-2 text-slate-400 group-hover:bg-teal-50 group-hover:text-teal-700 transition-all"
+                    className="flex-shrink-0 rounded-xl bg-surface-muted p-2 text-foreground-muted group-hover:bg-brand-teal/10 group-hover:text-brand-teal transition-all"
                   >
                     <ArrowRight className="h-5 w-5" />
                   </Link>
@@ -294,10 +294,10 @@ function SearchContent() {
 
         {/* No Results State */}
         {!loading && query.trim() && results.length === 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center shadow-sm">
-            <SlidersHorizontal className="mx-auto h-10 w-10 text-slate-400" />
-            <h3 className="mt-3 text-lg font-bold text-slate-800">No matching results found</h3>
-            <p className="mt-1 text-xs text-slate-500 max-w-md mx-auto">
+          <div className="rounded-2xl border border-border bg-surface p-10 text-center shadow-xs">
+            <SlidersHorizontal className="mx-auto h-10 w-10 text-foreground-muted" />
+            <h3 className="mt-3 text-lg font-bold text-foreground">No matching results found</h3>
+            <p className="mt-1 text-xs text-foreground-secondary max-w-md mx-auto">
               We couldn&apos;t find anything matching &ldquo;{query}&rdquo;. Try checking your spelling, switching filter categories, or exploring our suggested topics.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-2">
@@ -305,7 +305,7 @@ function SearchContent() {
                 <button
                   key={item}
                   onClick={() => handleSuggestedClick(item)}
-                  className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:border-teal-500 hover:bg-teal-50 transition-all"
+                  className="rounded-xl border border-border bg-surface-muted/70 px-3 py-1.5 text-xs font-medium text-foreground-secondary hover:border-brand-teal hover:bg-brand-teal/10 hover:text-brand-tealDark dark:hover:text-teal-200 transition-all"
                 >
                   {item}
                 </button>
