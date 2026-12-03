@@ -60,6 +60,7 @@ interface ExamShellProps {
   isTimed?: boolean;
   elapsedSeconds?: number;
   stageBar?: React.ReactNode;
+  desktopStageBar?: React.ReactNode;
   isActiveAttempt?: boolean;
   onSaveAndExit?: () => Promise<boolean>;
   exitHref?: string;
@@ -95,6 +96,7 @@ export function ExamShell({
   isTimed = true,
   elapsedSeconds: propElapsedSeconds = 0,
   stageBar,
+  desktopStageBar,
   isActiveAttempt = false,
   onSaveAndExit,
   exitHref = "/learner",
@@ -398,7 +400,10 @@ export function ExamShell({
                 size="sm"
                 onClick={onOpenQuestionGrid}
                 aria-label="Open Question Grid"
-                className="text-xs h-9 w-9 sm:h-8 sm:w-auto px-0 sm:px-2.5 text-foreground shrink-0"
+                className={cn(
+                  "text-xs h-9 w-9 sm:h-8 sm:w-auto px-0 sm:px-2.5 text-foreground shrink-0",
+                  desktopStageBar && "lg:hidden"
+                )}
                 title="Open Question Grid"
               >
                 <FileText className="w-4 h-4 sm:w-3.5 sm:h-3.5 sm:mr-1 text-brand-teal" />
@@ -459,13 +464,16 @@ export function ExamShell({
           </div>
         </div>
 
-        {/* Desktop Secondary Exam Toolbar (lg+) — collision-free Mode, Layout, Tools & Progress bar */}
+        {/* Desktop Secondary Exam Toolbar (lg+) — Flag -> Assessment -> Results -> Review -> Tutor -> Layout Controls -> Question List */}
         <div
           data-testid="desktop-exam-toolbar"
           className="hidden lg:block border-t border-border/70 bg-surface-muted/40"
         >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-5 py-1">
-            <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-1.5">
+            <div
+              data-testid="desktop-exam-control-sequence"
+              className="flex items-center gap-1.5 min-w-0 flex-wrap"
+            >
               {onModeChange && (
                 <div
                   role="group"
@@ -483,7 +491,7 @@ export function ExamShell({
                         title={locked ? opt.reason : `Switch to ${opt.key} mode`}
                         onClick={() => handleModeClick(opt)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-semibold transition-all",
+                          "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
                           isActive
                             ? "bg-brand-teal text-white shadow-xs"
                             : locked
@@ -499,10 +507,50 @@ export function ExamShell({
                 </div>
               )}
 
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCalculator(!showCalculator)}
+                aria-label="Open Clinical Dosage and IV Calculator"
+                className={cn(
+                  "text-xs h-7 px-2 shrink-0 bg-surface",
+                  showCalculator && "border-brand-teal text-brand-teal"
+                )}
+                title="Clinical Dosage & IV Calculator"
+              >
+                <Calculator className="w-3.5 h-3.5 mr-1" />
+                <span>Calc</span>
+              </Button>
+
+              {/* 1. Flag */}
+              {showFlag && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  data-testid="desktop-flag-button"
+                  onClick={onToggleFlag}
+                  aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
+                  className={cn(
+                    "text-xs h-7 px-2.5 shrink-0 bg-surface",
+                    isFlagged &&
+                      "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
+                  )}
+                  title="Flag question for review"
+                >
+                  <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
+                  <span>{isFlagged ? "Flagged" : "Flag"}</span>
+                </Button>
+              )}
+
+              {/* 2-5. Assessment -> Results -> Review -> Tutor */}
+              {desktopStageBar}
+
+              {/* 6. Layout-Switching Controls */}
               {onLayoutChange && allowLayoutSwitching && (
                 <div
                   role="group"
                   aria-label="Question Layout"
+                  data-testid="desktop-layout-controls"
                   className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
                 >
                   <button
@@ -510,7 +558,7 @@ export function ExamShell({
                     onClick={() => onLayoutChange("Sequential")}
                     aria-label="Sequential layout: one question per step"
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
+                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
                       layoutMode === "Sequential"
                         ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
                         : "text-foreground-secondary hover:text-foreground"
@@ -525,7 +573,7 @@ export function ExamShell({
                     onClick={() => onLayoutChange("AllInOne")}
                     aria-label="All-in-One layout: all questions scrollable together"
                     className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
+                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
                       layoutMode === "AllInOne"
                         ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
                         : "text-foreground-secondary hover:text-foreground"
@@ -538,41 +586,26 @@ export function ExamShell({
                 </div>
               )}
 
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowCalculator(!showCalculator)}
-                aria-label="Open Clinical Dosage and IV Calculator"
-                className={cn(
-                  "text-xs h-7 px-2.5 shrink-0 bg-surface",
-                  showCalculator && "border-brand-teal text-brand-teal"
-                )}
-                title="Clinical Dosage & IV Calculator"
-              >
-                <Calculator className="w-3.5 h-3.5 mr-1" />
-                <span>Calc</span>
-              </Button>
-
-              {showFlag && (
+              {/* 7. Question List */}
+              {onOpenQuestionGrid && (
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={onToggleFlag}
-                  aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
-                  className={cn(
-                    "text-xs h-7 px-2.5 shrink-0 bg-surface",
-                    isFlagged &&
-                      "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
-                  )}
-                  title="Flag question for review"
+                  data-testid="desktop-question-list-button"
+                  onClick={onOpenQuestionGrid}
+                  aria-label="Open Question List"
+                  className="text-xs h-7 px-2.5 shrink-0 bg-surface text-foreground"
+                  title="Open Question List"
                 >
-                  <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
-                  <span>{isFlagged ? "Flagged" : "Flag"}</span>
+                  <FileText className="w-3.5 h-3.5 mr-1 text-brand-teal" />
+                  <span>
+                    Question List{answeredCount !== undefined ? ` (${answeredCount}/${totalQuestions})` : ""}
+                  </span>
                 </Button>
               )}
             </div>
 
-            <div className="flex items-center gap-2.5 w-44 shrink-0">
+            <div className="flex items-center gap-2 w-36 xl:w-44 shrink-0">
               <span className="text-[11px] text-foreground-muted font-medium whitespace-nowrap">
                 Progress {Math.round(progressPct)}%
               </span>
@@ -610,9 +643,9 @@ export function ExamShell({
         )}
       </header>
 
-      {/* Stage Progress Bar rendered outside sticky header so mobile scrolling frees full viewport */}
+      {/* Stage Progress Bar on mobile/tablet (<lg) — desktop renders compact stages inline after Flag */}
       {stageBar && (
-        <div className="border-b border-border/60 bg-surface/60 px-2.5 py-1.5 sm:px-5">
+        <div className={cn("border-b border-border/60 bg-surface/60 px-2.5 py-1.5 sm:px-5", desktopStageBar && "lg:hidden")}>
           {stageBar}
         </div>
       )}

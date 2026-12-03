@@ -224,6 +224,8 @@ function ExamSessionContent() {
 
   const [questions, setQuestions] = React.useState<RendererQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = React.useState<number>(0);
+  const questionTopRef = React.useRef<HTMLDivElement | null>(null);
+  const hasMountedQuestionNavRef = React.useRef(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [flags, setFlags] = React.useState<Record<string, boolean>>({});
   const [secondsRemaining, setSecondsRemaining] = React.useState<number>(5400);
@@ -1336,6 +1338,49 @@ function ExamSessionContent() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  // Post-render scroll reset when navigating between examination items (Next Item / Previous Item / Question List).
+  // Resets only viewing position and focus — never answers, flags, progress, timer, or attempt state.
+  React.useEffect(() => {
+    if (stage !== "assessment" || layout !== "Sequential") {
+      return;
+    }
+    if (!hasMountedQuestionNavRef.current) {
+      hasMountedQuestionNavRef.current = true;
+      return;
+    }
+
+    const resetViewport = () => {
+      if (typeof window === "undefined") return;
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      if (document.documentElement) {
+        document.documentElement.scrollTop = 0;
+      }
+      if (document.body) {
+        document.body.scrollTop = 0;
+      }
+
+      const anchor = questionTopRef.current;
+      if (anchor) {
+        let parent = anchor.parentElement;
+        while (parent && parent !== document.body && parent !== document.documentElement) {
+          const style = window.getComputedStyle(parent);
+          if (
+            (style.overflowY === "auto" || style.overflowY === "scroll") &&
+            parent.scrollTop > 0
+          ) {
+            parent.scrollTop = 0;
+          }
+          parent = parent.parentElement;
+        }
+        anchor.focus({ preventScroll: true });
+      }
+    };
+
+    resetViewport();
+    const rafId = window.requestAnimationFrame(resetViewport);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [currentIndex, stage, layout]);
+
   const reviewQuestionsList = React.useMemo<ReviewQuestionDto[]>(() => {
     if (submittedResult?.reviewQuestions && submittedResult.reviewQuestions.length > 0) {
       return submittedResult.reviewQuestions;
@@ -1739,6 +1784,15 @@ function ExamSessionContent() {
           tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
         />
       }
+      desktopStageBar={
+        <StageProgressBar
+          compact
+          currentStage={stage}
+          availability={stageAvailability}
+          onSelectStage={(next) => transitionToStage(next)}
+          tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
+        />
+      }
     >
       <div className="space-y-4">
         {isTrialSession && !isSubmitted && !isReviewContent && (
@@ -1946,7 +2000,12 @@ function ExamSessionContent() {
 
             {layout === "Sequential" ? (
               <>
-                <div className="flex items-center justify-between border-b border-border pb-3">
+                <div
+                  ref={questionTopRef}
+                  tabIndex={-1}
+                  data-testid="active-question-top"
+                  className="flex items-center justify-between border-b border-border pb-3 scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/40 rounded-lg"
+                >
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="text-xs font-mono">
                       Item {currentIndex + 1} of {questions.length}
