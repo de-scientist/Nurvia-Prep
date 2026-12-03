@@ -4,11 +4,15 @@ const EXCLUDED_SUBJECT_FILTER_PATTERNS: RegExp[] = [
   /^gastrointestinal(?:\s+system)?$/i,
   /^endocrinology$/i,
   /^all\s+exits?$/i,
-  /^predictors?$/i,
+  /^exit[-\s]*exams?$/i,
+  /\bexit\s+exams?\b/i,
+  /^(?:h-?s|hesi|a-?t|ati)\s+exit\b/i,
 ];
 
 /**
  * Identifies inappropriate search/filter entries that must not appear in subject filter UIs.
+ * Note: Standalone EXIT-EXAMS entries are excluded from ordinary subject filters because
+ * Exit Examinations are presented in the dedicated ALL EXIT EXAMS section.
  * Does NOT delete or alter underlying examination or subject records.
  */
 export function isExcludedSubjectFilterEntry(name: string): boolean {
@@ -19,15 +23,18 @@ export function isExcludedSubjectFilterEntry(name: string): boolean {
 
 /**
  * Simplifies raw subject names into canonical, human-readable filter labels
- * while preserving distinct collections such as Concept-Based Assessment, Capstone, and Custom.
+ * while preserving distinct collections such as Concept-Based Assessment, Capstone,
+ * Custom Exams, and a single adaptive Predictor filter.
  */
 export function simplifySubjectName(name: string): string {
   const trimmed = String(name ?? "").trim();
   const lower = trimmed.toLowerCase();
   if (!trimmed || lower === "all" || lower === "all subjects") return "All Subjects";
+  if (lower.includes("predictor")) return "Predictor";
   if (lower.includes("concept-based") || lower.includes("concept based")) return "Concept-Based Assessment";
   if (lower.includes("capstone")) return "Capstone";
-  if (lower === "custom" || /\bcustom\b/i.test(lower)) return trimmed;
+  if (lower === "custom" || /^custom[\s-]*(?:rn|lpn|exams?)(?:\s+exams?)?$/i.test(lower)) return "Custom Exams";
+  if (/\bcustom\b/i.test(lower)) return trimmed;
   if (lower.includes("medical-surgical") || lower.includes("med-surg") || lower.includes("med surg") || lower.includes("medical surgical")) return "Medical-Surgical";
   if (lower.includes("pediatric") || lower.includes("peds") || lower.includes("child")) return "Pediatrics";
   if (lower.includes("mental health") || lower.includes("psych")) return "Mental Health";

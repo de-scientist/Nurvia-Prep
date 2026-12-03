@@ -124,7 +124,45 @@ const DISCIPLINE_RULES: DisciplineRule[] = [
     displayName: 'Pathophysiology',
     pattern: /^pathophysiology\b/i,
   },
+  {
+    key: 'capstone',
+    displayName: 'Capstone',
+    pattern: /^capstone\b/i,
+  },
+  {
+    key: 'custom',
+    displayName: 'Custom Exams',
+    pattern: /^custom\b/i,
+  },
+  {
+    key: 'concept-based-assessment',
+    displayName: 'Concept-Based Assessment',
+    pattern: /^concept[-\s]*based\b/i,
+  },
 ];
+
+/**
+ * Extracts an explicit 4-digit year (2000-2099) from an exit examination subject name
+ * (e.g. "RN Rhenis predictor Exams-2026" -> 2026, "H-S Exit exams (RN)-2024" -> 2024).
+ */
+export function extractExitSubjectYear(rawName?: string | null): number | null {
+  const text = String(rawName ?? '').trim();
+  if (!text) return null;
+  const matches = Array.from(text.matchAll(/\b(20\d{2})\b/g)).map((m) => Number(m[1]));
+  if (matches.length === 0) return null;
+  const latest = Math.max(...matches);
+  return Number.isFinite(latest) && latest > 1900 && latest < 2100 ? latest : null;
+}
+
+function buildConsolidatedExitTitle(
+  series: CourseSeries,
+  year: number,
+  fallback: string
+): string {
+  if (series === 'ATI_EXIT') return `ATI Predictor Exams (${year})`;
+  if (series === 'HESI_EXIT') return `HESI Exit Exams (${year})`;
+  return fallback;
+}
 
 export const AMBIGUOUS_DISCIPLINES = new Set<string>(
   DISCIPLINE_RULES.filter((r) => r.ambiguous).map((r) => r.key)
@@ -622,7 +660,12 @@ function buildProgramGroups(subjects: AuthorizedSourceSubject[]): ProgramGroup[]
   for (const sub of subjects) {
     let key: string;
     if (sub.isExit) {
-      key = `exit:${sub.programId}:${sub.pathway.toLowerCase()}:${sub.subjectGuidId ?? sub.subjectId}`;
+      const exitYear = extractExitSubjectYear(sub.rawName);
+      if (exitYear !== null && (sub.courseSeries === 'ATI_EXIT' || sub.courseSeries === 'HESI_EXIT')) {
+        key = `exit:${sub.programId}:${sub.courseSeries}:${exitYear}`;
+      } else {
+        key = `exit:${sub.programId}:${sub.pathway.toLowerCase()}:${sub.subjectGuidId ?? sub.subjectId}`;
+      }
     } else if (sub.equivalenceId) {
       key = `eq:${sub.programId}:${sub.equivalenceId.toLowerCase()}`;
     } else if (sub.disciplineKey) {
@@ -866,7 +909,12 @@ function buildSubjectCardDto(
     allSources.find((s) => s.description.trim())?.description.trim() ||
     'Comprehensive clinical subject content and examination prep.';
 
-  const year = getLatestExamYear([...rnExams, ...lpnExams]);
+  const explicitExitYear = primarySrc.isExit
+    ? allSources
+        .map((s) => extractExitSubjectYear(s.rawName))
+        .find((y): y is number => y !== null) ?? null
+    : null;
+  const year = explicitExitYear ?? getLatestExamYear([...rnExams, ...lpnExams]);
   const season = allSources.find((s) => s.season !== null)?.season ?? null;
   const difficulty = allSources.find((s) => s.difficulty !== null)?.difficulty ?? null;
   const school = allSources.find((s) => s.school !== null)?.school ?? null;
@@ -940,11 +988,61 @@ export function consolidateRnAndLpnSubjects(
 
   for (const rnGroup of rnGroups) {
     if (rnGroup.isExit) {
+      const rnPrimary = rnGroup.sources[0];
+      const rnSeries = rnPrimary.courseSeries;
+      const rnExitYear = extractExitSubjectYear(rnPrimary.rawName);
+      const canMergeExitByYear =
+        rnExitYear !== null && (rnSeries === 'ATI_EXIT' || rnSeries === 'HESI_EXIT');
+
+      let matchedExitIdx = -1;
+      if (canMergeExitByYear) {
+        matchedExitIdx = lpnGroups.findIndex((lg, idx) => {
+          if (matchedLpnIndices.has(idx) || !lg.isExit) return false;
+          const lgPrimary = lg.sources[0];
+          const lgExitYear = extractExitSubjectYear(lgPrimary.rawName);
+          return lgPrimary.courseSeries === rnSeries && lgExitYear === rnExitYear;
+        });
+      }
+
+      if (matchedExitIdx !== -1 && rnExitYear !== null) {
+        matchedLpnIndices.add(matchedExitIdx);
+        const lpnGroup = lpnGroups[matchedExitIdx];
+        const mergedTitle = buildConsolidatedExitTitle(rnSeries, rnExitYear, rnGroup.displayName);
+        cards.push(
+          buildSubjectCardDto(
+            {
+              presentationId: `common-exit:${rnSeries.toLowerCase()}:${rnExitYear}`,
+              title: mergedTitle,
+              classification: 'COMMON',
+              rnSources: rnGroup.sources,
+              lpnSources: lpnGroup.sources,
+              equivalence: {
+                verified: true,
+                status: 'VERIFIED_COMMON',
+                evidenceType: 'parallel-exit-series-and-year',
+                evidenceReference: `series:${rnSeries};year:${rnExitYear}`,
+                matchedSeries: [rnSeries],
+                disciplineKey: rnGroup.disciplineKey ?? undefined,
+              },
+              ambiguityNotes: Array.from(new Set([...rnGroup.ambiguityNotes, ...lpnGroup.ambiguityNotes])),
+            },
+            examsBySubjectKey,
+            options
+          )
+        );
+        continue;
+      }
+
+      const rnExitTitle =
+        canMergeExitByYear && rnExitYear !== null
+          ? buildConsolidatedExitTitle(rnSeries, rnExitYear, rnGroup.displayName)
+          : rnGroup.displayName;
+
       cards.push(
         buildSubjectCardDto(
           {
-            presentationId: `rn-exit:${rnGroup.sources[0].subjectGuidId ?? rnGroup.sources[0].subjectId}`,
-            title: rnGroup.displayName,
+            presentationId: `rn-exit:${rnPrimary.subjectGuidId ?? rnPrimary.subjectId}`,
+            title: rnExitTitle,
             classification: 'RN_ONLY',
             rnSources: rnGroup.sources,
             lpnSources: [],
@@ -1099,11 +1197,19 @@ export function consolidateRnAndLpnSubjects(
     const lpnGroup = lpnGroups[idx];
 
     if (lpnGroup.isExit) {
+      const lpnPrimary = lpnGroup.sources[0];
+      const lpnSeries = lpnPrimary.courseSeries;
+      const lpnExitYear = extractExitSubjectYear(lpnPrimary.rawName);
+      const lpnExitTitle =
+        lpnExitYear !== null && (lpnSeries === 'ATI_EXIT' || lpnSeries === 'HESI_EXIT')
+          ? buildConsolidatedExitTitle(lpnSeries, lpnExitYear, lpnGroup.displayName)
+          : lpnGroup.displayName;
+
       cards.push(
         buildSubjectCardDto(
           {
-            presentationId: `lpn-exit:${lpnGroup.sources[0].subjectGuidId ?? lpnGroup.sources[0].subjectId}`,
-            title: lpnGroup.displayName,
+            presentationId: `lpn-exit:${lpnPrimary.subjectGuidId ?? lpnPrimary.subjectId}`,
+            title: lpnExitTitle,
             classification: 'LPN_ONLY',
             rnSources: [],
             lpnSources: lpnGroup.sources,

@@ -24,7 +24,14 @@ import {
   RN_EXAM_BODY_CATEGORIES,
   LPN_EXAM_BODY_CATEGORIES,
 } from "./StudyLibraryCategoryTabs";
-import { compareExitExams, compareExamsByNewest, isExitExam } from "@/lib/utils/exams/compareExams";
+import {
+  compareExitExams,
+  compareExamsByNewest,
+  extractExamYear,
+  isAtiBody,
+  isExitExam,
+  isHesiBody,
+} from "@/lib/utils/exams/compareExams";
 import {
   normalizeSubjectFilterEntries,
   matchesSubjectFilter,
@@ -99,6 +106,7 @@ export function StudyLibraryView({
   const [pathway, setPathway] = React.useState<string>(queryTrack);
   const [category, setCategory] = React.useState<string>(queryCategory);
   const [selectedSubjectFilter, setSelectedSubjectFilter] = React.useState<string>("All");
+  const [exitFilter, setExitFilter] = React.useState<"All" | "ATI" | "HESI">("All");
 
   const [searchInput, setSearchInput] = React.useState(searchParams?.get("q") || "");
   const [debouncedSearch, setDebouncedSearch] = React.useState(searchInput);
@@ -290,8 +298,17 @@ export function StudyLibraryView({
     setLoading(true);
     setError(null);
 
+    const isPredictorFilterActive = selectedSubjectFilter === "Predictor";
+    const effectiveSubjectPathway = isPredictorFilterActive
+      ? pathway === "RN"
+        ? "RN_Exit"
+        : pathway === "PN_LPN"
+          ? "PN_Exit"
+          : pathway
+      : pathway;
+
     const queryParams = {
-      pathway: pathway === "All" ? undefined : pathway,
+      pathway: effectiveSubjectPathway === "All" ? undefined : effectiveSubjectPathway,
       category: category === "All" ? undefined : category,
       searchTerm: debouncedSearch.trim() || undefined,
       school: advanced.school || undefined,
@@ -368,7 +385,7 @@ export function StudyLibraryView({
     return () => {
       active = false;
     };
-  }, [pathway, category, debouncedSearch, advanced, selectedSubjectIds, selectedProgramId, pageNumber, retryCount, isExamView]);
+  }, [pathway, category, debouncedSearch, advanced, selectedSubjectIds, selectedProgramId, selectedSubjectFilter, pageNumber, retryCount, isExamView]);
 
   const handleToggleSave = async (studySet: StudySetCardDto) => {
     const nextSaved = !studySet.isSaved;
@@ -394,6 +411,7 @@ export function StudyLibraryView({
   const handleClearAllFilters = () => {
     selectedCardRef.current = null;
     setSelectedSubjectFilter("All");
+    setExitFilter("All");
     setPathway("All");
     setCategory("All");
     setSearchInput("");
@@ -414,6 +432,7 @@ export function StudyLibraryView({
     setSelectedSubjectIds([]);
     setSelectedProgramId("");
     setSelectedSubjectFilter("All");
+    setExitFilter("All");
     setAdvanced((prev) => ({ ...prev, subject: "", examId: "", course: "" }));
     setCategory("All");
     setPageNumber(1);
@@ -422,6 +441,7 @@ export function StudyLibraryView({
   const handleSelectPathway = (next: string) => {
     setPathway(next);
     setSelectedSubjectFilter("All");
+    setExitFilter("All");
     const isNextLpn = next === "PN_LPN" || next === "PN_Exit" || next === "LPN";
     const validCats = isNextLpn ? (LPN_EXAM_BODY_CATEGORIES as readonly string[]) : (RN_EXAM_BODY_CATEGORIES as readonly string[]);
     if (category !== "All" && !validCats.includes(category)) {
@@ -471,9 +491,19 @@ export function StudyLibraryView({
     setPageNumber(1);
   };
 
-  // Dynamic, deduplicated Subject Filters for the active pathway
-  // Excludes inappropriate filter entries (Maternity, Gastrointestinal System, Endocrinology, All Exits, Predictors)
-  // while preserving all underlying subject cards and examination records.
+  const isExitSubject = (s: SubjectCardDto) => isExitExam(s);
+
+  const regularSubjects = React.useMemo(() => {
+    return subjects.filter((s) => !isExitSubject(s));
+  }, [subjects]);
+
+  const exitSubjects = React.useMemo(() => {
+    return subjects.filter((s) => isExitSubject(s)).sort(compareExitExams);
+  }, [subjects]);
+
+  // Dynamic, deduplicated Subject Filters for the active pathway:
+  // Excludes standalone EXIT-EXAMS entries and inappropriate filter entries while
+  // consolidating Predictor entries into one adaptive "Predictor" filter.
   const availableSubjectFilters = React.useMemo(() => {
     const isRn = pathway === "RN" || pathway === "RN_Exit";
     const isLpn = pathway === "PN_LPN" || pathway === "PN_Exit";
@@ -493,20 +523,81 @@ export function StudyLibraryView({
     return [{ id: "All", label: "All Subjects" }, ...normalized];
   }, [pathway, filtersData, subjects]);
 
-  // Consolidated subject list: includes standard nursing subjects, Concept-Based Assessment,
-  // Capstone, Custom, Exit Exams, and all other legitimate published subject collections.
-  const visibleSubjects = React.useMemo(() => {
-    if (selectedSubjectFilter === "All Subjects" || selectedSubjectFilter === "All") {
-      return subjects;
+  const isPredictorFilterSelected = selectedSubjectFilter === "Predictor";
+
+  // Ordinary study subjects only (Exit Exams remain in the dedicated ALL EXIT EXAMS section)
+  const visibleRegularSubjects = React.useMemo(() => {
+    if (isPredictorFilterSelected) {
+      return [];
     }
-    return subjects.filter((s) => matchesSubjectFilter(s.title, selectedSubjectFilter));
-  }, [subjects, selectedSubjectFilter]);
+    if (selectedSubjectFilter === "All Subjects" || selectedSubjectFilter === "All") {
+      return regularSubjects;
+    }
+    return regularSubjects.filter((s) => matchesSubjectFilter(s.title, selectedSubjectFilter));
+  }, [regularSubjects, selectedSubjectFilter, isPredictorFilterSelected]);
+
+  // Dedicated Exit Exams collection filtered by provider (All / ATI / HESI) and optional Predictor filter
+  const visibleExitSubjects = React.useMemo(() => {
+    const isAllSubjectsSelected =
+      selectedSubjectFilter === "All Subjects" || selectedSubjectFilter === "All";
+    if (!isAllSubjectsSelected && !isPredictorFilterSelected) {
+      return [];
+    }
+    return exitSubjects.filter((s) => {
+      if (isPredictorFilterSelected && !matchesSubjectFilter(s.title, "Predictor")) {
+        return false;
+      }
+      if (exitFilter === "ATI") return isAtiBody(s) && !isHesiBody(s);
+      if (exitFilter === "HESI") return isHesiBody(s) && !isAtiBody(s);
+      return true;
+    });
+  }, [exitSubjects, exitFilter, selectedSubjectFilter, isPredictorFilterSelected]);
+
+  // Year organization for ALL EXIT EXAMS (newest year first, empty years omitted, ATI before HESI within each year)
+  const exitYearGroups = React.useMemo(() => {
+    const byYear = new Map<number, SubjectCardDto[]>();
+    const undated: SubjectCardDto[] = [];
+    for (const s of visibleExitSubjects) {
+      const y = extractExamYear(s);
+      if (y > 0) {
+        const list = byYear.get(y) ?? [];
+        list.push(s);
+        byYear.set(y, list);
+      } else {
+        undated.push(s);
+      }
+    }
+    const sortedYears = Array.from(byYear.keys()).sort((a, b) => b - a);
+    const groups: Array<{ yearKey: string; yearLabel: string; items: SubjectCardDto[] }> =
+      sortedYears.map((y) => ({
+        yearKey: String(y),
+        yearLabel: String(y),
+        items: (byYear.get(y) ?? []).sort(compareExitExams),
+      }));
+    if (undated.length > 0) {
+      groups.push({
+        yearKey: "other",
+        yearLabel: "Other Years",
+        items: undated.sort(compareExitExams),
+      });
+    }
+    return groups;
+  }, [visibleExitSubjects]);
+
+  const effectiveExitCardPathway = isPredictorFilterSelected
+    ? pathway === "RN"
+      ? "RN_Exit"
+      : pathway === "PN_LPN"
+        ? "PN_Exit"
+        : pathway
+    : pathway;
 
   const hasActiveFilters =
     pathway !== "All" ||
     category !== "All" ||
     debouncedSearch.trim().length > 0 ||
     selectedSubjectFilter !== "All" ||
+    exitFilter !== "All" ||
     selectedSubjectIds.length > 0 ||
     Boolean(selectedProgramId) ||
     Object.values(advanced).some(Boolean);
@@ -604,7 +695,7 @@ export function StudyLibraryView({
           {/* B. Result Count — Directly below Pathway Filters */}
           {!isInitialLoading && !error && (
             <StudyLibraryResultsHeader
-              shownCount={visibleSubjects.length}
+              shownCount={visibleRegularSubjects.length + visibleExitSubjects.length}
               totalCount={subjects.length}
               pageNumber={pageNumber}
               totalPages={totalPages}
@@ -648,7 +739,7 @@ export function StudyLibraryView({
             })}
           </div>
 
-          {/* Loading, Error, Empty & Consolidated Subjects Grid (includes standard, Concept-Based Assessment, Capstone, Custom & Exit Exams) */}
+          {/* Loading, Error, Empty & Ordinary Subjects Grid */}
           {isInitialLoading && <StudyLibraryLoadingState />}
 
           {error && (
@@ -663,7 +754,7 @@ export function StudyLibraryView({
             </div>
           )}
 
-          {!loading && !error && visibleSubjects.length === 0 && (
+          {!loading && !error && visibleRegularSubjects.length === 0 && visibleExitSubjects.length === 0 && (
             <StudyLibraryEmptyState
               hasActiveFilters={hasActiveFilters}
               onClearFilters={handleClearAllFilters}
@@ -671,9 +762,12 @@ export function StudyLibraryView({
             />
           )}
 
-          {!isInitialLoading && !error && visibleSubjects.length > 0 && (
-            <div className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}>
-              {visibleSubjects.map((subject) => (
+          {!isInitialLoading && !error && visibleRegularSubjects.length > 0 && (
+            <div
+              data-testid="regular-subjects-grid"
+              className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}
+            >
+              {visibleRegularSubjects.map((subject) => (
                 <SubjectCard
                   key={subject.presentationId ?? subject.id}
                   subject={subject}
@@ -704,6 +798,147 @@ export function StudyLibraryView({
                 />
               ))}
             </div>
+          )}
+
+          {/* D. Dedicated ALL EXIT EXAMS Section — Separate from ordinary subjects, organized by year */}
+          {!isInitialLoading && !error && exitSubjects.length > 0 && (selectedSubjectFilter === "All" || selectedSubjectFilter === "All Subjects" || isPredictorFilterSelected) && (
+            <section
+              data-testid="all-exit-exams-section"
+              aria-labelledby="all-exit-exams-heading"
+              className={cn(
+                "space-y-4 transition-opacity duration-200",
+                visibleRegularSubjects.length > 0 && "pt-6 border-t border-border",
+                isUpdating && "opacity-60 pointer-events-none"
+              )}
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div>
+                  <h2
+                    id="all-exit-exams-heading"
+                    className="font-brand text-lg sm:text-xl font-bold text-foreground"
+                  >
+                    {isPredictorFilterSelected ? "Predictor Examinations" : "All Exit Exams"}
+                  </h2>
+                  <p className="text-xs text-foreground-secondary">
+                    Comprehensive exit predictor and readiness examinations organized by year for RN and LPN nursing candidates.
+                  </p>
+                </div>
+                <div
+                  className="flex flex-nowrap items-center gap-1.5 shrink-0"
+                  role="group"
+                  aria-label="Exit examination provider filters"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={exitFilter === "All"}
+                    onClick={() => {
+                      setExitFilter("All");
+                      setPageNumber(1);
+                    }}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      exitFilter === "All"
+                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
+                        : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
+                    )}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={exitFilter === "ATI"}
+                    onClick={() => {
+                      setExitFilter((prev) => (prev === "ATI" ? "All" : "ATI"));
+                      setPageNumber(1);
+                    }}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      exitFilter === "ATI"
+                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
+                        : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
+                    )}
+                  >
+                    ATI
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={exitFilter === "HESI"}
+                    onClick={() => {
+                      setExitFilter((prev) => (prev === "HESI" ? "All" : "HESI"));
+                      setPageNumber(1);
+                    }}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      exitFilter === "HESI"
+                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
+                        : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
+                    )}
+                  >
+                    HESI
+                  </button>
+                </div>
+              </div>
+
+              <p className="text-xs text-foreground-muted">
+                Showing <span className="font-semibold text-foreground">{visibleExitSubjects.length}</span> of{" "}
+                <span className="font-semibold text-foreground">{exitSubjects.length}</span> exit examinations
+              </p>
+
+              {visibleExitSubjects.length === 0 ? (
+                <div className="rounded-xl border border-border bg-surface p-6 text-center text-xs text-foreground-secondary">
+                  No exit examinations match the current filter.
+                </div>
+              ) : (
+                <div className="space-y-5">
+                  {exitYearGroups.map((group) => (
+                    <div
+                      key={group.yearKey}
+                      data-testid={`exit-year-group-${group.yearKey}`}
+                      className="space-y-2.5"
+                    >
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex items-center rounded-md border border-brand-teal/30 bg-brand-teal/10 px-2.5 py-0.5 font-brand text-xs font-bold tracking-wide text-brand-tealDark dark:border-teal-400/35 dark:bg-teal-950/50 dark:text-teal-200">
+                          {group.yearLabel}
+                        </span>
+                        <div className="h-px flex-1 bg-border/70" aria-hidden="true" />
+                      </div>
+                      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
+                        {group.items.map((subject) => (
+                          <SubjectCard
+                            key={subject.presentationId ?? subject.id}
+                            subject={subject}
+                            isPublic={isPublic}
+                            activePathway={effectiveExitCardPathway}
+                            onSelectSubjectSource={(selection) => {
+                              selectedCardRef.current = selection.card;
+                              setPathway(selection.pathway);
+                              setSelectedProgramId(String(selection.programId));
+                              setSelectedSubjectIds(selection.subjectIds);
+                              setAdvanced((prev) => ({
+                                ...prev,
+                                subject: selection.subjectName,
+                                examId: selection.examId ?? "",
+                              }));
+                              setPageNumber(1);
+                            }}
+                            onSelectSubject={(subjectName, selectedPathway) => {
+                              if (selectedPathway) {
+                                setPathway(selectedPathway);
+                                const pid = programIdForPathway(selectedPathway);
+                                setSelectedProgramId(pid ? String(pid) : "");
+                              }
+                              setSelectedSubjectIds([]);
+                              setAdvanced((prev) => ({ ...prev, subject: subjectName, examId: "" }));
+                              setPageNumber(1);
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
         </div>
       )}

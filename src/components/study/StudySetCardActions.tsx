@@ -32,7 +32,8 @@ export function isModeEnabled(
 export function buildStudySessionHref(
   examId: string,
   mode: "Exam" | "Review" | "Tutor",
-  layoutPolicy?: ExamLayoutPolicy
+  layoutPolicy?: ExamLayoutPolicy,
+  context?: { pathway?: string; subject?: string }
 ): string {
   const params = new URLSearchParams({ examId, mode });
   if (layoutPolicy === "AllInOneOnly") {
@@ -41,6 +42,12 @@ export function buildStudySessionHref(
     params.set("layout", "Sequential");
   } else {
     params.set("layout", mode === "Review" ? "AllInOne" : "Sequential");
+  }
+  if (context?.pathway) {
+    params.set("pathway", context.pathway);
+  }
+  if (context?.subject) {
+    params.set("subject", context.subject);
   }
   return `/exam-session?${params.toString()}`;
 }
@@ -71,7 +78,6 @@ export function StudySetCardActions({
 
   const handleLaunchMode = async (mode: "Exam" | "Tutor", e: React.MouseEvent) => {
     e.preventDefault();
-    const destination = buildStudySessionHref(studySet.id, mode, studySet.allowedLayouts);
     const resolvedLayout =
       studySet.allowedLayouts === "AllInOneOnly" ? "AllInOne" : "Sequential";
     const activePathway =
@@ -85,6 +91,10 @@ export function StudySetCardActions({
       (typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("subject") || ""
         : "");
+    const destination = buildStudySessionHref(studySet.id, mode, studySet.allowedLayouts, {
+      pathway: activePathway,
+      subject: activeSubject || undefined,
+    });
     const subjectParam = activeSubject ? `&subject=${encodeURIComponent(activeSubject)}` : "";
     const subDestination = `/learner/subscription?requiredMode=${mode}&examId=${encodeURIComponent(studySet.id)}&pathway=${pathwayParam}${subjectParam}&layout=${resolvedLayout}&returnTo=${encodeURIComponent(destination)}`;
 

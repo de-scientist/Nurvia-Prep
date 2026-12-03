@@ -68,13 +68,14 @@ export function StudySetCard({
       data-testid="examination-card"
       className="flex h-full min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3.5 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
     >
-      {/* Top Row: Number of questions (left) | Season and year (right) */}
-      {(questionCount !== null || season !== null || academicYear !== null || showNewBadge) && (
+      {/* Top Row: Number of questions (left) | Exam Body tag (center) | Season and year (right) */}
+      {(questionCount !== null || examBody !== null || season !== null || academicYear !== null || showNewBadge) && (
         <div
-          className="flex flex-wrap items-center justify-between gap-1.5 border-b border-border/50 pb-2"
+          data-testid="exam-card-metadata-row"
+          className="flex flex-wrap items-center justify-between gap-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center border-b border-border/50 pb-2"
           aria-label="Examination metadata"
         >
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-1.5 min-w-0 sm:justify-self-start">
             {questionCount !== null && (
               <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
@@ -92,18 +93,29 @@ export function StudySetCard({
             ) : null}
           </div>
 
-          {(season !== null || academicYear !== null) && (
-            <div className="flex items-center gap-1 text-right ml-auto">
-              <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface-muted/70 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-foreground-secondary dark:border-border dark:bg-surface-muted/50">
+          <div className="flex items-center justify-center sm:justify-self-center min-w-0">
+            {examBody && (
+              <span
+                data-testid="exam-body-badge"
+                className={`inline-flex items-center justify-center rounded-full border px-2 sm:px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${getExamBodyBadgeClasses(examBody)}`}
+              >
+                {examBody}
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 text-right ml-auto sm:ml-0 sm:justify-self-end min-w-0">
+            {(season !== null || academicYear !== null) && (
+              <span className="inline-flex items-center gap-1 rounded-md border border-border/70 bg-surface-muted/70 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-medium text-foreground-secondary dark:border-border dark:bg-surface-muted/50 whitespace-nowrap">
                 {season !== null && <span>{studySet.season}</span>}
                 {academicYear !== null && <span className="font-semibold text-foreground">{studySet.academicYear}</span>}
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
-      {/* Middle Section: Examination title + centred examination-body badge */}
+      {/* Middle Section: Examination title */}
       <div className="flex flex-1 flex-col items-center justify-center gap-1.5 py-0.5 text-center min-w-0">
         <Link
           href={detailHref}
@@ -112,15 +124,6 @@ export function StudySetCard({
         >
           {studySet.title}
         </Link>
-
-        {examBody && (
-          <span
-            data-testid="exam-body-badge"
-            className={`inline-flex items-center justify-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${getExamBodyBadgeClasses(examBody)}`}
-          >
-            {examBody}
-          </span>
-        )}
       </div>
 
       {/* Action Section: Exam Mode & Tutor Mode */}

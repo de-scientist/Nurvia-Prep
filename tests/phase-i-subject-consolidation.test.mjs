@@ -80,7 +80,7 @@ console.log("=== PHASE I: STUDY LIBRARY SUBJECT CONSOLIDATION TEST SUITE ===");
   console.log("[PASS] I.1 Duplicate Health Assessment removed and Concept-Based Assessment preserved");
 }
 
-// I.2 Remove inappropriate search/filter entries
+// I.2 Remove inappropriate search/filter entries (updated for Phase R: EXIT-EXAMS excluded; single adaptive Predictor allowed)
 {
   const excluded = [
     "Maternity",
@@ -89,8 +89,7 @@ console.log("=== PHASE I: STUDY LIBRARY SUBJECT CONSOLIDATION TEST SUITE ===");
     "Gastrointestinal",
     "Endocrinology",
     "All Exits",
-    "Predictors",
-    "Predictor",
+    "EXIT-EXAMS",
   ];
   for (const item of excluded) {
     assert.equal(isExcludedSubjectFilterEntry(item), true, `Expected '${item}' to be excluded from filters`);
@@ -103,38 +102,41 @@ console.log("=== PHASE I: STUDY LIBRARY SUBJECT CONSOLIDATION TEST SUITE ===");
     "Capstone",
     "Concept-Based Assessment",
     "Custom",
+    "Predictor",
   ]);
   const labels = normalized.map((x) => x.label);
-  for (const forbidden of ["Maternity", "Gastrointestinal System", "Endocrinology", "All Exits", "Predictors"]) {
+  for (const forbidden of ["Maternity", "Gastrointestinal System", "Endocrinology", "All Exits", "EXIT-EXAMS"]) {
     assert.ok(!labels.includes(forbidden), `Forbidden filter entry '${forbidden}' must not appear`);
   }
   assert.ok(labels.includes("Medical-Surgical"));
   assert.ok(labels.includes("Pediatrics"));
   assert.ok(labels.includes("Capstone"));
   assert.ok(labels.includes("Concept-Based Assessment"));
-  assert.ok(labels.includes("Custom"));
-  console.log("[PASS] I.2 Inappropriate filter entries excluded while preserving legitimate subjects");
+  assert.ok(labels.includes("Custom Exams"));
+  assert.ok(labels.includes("Predictor"));
+  console.log("[PASS] I.2 Inappropriate filter entries excluded while preserving legitimate subjects and single adaptive Predictor");
 }
 
-// I.3 & I.4 Consolidated subject grid includes Exit Exams, Concept-Based Assessment, Capstone, Custom
+// I.3 & I.4 Subject grid and dedicated ALL EXIT EXAMS section (restored in Phase R)
 {
   const viewSrc = fs.readFileSync(
     path.join(repoRoot, "src/components/study/study-library-view.tsx"),
     "utf8"
   );
   assert.ok(
-    !viewSrc.includes("All Exit Exams"),
-    "Exit Exams must be consolidated into the unified subject grid, not a separate 'All Exit Exams' section"
+    viewSrc.includes('data-testid="all-exit-exams-section"') &&
+      viewSrc.includes('data-testid="regular-subjects-grid"'),
+    "Phase R restores the dedicated ALL EXIT EXAMS section separate from the regular subjects grid"
   );
   assert.ok(
-    viewSrc.includes("visibleSubjects.map((subject)"),
-    "Unified visibleSubjects grid must render all subjects including Exit Exams via SubjectCard"
+    viewSrc.includes("visibleRegularSubjects.map((subject)"),
+    "Regular subjects grid must render consolidated subjects via SubjectCard"
   );
   assert.ok(
     viewSrc.includes("normalizeSubjectFilterEntries"),
     "StudyLibraryView must use normalizeSubjectFilterEntries for deduplicated, cleaned filter chips"
   );
-  console.log("[PASS] I.3 & I.4 Exit Exams and all subject collections consolidated in unified SubjectCard grid");
+  console.log("[PASS] I.3 & I.4 Consolidated subjects grid and dedicated ALL EXIT EXAMS section verified");
 }
 
 // I.5 All Pathways hides empty/non-functional pathway CTA

@@ -697,6 +697,7 @@ export interface SubjectEquivalenceDto {
   evidenceType:
     | 'authoritative-equivalence-id'
     | 'parallel-curriculum-series-and-metadata'
+    | 'parallel-exit-series-and-year'
     | 'single-program-exclusive'
     | 'ambiguous-excluded-from-merge'
     | 'insufficient-equivalence-evidence'
