@@ -171,10 +171,6 @@ async function handleAutosave(
       );
     }
 
-    if (!isSubscribed) {
-      recordValidAnsweredQuestion(learner.userId, questionId, responseJson);
-    }
-
     // Sync response, flag state, and layout changes durably to explicitbackend.com
     let backendSynced = false;
     let syncWarning: string | undefined;
@@ -299,6 +295,9 @@ async function handleAutosave(
 
     let trialStatus: TrialAllowanceStatus | undefined;
     if (!isSubscribed) {
+      // Count trial usage ONLY after backend persistence succeeds (or for non-numeric cached sessions)
+      // so upstream 401/403/502 sync failures never consume a learner's free-trial allowance.
+      recordValidAnsweredQuestion(learner.userId, questionId, responseJson);
       trialStatus = getLearnerTrialStatus(learner.userId);
     }
 

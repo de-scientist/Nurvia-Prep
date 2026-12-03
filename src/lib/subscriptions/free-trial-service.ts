@@ -110,12 +110,13 @@ export function normalizeLearnerKey(userIdOrEmail: string): string {
 export function getLearnerTrialStatus(userIdOrEmail: string): TrialAllowanceStatus {
   const key = normalizeLearnerKey(userIdOrEmail);
   if (!key) {
+    // Fail-closed: an unresolved or empty learner identity must never be granted free allowance
     return {
-      totalAnswered: 0,
-      remaining: FREE_QUESTION_ALLOWANCE,
+      totalAnswered: FREE_QUESTION_ALLOWANCE,
+      remaining: 0,
       limit: FREE_QUESTION_ALLOWANCE,
-      isExhausted: false,
-      isAllowed: true,
+      isExhausted: true,
+      isAllowed: false,
       answeredQuestionIds: [],
     };
   }
@@ -193,13 +194,24 @@ export function recordValidAnsweredQuestion(
   isAllowed: boolean;
 } {
   const key = normalizeLearnerKey(userIdOrEmail);
-  if (!key || !questionId) {
+  if (!key) {
+    // Fail-closed: unresolved learner identity must not be granted trial access
     return {
       newlyCounted: false,
-      totalAnswered: 0,
-      remaining: FREE_QUESTION_ALLOWANCE,
-      isExhausted: false,
-      isAllowed: true,
+      totalAnswered: FREE_QUESTION_ALLOWANCE,
+      remaining: 0,
+      isExhausted: true,
+      isAllowed: false,
+    };
+  }
+  if (!questionId || !String(questionId).trim()) {
+    const current = getLearnerTrialStatus(key);
+    return {
+      newlyCounted: false,
+      totalAnswered: current.totalAnswered,
+      remaining: current.remaining,
+      isExhausted: current.isExhausted,
+      isAllowed: current.isAllowed,
     };
   }
 

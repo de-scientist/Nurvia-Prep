@@ -42,6 +42,19 @@ export function CrossPathwayNoticeModal({
   onContinueToRequested,
   onUpgradeSubscription,
 }: CrossPathwayNoticeModalProps) {
+  React.useEffect(() => {
+    if (!notice) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [notice, onClose]);
+
   if (!notice) return null;
 
   const subscribedShort = pathwayShortLabel(notice.subscribedPathway);
@@ -55,6 +68,11 @@ export function CrossPathwayNoticeModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="cross-pathway-notice-title"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
     >
       <div className="relative w-full max-w-md rounded-2xl border border-border bg-surface p-5 sm:p-6 shadow-2xl space-y-4">
         <button
