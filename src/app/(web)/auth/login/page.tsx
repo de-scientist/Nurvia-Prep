@@ -138,9 +138,7 @@ export default function WebLoginPage() {
       setSuccess("Authentication verified! Opening your study workspace...")
       setError('')
       const targetDest = resolveLandingPath();
-      setTimeout(() => {
-        window.location.assign(targetDest)
-      }, 700)
+      window.location.assign(targetDest)
     } catch (err: unknown) {
       console.error("Login failed:", err)
       setError(err instanceof Error ? err.message : "Unable to sign in. Please verify your details.")

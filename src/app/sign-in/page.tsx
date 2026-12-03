@@ -107,10 +107,28 @@ export default function SignInPage() {
   const [rememberMe, setRememberMe] = React.useState(true);
   const [showPassword, setShowPassword] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
+  const [isRedirecting, setIsRedirecting] = React.useState(false);
   const [socialLoading, setSocialLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [signUpHref, setSignUpHref] = React.useState("/sign-up");
   const completedSignIn = React.useRef(false);
+
+  const navigateToDestination = React.useCallback(
+    (rawDestination: string) => {
+      const safeTarget = sanitizeInternalDestination(rawDestination) || "/learner";
+      setIsRedirecting(true);
+      router.refresh();
+      if (typeof window !== "undefined") {
+        // Deliberate full navigation ensures middleware and Server Components immediately
+        // read the freshly-issued HttpOnly Casto session cookies and bypass any stale
+        // unauthenticated Next.js App Router RSC redirect cache for protected routes.
+        window.location.assign(safeTarget);
+        return;
+      }
+      router.replace(safeTarget);
+    },
+    [router]
+  );
 
   React.useEffect(() => {
     if (typeof document !== "undefined") {
@@ -152,15 +170,24 @@ export default function SignInPage() {
       !submitting &&
       !completedSignIn.current
     ) {
-      router.replace(safeReturnTo() || defaultDestination(user.role));
+      completedSignIn.current = true;
+      const targetDestination = safeReturnTo() || defaultDestination(user.role);
+      if (user.emailVerified === true) {
+        clearAuthReturnContext();
+      }
+      navigateToDestination(targetDestination);
     }
-  }, [status, user, verificationStatus, submitting, router]);
+  }, [status, user, verificationStatus, submitting, navigateToDestination]);
 
-  if (status === "loading" || (status === "authenticated" && verificationStatus === "loading")) {
+  if (
+    isRedirecting ||
+    status === "loading" ||
+    (status === "authenticated" && verificationStatus === "loading")
+  ) {
     return (
       <RedirectScreen
         heading="Opening your clinical workspace"
-        description="Please wait while we verify your credentials and check your account status."
+        description="Please wait while we verify your credentials and open your selected destination."
       />
     );
   }
@@ -216,6 +243,9 @@ export default function SignInPage() {
     }
 
     completedSignIn.current = true;
+    // Resolve intended destination BEFORE clearing stored auth return context so
+    // returnTo (including Exam/Tutor mode, examId, pathway, subject) is never lost.
+    const targetDestination = safeReturnTo() || defaultDestination(response.data.role);
     subscriptionCart.bindToAuthenticatedUser({
       id: response.data.id,
       email: response.data.email,
@@ -223,7 +253,7 @@ export default function SignInPage() {
     if (response.data.emailVerified === true) {
       clearAuthReturnContext();
     }
-    router.replace(safeReturnTo() || defaultDestination(response.data.role));
+    navigateToDestination(targetDestination);
   }
 
   return (
