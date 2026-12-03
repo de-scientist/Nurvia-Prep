@@ -235,11 +235,20 @@ export function sanitizeInternalDestination(
         sanitizeExamLayout(rawLayout || fallbackContext?.layout) ||
         (mode === "Review" ? "AllInOne" : "Sequential");
 
+      const safePathway = sanitizePathwayIdentifier(
+        parsed.searchParams.get("pathway") || parsed.searchParams.get("track")
+      );
+      const safeSubject = sanitizeSubjectLabel(parsed.searchParams.get("subject"));
+      const safeSubjectId = sanitizeExamIdentifier(parsed.searchParams.get("subjectId"));
+
       const cleanParams = new URLSearchParams();
       if (safeExamId) cleanParams.set("examId", safeExamId);
       cleanParams.set("mode", mode);
       cleanParams.set("layout", layout);
       if (safeAttemptId) cleanParams.set("attemptId", safeAttemptId);
+      if (safePathway) cleanParams.set("pathway", safePathway);
+      if (safeSubject) cleanParams.set("subject", safeSubject);
+      if (safeSubjectId) cleanParams.set("subjectId", safeSubjectId);
       return `/exam-session?${cleanParams.toString()}`;
     }
 
