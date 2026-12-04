@@ -162,16 +162,18 @@ export async function POST(
     layoutMode = 'Sequential';
   }
 
-  // For Tutor Mode fresh attempts, allocate a distinct attempt number and start with clean
-  // answer selections so previous Tutor selections never leak in and historical attempts remain preserved.
+  // Fresh attempts are distinct attempts for both Exam and Tutor modes. Allocate a new
+  // attempt number and clean working state so previous attempts remain untouched.
   const hasPriorSavedResponses = Object.keys(loaded.savedResponses || {}).length > 0;
   const baseAttemptId = buildDurableAttemptId(loaded.examId, loaded.attemptNumber);
   const isFreshTutorAttempt =
     requestedDeliveryMode === 'Tutor' &&
     !requestedResumeAttempt &&
     (requestedFreshAttempt || hasPriorSavedResponses || attemptStore.hasAttempt(baseAttemptId));
+  const isFreshExamAttempt = requestedDeliveryMode === 'Exam' && requestedFreshAttempt && !requestedResumeAttempt;
+  const isFreshAttempt = isFreshTutorAttempt || isFreshExamAttempt;
 
-  const resolvedAttemptNumber = isFreshTutorAttempt
+  const resolvedAttemptNumber = isFreshAttempt
     ? attemptStore.allocateFreshAttemptNumber(
         learner.userId,
         loaded.examId,
@@ -180,6 +182,7 @@ export async function POST(
     : loaded.attemptNumber;
   const attemptId = buildDurableAttemptId(loaded.examId, resolvedAttemptNumber);
   const initialSavedResponses = isFreshTutorAttempt ? {} : loaded.savedResponses;
+  const startSavedResponses = isFreshExamAttempt ? {} : initialSavedResponses;
   const startedAtUtc = new Date().toISOString();
 
   // Persist initial layout & mode preferences to explicitbackend.com when numeric exam ID exists
@@ -247,7 +250,7 @@ export async function POST(
     isDurableBackendSynced,
     integrityWarnings: loaded.integrityWarnings,
     questions: loaded.questions,
-    savedResponses: initialSavedResponses,
+    savedResponses: startSavedResponses,
     tutorProgression: {},
     tutorConversations: {},
     tutorPracticeChecks: {},

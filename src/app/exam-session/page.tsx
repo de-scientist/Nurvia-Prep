@@ -15,8 +15,6 @@ import {
   Bookmark,
   ClipboardList,
   Sparkles,
-  LayoutList,
-  Rows3,
   CheckCircle2,
   Lightbulb,
   XCircle,
@@ -35,6 +33,7 @@ import { ContextualTutorWorkspace } from "@/components/exam/ContextualTutorWorks
 import { QuestionNavigatorModal } from "@/components/exam/QuestionNavigatorModal";
 import { SubmitConfirmationModal } from "@/components/exam/SubmitConfirmationModal";
 import { TrialSubscriptionGateModal } from "@/components/exam/TrialSubscriptionGateModal";
+import { ResponsiveModal } from "@/components/ui/responsive-modal";
 import {
   StartAttemptResultDto,
   SubmittedExamResultDto,
@@ -276,6 +275,9 @@ function ExamSessionContent() {
   const [isTrialSession, setIsTrialSession] = React.useState<boolean>(false);
   const [trialQuestionsRemaining, setTrialQuestionsRemaining] = React.useState<number | null>(null);
   const [isTrialGateOpen, setIsTrialGateOpen] = React.useState<boolean>(false);
+  const [unfinishedChoiceAttemptId, setUnfinishedChoiceAttemptId] = React.useState<string | null>(null);
+  const [isAttemptChoiceBusy, setIsAttemptChoiceBusy] = React.useState(false);
+  const attemptChoiceBusyRef = React.useRef(false);
 
   // Query subscription & trial status on mount
   React.useEffect(() => {
@@ -398,20 +400,37 @@ function ExamSessionContent() {
         if (!cancelled) setIsLoading(false);
       } else if (examIdParam) {
         const initialLayout: ExamLayout = layoutParam === "AllInOne" ? "AllInOne" : "Sequential";
-        await startFreshAttempt(initialLayout);
+        if (modeParam === "Tutor") {
+          await startFreshAttempt(initialLayout, true);
+          return;
+        }
+
+        const historyRes = await nurviaApi.getAttemptHistory({ fetchAll: true, status: "InProgress" });
+        if (cancelled) return;
+        const unfinished = historyRes.success && historyRes.data
+          ? historyRes.data.find((attempt) => attempt.examId === examIdParam && attempt.status === "InProgress")
+          : undefined;
+        if (unfinished?.attemptId) {
+          setLoadingStage(1);
+          setIsLoading(false);
+          setUnfinishedChoiceAttemptId(unfinished.attemptId);
+          return;
+        }
+
+        await startFreshAttempt(initialLayout, true);
       } else {
         setLoadError("Choose a published exam before opening an exam session.");
       }
     }
 
-    async function startFreshAttempt(chosenLayout: ExamLayout) {
+    async function startFreshAttempt(chosenLayout: ExamLayout, forceFresh = false) {
       setIsLoading(true);
       setLoadingStage(2);
       setLoadError(null);
       const res = await nurviaApi.startAttempt(examIdParam!, {
         deliveryMode: modeParam === "Tutor" ? "Tutor" : "Exam",
         layoutMode: chosenLayout,
-        freshAttempt: modeParam === "Tutor",
+        freshAttempt: forceFresh || modeParam === "Tutor",
       });
       if (cancelled) return;
       if (res.success && res.data) {
@@ -1076,6 +1095,61 @@ function ExamSessionContent() {
     }
   };
 
+  const continueUnfinishedAttempt = async () => {
+    if (!unfinishedChoiceAttemptId || attemptChoiceBusyRef.current) return;
+    attemptChoiceBusyRef.current = true;
+    setIsAttemptChoiceBusy(true);
+    setIsLoading(true);
+    setLoadingStage(3);
+    setLoadError(null);
+    const res = await nurviaApi.getActiveAttempt(unfinishedChoiceAttemptId, { mode: "Exam" });
+    if (res.success && res.data) {
+      setAttemptId(res.data.attemptId);
+      hydrateFromAttempt(res.data);
+      setLoadingStage(5);
+      setUnfinishedChoiceAttemptId(null);
+      if (typeof window !== "undefined") {
+        const canonicalUrl = `/exam-session?attemptId=${encodeURIComponent(res.data.attemptId)}&examId=${encodeURIComponent(examIdParam!)}&mode=${encodeURIComponent(res.data.deliveryMode)}&layout=${encodeURIComponent(res.data.layoutMode)}`;
+        window.history.replaceState(null, "", canonicalUrl);
+      }
+    } else {
+      setLoadError(res.message || "Unable to restore the unfinished attempt.");
+    }
+    setIsLoading(false);
+    setIsAttemptChoiceBusy(false);
+    attemptChoiceBusyRef.current = false;
+  };
+
+  const startFreshFromChoice = async () => {
+    if (!examIdParam || attemptChoiceBusyRef.current) return;
+    attemptChoiceBusyRef.current = true;
+    setIsAttemptChoiceBusy(true);
+    setIsLoading(true);
+    setLoadingStage(2);
+    setLoadError(null);
+    const chosenLayout: ExamLayout = layoutParam === "AllInOne" ? "AllInOne" : "Sequential";
+    const res = await nurviaApi.startAttempt(examIdParam, {
+      deliveryMode: "Exam",
+      layoutMode: chosenLayout,
+      freshAttempt: true,
+    });
+    if (res.success && res.data) {
+      setAttemptId(res.data.attemptId);
+      hydrateFromAttempt(res.data);
+      setLoadingStage(5);
+      setUnfinishedChoiceAttemptId(null);
+      if (typeof window !== "undefined") {
+        const canonicalUrl = `/exam-session?attemptId=${encodeURIComponent(res.data.attemptId)}&examId=${encodeURIComponent(examIdParam)}&mode=${encodeURIComponent(res.data.deliveryMode)}&layout=${encodeURIComponent(res.data.layoutMode)}`;
+        window.history.replaceState(null, "", canonicalUrl);
+      }
+    } else {
+      setLoadError(res.message || "Unable to create a fresh examination attempt.");
+    }
+    setIsLoading(false);
+    setIsAttemptChoiceBusy(false);
+    attemptChoiceBusyRef.current = false;
+  };
+
   const handleLayoutChange = async (nextLayout: ExamLayout) => {
     if (layoutPolicy === "AllInOneOnly" || layoutPolicy === "SequentialOnly") return;
     if (nextLayout === layout) return;
@@ -1155,13 +1229,6 @@ function ExamSessionContent() {
 
     if (nextMode === "Review") {
       if (!isSubmitted && !isReviewContent) {
-        if (modePermissions && !modePermissions.canReview) {
-          setModeSwitchNotice(
-            modePermissions.reviewReason ||
-              "Review mode is disabled by this examination's backend configuration."
-          );
-          return;
-        }
         setModeSwitchNotice(
           "Submit your examination first (click Finish Exam) to unlock Review mode with answer keys and rationales."
         );
@@ -1714,11 +1781,7 @@ function ExamSessionContent() {
       isTimed={isTimed}
       totalQuestions={questions.length}
       configuredQuestionCount={configuredQuestionCount}
-      currentQuestion={
-        layout === "Sequential"
-          ? currentIndex + 1
-          : Math.min(answeredCount + 1, Math.max(questions.length, 1))
-      }
+      currentQuestion={Math.min(currentIndex + 1, Math.max(questions.length, 1))}
       mode={deliveryMode}
       onModeChange={handleModeChange}
       modePermissions={effectiveModePermissions}
@@ -1970,34 +2033,6 @@ function ExamSessionContent() {
         {/* STAGE 1: ACTIVE ASSESSMENT EXPERIENCE */}
         {stage === "assessment" && (
           <>
-            {layoutPolicy === "Both" && !isSubmitted && !isReviewContent && (
-              <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-                <div className="flex items-center gap-1" role="group" aria-label="Navigation layout">
-                  <Button
-                    variant={layout === "Sequential" ? "primary" : "outline"}
-                    size="sm"
-                    className="text-xs gap-1.5"
-                    aria-pressed={layout === "Sequential"}
-                    onClick={() => void handleLayoutChange("Sequential")}
-                  >
-                    <Rows3 className="w-3.5 h-3.5" /> Sequential
-                  </Button>
-                  <Button
-                    variant={layout === "AllInOne" ? "primary" : "outline"}
-                    size="sm"
-                    className="text-xs gap-1.5"
-                    aria-pressed={layout === "AllInOne"}
-                    onClick={() => void handleLayoutChange("AllInOne")}
-                  >
-                    <LayoutList className="w-3.5 h-3.5" /> All-in-One
-                  </Button>
-                </div>
-                <span className="text-[11px] text-foreground-muted hidden sm:block">
-                  Switching layout never loses your answers.
-                </span>
-              </div>
-            )}
-
             {layout === "Sequential" ? (
               <>
                 <div
@@ -2007,9 +2042,6 @@ function ExamSessionContent() {
                   className="flex items-center justify-between border-b border-border pb-3 scroll-mt-24 outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/40 rounded-lg"
                 >
                   <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs font-mono">
-                      Item {currentIndex + 1} of {questions.length}
-                    </Badge>
                     {(() => {
                       const nav = getCaseStudyNavigation(questions, currentIndex);
                       if (nav.isCaseStudy && nav.totalQuestionsInCase > 1) {
@@ -2021,19 +2053,6 @@ function ExamSessionContent() {
                       }
                       return null;
                     })()}
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setIsQuestionGridOpen(true)}
-                      className="text-xs font-semibold text-brand-teal hover:underline flex items-center gap-1"
-                    >
-                      <ClipboardList className="w-3.5 h-3.5" />
-                      <span>
-                        Question List ({answeredCount}/{questions.length})
-                      </span>
-                    </button>
                   </div>
                 </div>
 
@@ -2104,16 +2123,6 @@ function ExamSessionContent() {
                     <Badge variant="outline" className="text-xs font-mono">
                       All-in-One View · {questions.length} items
                     </Badge>
-                    <button
-                      type="button"
-                      onClick={() => setIsQuestionGridOpen(true)}
-                      className="text-xs font-semibold text-brand-teal hover:underline flex items-center gap-1"
-                    >
-                      <ClipboardList className="w-3.5 h-3.5" />
-                      <span>
-                        Question List ({answeredCount}/{questions.length})
-                      </span>
-                    </button>
                   </div>
                 </div>
 
@@ -2135,6 +2144,48 @@ function ExamSessionContent() {
           </>
         )}
       </div>
+
+      <ResponsiveModal
+        open={Boolean(unfinishedChoiceAttemptId)}
+        onClose={() => {
+          if (!attemptChoiceBusyRef.current) setUnfinishedChoiceAttemptId(null);
+        }}
+        ariaLabelledBy="unfinished-attempt-title"
+        ariaDescribedBy="unfinished-attempt-description"
+        closeOnBackdrop={!isAttemptChoiceBusy}
+        panelClassName="max-w-md p-5 sm:p-6"
+      >
+        <div className="space-y-4">
+          <div>
+            <h2 id="unfinished-attempt-title" className="font-brand text-lg font-bold text-foreground">
+              You have an unfinished attempt
+            </h2>
+            <p id="unfinished-attempt-description" className="mt-1 text-sm text-foreground-secondary">
+              Choose whether to restore your previous progress or begin a separate fresh attempt.
+            </p>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => void continueUnfinishedAttempt()}
+              disabled={isAttemptChoiceBusy}
+              className="w-full"
+            >
+              Continue Previous Attempt
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void startFreshFromChoice()}
+              disabled={isAttemptChoiceBusy}
+              className="w-full"
+            >
+              Start Fresh Attempt
+            </Button>
+          </div>
+        </div>
+      </ResponsiveModal>
 
       <QuestionNavigatorModal
         open={isQuestionGridOpen}
