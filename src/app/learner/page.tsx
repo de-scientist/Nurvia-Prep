@@ -140,17 +140,37 @@ export default function LearnerDashboardPage() {
     <LearnerShell>
       <div className="space-y-5">
         <section className="relative overflow-hidden rounded-xl border border-border/80 bg-gradient-to-br from-surface via-surface to-teal-50/30 px-4 py-4 sm:px-5 sm:py-5 shadow-xs dark:to-teal-950/20">
-          <div className="flex flex-col gap-1">
-            <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand-teal/20 bg-brand-teal/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-teal">
-              <Stethoscope className="h-3 w-3" />
-              <span>Learner Workspace</span>
+          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <div className="inline-flex w-fit items-center gap-1.5 rounded-full border border-brand-teal/20 bg-brand-teal/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-teal">
+                <Stethoscope className="h-3 w-3" />
+                <span>Learner Workspace</span>
+              </div>
+              <h1 className="font-brand text-xl font-bold text-foreground sm:text-2xl">
+                {getPersonalizedGreeting(user?.name) || "Welcome to QuizNurse"}
+              </h1>
+              <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-foreground-secondary">
+                Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
+              </p>
             </div>
-            <h1 className="font-brand text-xl font-bold text-foreground sm:text-2xl">
-              {getPersonalizedGreeting(user?.name) || "Welcome to QuizNurse"}
-            </h1>
-            <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-foreground-secondary">
-              Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
-            </p>
+            {activeAttempts.length > 0 && (
+              <div className="w-full md:w-[min(22rem,42%)] md:shrink-0 space-y-2">
+                <h2 className="font-brand text-sm font-bold text-foreground">Continue an attempt</h2>
+                <div className="max-h-40 space-y-2 overflow-y-auto">
+                  {activeAttempts.map((attempt) => (
+                    <Card key={attempt.attemptId} className="flex items-center justify-between gap-3 p-3 sm:p-4">
+                      <div className="min-w-0">
+                        <h3 className="truncate text-sm font-semibold text-foreground">{attempt.examTitle}</h3>
+                        <p className="mt-1 text-[11px] text-foreground-muted">{attempt.totalQuestions} questions · Started {new Date(attempt.startedAtUtc).toLocaleDateString()}</p>
+                      </div>
+                      <Link href={`/exam-session?attemptId=${encodeURIComponent(attempt.attemptId)}`} className="shrink-0">
+                        <Button size="sm">Continue</Button>
+                      </Link>
+                    </Card>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </section>
 
@@ -351,25 +371,6 @@ export default function LearnerDashboardPage() {
                 </Link>
               </Card>
             </section>
-
-            {activeAttempts.length > 0 && (
-              <section className="space-y-3">
-                <h2 className="font-brand text-xl font-bold text-foreground">Continue an attempt</h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {activeAttempts.map((attempt) => (
-                    <Card key={attempt.attemptId} className="flex items-center justify-between gap-4 p-5">
-                      <div>
-                        <h3 className="font-semibold text-foreground">{attempt.examTitle}</h3>
-                        <p className="mt-1 text-xs text-foreground-muted">{attempt.totalQuestions} questions · Started {new Date(attempt.startedAtUtc).toLocaleDateString()}</p>
-                      </div>
-                      <Link href={`/exam-session?attemptId=${encodeURIComponent(attempt.attemptId)}`}>
-                        <Button size="sm">Continue</Button>
-                      </Link>
-                    </Card>
-                  ))}
-                </div>
-              </section>
-            )}
 
             {/* Academic Subject Catalogue with Unified RN / PN Selection */}
             <section className="space-y-4">
