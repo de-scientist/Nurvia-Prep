@@ -315,17 +315,6 @@ export function ExamShell({
                 {examTitle}
               </h1>
               <div className="flex items-center gap-1.5 text-[11px] text-foreground-secondary min-w-0 overflow-hidden">
-                <span className="whitespace-nowrap shrink-0">
-                  <span className="hidden sm:inline">Question </span>
-                  <span className="sm:hidden">Q</span>
-                  <strong>{Math.min(currentQuestion, Math.max(totalQuestions, 1))}</strong>/{totalQuestions}
-                  {configuredQuestionCount &&
-                  configuredQuestionCount > 0 &&
-                  configuredQuestionCount !== totalQuestions ? (
-                    <span className="hidden xl:inline">{` (Configured: ${configuredQuestionCount})`}</span>
-                  ) : null}
-                </span>
-                <span className="text-border shrink-0" aria-hidden="true">•</span>
                 <Badge
                   variant={mode === "Review" ? "teal" : mode === "Exam" ? "destructive" : "info"}
                   className="text-[10px] py-0 px-1.5 sm:px-2 whitespace-nowrap shrink-0"
@@ -349,6 +338,13 @@ export function ExamShell({
 
           {/* Right: Essential Exam Controls (Compact on mobile; full toolbar split cleanly on lg+) */}
           <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+            <div
+              className="flex flex-col items-end text-[9px] sm:text-[10px] leading-tight text-foreground-secondary whitespace-nowrap"
+              aria-label={`Item ${Math.min(currentQuestion, Math.max(totalQuestions, 1))} of ${totalQuestions}; Question List (${answeredCount ?? 0}/${totalQuestions})`}
+            >
+              <span>Item {Math.min(currentQuestion, Math.max(totalQuestions, 1))} of {totalQuestions}</span>
+              <span>Question List ({answeredCount ?? 0}/{totalQuestions})</span>
+            </div>
             {showTimer && (
               <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-surface-muted border border-border font-mono text-[11px] sm:text-xs font-bold text-foreground whitespace-nowrap">
                 <Clock className="w-3.5 h-3.5 text-brand-teal shrink-0" aria-hidden="true" />
