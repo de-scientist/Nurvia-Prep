@@ -150,7 +150,7 @@ export default function HomePage() {
                 </span>
               </h1>
               <p className="max-w-lg text-sm leading-relaxed text-foreground-secondary sm:text-base">
-                Work through ATI, HESI, and exit-exam practice at your own pace. Learn from clear rationales, build comfort with NGN formats, and choose the study mode that fits today.
+                Study smarter for ATI, HESI, and exit exams with flexible, self-paced practice. Master key concepts through detailed rationales, build confidence with NGN-style questions, and tailor your preparation to the way you learn best.
               </p>
               <div className="flex flex-col gap-3 pt-0.5 min-[480px]:flex-row md:flex-col lg:flex-row">
                 <Link
