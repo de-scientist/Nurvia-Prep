@@ -135,7 +135,7 @@ export default function HomePage() {
             <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
               <p className="flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.22em] text-brand-teal">
                 <span aria-hidden="true" className="h-px w-10 bg-brand-teal/70" />
-                Built for nursing school exam days
+                DESIGNED FOR NURSING SCHOOL EXAM SUCCESS
                 <span aria-hidden="true" className="h-px w-5 bg-brand-teal/30" />
               </p>
               <h1
