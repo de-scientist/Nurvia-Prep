@@ -143,10 +143,10 @@ export default function HomePage() {
                 className="font-brand text-[2rem] font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
               >
                 <span className="block">
-                  Turn Practice Into <span className="text-brand-teal">ATI</span>,
+                Practice Smarter. Prepare Better. Excel in  <span className="text-brand-teal">ATI</span>,
                 </span>
                 <span className="block">
-                  <span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span> Readiness
+                  <span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>
                 </span>
               </h1>
               <p className="max-w-lg text-sm leading-relaxed text-foreground-secondary sm:text-base">
