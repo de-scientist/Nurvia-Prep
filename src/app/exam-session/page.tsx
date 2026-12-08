@@ -1297,10 +1297,9 @@ function ExamSessionContent() {
     if (validation.isValid) return true;
 
     const message =
-      validation.message ||
-      (validation.requiredCount !== null
-        ? `Please select exactly ${validation.requiredCount} answers before continuing.`
-        : "Please complete the required SATA selection before continuing.");
+      validation.requiredCount === null
+        ? validation.message || "The required SATA selection could not be verified."
+        : "Please select the required number of answers before continuing.";
 
     feedback.warn(message);
     return false;
@@ -1321,7 +1320,10 @@ function ExamSessionContent() {
         const ans = latestAnswersRef.current[q.id] ?? answers[q.id] ?? null;
         const validation = validateSataSelection(q, ans);
         if (!validation.isValid) {
-          const msg = validation.message || (validation.requiredCount ? `Please select exactly ${validation.requiredCount} answers before submitting.` : "Please select the required number of answers before submitting.");
+          const msg =
+            validation.requiredCount === null
+              ? validation.message || "The required SATA selection could not be verified."
+              : "Please select the required number of answers before submitting.";
           feedback.warn(msg);
           setSubmissionError(msg);
           setIsSubmitModalOpen(false);
@@ -1709,6 +1711,7 @@ function ExamSessionContent() {
               onChange={(val) => handleAnswerChange(q.id, val)}
               disabled={isSubmitted || isReviewContent}
               isReview={showReview}
+              hideSataCount={deliveryMode === "Exam"}
               hideRationaleBox={deliveryMode === "Tutor" || !showReview}
               canAskTutor={stageAvailability.tutor.canEnter}
               onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
@@ -1798,7 +1801,10 @@ function ExamSessionContent() {
             const ans = latestAnswersRef.current[q.id] ?? answers[q.id] ?? null;
             const validation = validateSataSelection(q, ans);
             if (!validation.isValid) {
-              const msg = validation.message || (validation.requiredCount ? `Please select exactly ${validation.requiredCount} answers before submitting.` : "Please select the required number of answers before submitting.");
+              const msg =
+                validation.requiredCount === null
+                  ? validation.message || "The required SATA selection could not be verified."
+                  : "Please select the required number of answers before submitting.";
               feedback.warn(msg);
               setSubmissionError(msg);
               if (layout === "Sequential") {

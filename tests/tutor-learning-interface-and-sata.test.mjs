@@ -87,6 +87,33 @@ describe("Phase 7 — Tutor Mode Learning Interface", () => {
 });
 
 describe("Phase 8 — Frontend SATA Selection Validation", () => {
+  it("hides required SATA counts in Exam Mode while retaining Tutor Mode guidance", () => {
+    const examSession = readRel("src/app/exam-session/page.tsx");
+    const renderer = readRel("src/components/exam/renderers/MultipleResponseRenderer.tsx");
+    const tutorPanel = readRel("src/components/exam/TutorModePanel.tsx");
+
+    assert.ok(
+      examSession.includes('hideSataCount={deliveryMode === "Exam"}'),
+      "Exam Mode must tell the shared renderer not to disclose the required count"
+    );
+    assert.ok(
+      !/Please select exactly \$\{validation\.requiredCount\} answers before (?:continuing|submitting)/.test(examSession),
+      "Exam Mode navigation and submission messages must not disclose the required count"
+    );
+    assert.ok(
+      renderer.includes('Select the required number of answers.'),
+      "Exam Mode must use a count-free SATA prompt"
+    );
+    assert.ok(
+      renderer.includes('{validation.selectedCount} selected'),
+      "Exam Mode must not render a selected-of-required count"
+    );
+    assert.ok(
+      tutorPanel.includes("Please select exactly ${validation.requiredCount} answers."),
+      "Tutor Mode must retain its explicit selection-count guidance"
+    );
+  });
+
   describe("isSataQuestion", () => {
     it("recognizes various SATA and MultiSelect representations", () => {
       assert.strictEqual(isSataQuestion("SelectAllThatApply"), true);

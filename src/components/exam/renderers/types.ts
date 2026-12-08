@@ -75,6 +75,7 @@ export interface QuestionRendererProps {
   onChange?: (val: string) => void;
   disabled?: boolean;
   isReview?: boolean;
+  hideSataCount?: boolean;
   hideRationaleBox?: boolean;
   suppressCaseContext?: boolean;
   onAskTutor?: (questionId: string) => void;

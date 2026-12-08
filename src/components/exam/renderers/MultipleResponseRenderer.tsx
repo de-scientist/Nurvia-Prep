@@ -20,6 +20,7 @@ export function MultipleResponseRenderer({
   onChange,
   disabled = false,
   isReview = false,
+  hideSataCount = false,
   hideRationaleBox = false,
 }: QuestionRendererProps) {
   const selectedIds = React.useMemo<string[]>(() => {
@@ -42,10 +43,12 @@ export function MultipleResponseRenderer({
 
       if (!nextValidation.isValid && nextValidation.selectedCount > 0) {
         feedback.warn(
-          nextValidation.message ||
-            (nextValidation.requiredCount !== null
-              ? `Select exactly ${nextValidation.requiredCount} answers.`
-              : "The required number of answers could not be verified.")
+          hideSataCount
+            ? "Please select the required number of answers."
+            : nextValidation.message ||
+                (nextValidation.requiredCount !== null
+                  ? `Select exactly ${nextValidation.requiredCount} answers.`
+                  : "The required number of answers could not be verified.")
         );
       }
     }
@@ -95,15 +98,21 @@ export function MultipleResponseRenderer({
             <Info className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
           )}
           <span>
-            {validation.requiredCount !== null
-              ? `Select exactly ${validation.requiredCount} answers.`
+            {hideSataCount
+              ? validation.isValid
+                ? "Selection complete."
+                : "Select the required number of answers."
+              : validation.requiredCount !== null
+                ? `Select exactly ${validation.requiredCount} answers.`
               : validation.message ||
                 "The required number of answers could not be verified. This question cannot be evaluated yet."}
           </span>
         </div>
 
         <div className="font-semibold text-[11px]">
-          {validation.requiredCount !== null ? (
+          {hideSataCount ? (
+            <span>{validation.selectedCount} selected{validation.isValid && " · Complete"}</span>
+          ) : validation.requiredCount !== null ? (
             <span>
               {validation.selectedCount} of {validation.requiredCount} selected
               {validation.isValid && " · Complete"}
