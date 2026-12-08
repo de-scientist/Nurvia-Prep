@@ -13,6 +13,7 @@ import { HeroBackgroundVideo } from "@/components/home/hero-background-video";
 import { ROUTES } from "@/lib/routes";
 import {
   initialStudySets,
+  resolveStudySetCategory,
   StudySetItem,
 } from "@/lib/study-sets-data";
 import {
@@ -37,12 +38,7 @@ function getExamBrowseHref(set: StudySetItem) {
     params.set("subject", set.subject);
     return `/exams?${params.toString()}`;
   }
-  const category = set.examTrack === "Regular"
-    ? "RegularCourse"
-    : set.examTrack === "NCLEX"
-      ? "ExitPredictor"
-      : set.examTrack;
-  params.set("category", category);
+  params.set("category", resolveStudySetCategory(set));
   return `/exams?${params.toString()}`;
 }
 
@@ -52,12 +48,7 @@ function getExamStartHref(set: StudySetItem, isAuthenticated = false) {
   if (set.subject) {
     params.set("subject", set.subject);
   }
-  const category = set.examTrack === "Regular"
-    ? "RegularCourse"
-    : set.examTrack === "NCLEX"
-      ? "ExitPredictor"
-      : set.examTrack;
-  params.set("category", category);
+  params.set("category", resolveStudySetCategory(set));
   const target = `/learner/library?${params.toString()}`;
   if (set.subject) {
     return target;
@@ -498,7 +489,7 @@ export default function HomePage() {
             {filteredSets.map((set) => (
               <div
                 key={set.id}
-                className="rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between space-y-4 hover:border-brand-teal/50 hover:shadow-md transition-all group"
+                className="min-w-0 rounded-2xl border border-border/80 bg-surface p-5 flex flex-col justify-between space-y-4 hover:border-brand-teal/50 hover:shadow-md transition-all group"
               >
                 <div className="space-y-3">
                   {/* Card Header: Category pill & Free badge */}
@@ -548,20 +539,25 @@ export default function HomePage() {
 
                 {/* 2 Buttons matching screenshot */}
                 <div className="space-y-2 pt-2 border-t border-border/50">
-                  <Link href={getExamBrowseHref(set)} className="block">
-                    <Button variant="outline" size="sm" className="w-full text-xs h-9 font-semibold gap-1.5">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>Browse matching exams</span>
+                  <Link
+                    href={getExamBrowseHref(set)}
+                    aria-label={`Browse matching exams for ${set.title}`}
+                    className="block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2"
+                  >
+                    <Button variant="outline" size="sm" className="w-full text-xs min-h-[40px] font-semibold gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">Browse matching exams</span>
                     </Button>
                   </Link>
 
                   <Link
                     href={getExamStartHref(set, isAuthenticated)}
-                    className="w-full block"
+                    aria-label={`Find an exam for ${set.title}`}
+                    className="w-full block rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2"
                   >
                     <Button
                       size="sm"
-                      className="w-full text-xs h-9 font-semibold bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal dark:hover:bg-brand-tealDark justify-center gap-1"
+                      className="w-full text-xs min-h-[40px] font-semibold bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal dark:hover:bg-brand-tealDark justify-center gap-1"
                     >
                       <span className="truncate">Find an exam</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" />

@@ -90,6 +90,42 @@ function getSubjectSortRank(title: string): number {
   return 10;
 }
 
+const VALID_LIBRARY_TRACKS = new Set(["All", "RN", "PN_LPN", "RN_Exit", "PN_Exit"]);
+const VALID_LIBRARY_CATEGORIES = new Map<string, string>([
+  ["all", "All"],
+  ["ati", "ATI"],
+  ["ati exams", "ATI EXAMS"],
+  ["hesi", "HESI"],
+  ["hesi exams", "HESI EXAMS"],
+  ["regularcourse", "RegularCourse"],
+  ["core", "Core"],
+  ["general exams", "GENERAL EXAMS"],
+  ["general", "GENERAL EXAMS"],
+  ["examplify", "EXAMPLIFY EXAMS"],
+  ["examplify exams", "EXAMPLIFY EXAMS"],
+  ["kaplan", "Kaplan"],
+  ["kap-lan exams", "KAP-LAN EXAMS"],
+  ["kaplan exams", "KAP-LAN EXAMS"],
+  ["exitpredictor", "ExitPredictor"],
+  ["ati exit", "ATI Exit"],
+  ["ati exit exams", "ATI EXIT EXAMS"],
+  ["hesi exit", "HESI Exit"],
+  ["hesi exit exams", "HESI EXIT EXAMS"],
+  ["certification", "Certification"],
+]);
+
+function normalizeQueryTrack(raw: string | null | undefined, fallback = "All"): string {
+  const candidate = String(raw ?? "").trim();
+  if (!candidate) return fallback;
+  return VALID_LIBRARY_TRACKS.has(candidate) ? candidate : fallback;
+}
+
+function normalizeQueryCategory(raw: string | null | undefined, fallback = "All"): string {
+  const candidate = String(raw ?? "").trim();
+  if (!candidate) return fallback;
+  return VALID_LIBRARY_CATEGORIES.get(candidate.toLowerCase()) ?? fallback;
+}
+
 export function StudyLibraryView({
   isPublic = false,
   initialTrack,
@@ -100,8 +136,8 @@ export function StudyLibraryView({
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const queryTrack = searchParams?.get("track") || initialTrack || "All";
-  const queryCategory = searchParams?.get("category") || initialCategory || "All";
+  const queryTrack = normalizeQueryTrack(searchParams?.get("track"), normalizeQueryTrack(initialTrack, "All"));
+  const queryCategory = normalizeQueryCategory(searchParams?.get("category"), normalizeQueryCategory(initialCategory, "All"));
 
   const [pathway, setPathway] = React.useState<string>(queryTrack);
   const [category, setCategory] = React.useState<string>(queryCategory);

@@ -171,6 +171,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "FUNDAMENTALS",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Fundamentals",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -190,6 +191,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "CORE SERIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Medical-Surgical",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -214,6 +216,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "CORE SERIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Pharmacology",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -233,6 +236,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "NURSING MATH",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Dosage Calculations",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -252,6 +256,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "SPECIALTIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Maternal Newborn",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -276,6 +281,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "SPECIALTIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Pediatrics",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -300,6 +306,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "SPECIALTIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Mental Health",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -324,6 +331,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "SPECIALTIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Community Health",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -368,6 +376,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "FUNDAMENTALS",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Nutrition",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -387,6 +396,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "EXIT EXAM",
     pathway: "RN_Exit",
     examTrack: "ATI",
+    subject: "Predictor",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,
@@ -412,6 +422,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "NCLEX RN",
     pathway: "RN",
     examTrack: "NCLEX",
+    subject: "Predictor",
     badge: "Included",
     hasRationales: true,
     hasNgnFormat: true,
@@ -425,6 +436,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "Nursing Practice",
     pathway: "RN",
     examTrack: "HESI",
+    subject: "Adult Health",
     badge: "Included",
     hasRationales: true,
     hasNgnFormat: true,
@@ -438,6 +450,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "LPN ATI Maternity",
     pathway: "PN_LPN",
     examTrack: "ATI",
+    subject: "Maternal Newborn",
     badge: "Included",
     hasRationales: true,
     hasNgnFormat: true,
@@ -451,6 +464,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "EXIT EXAM",
     pathway: "RN_Exit",
     examTrack: "ATI",
+    subject: "Predictor",
     badge: "Proctored",
     hasRationales: true,
     hasNgnFormat: true,
@@ -464,6 +478,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "RN Regular Foundations of Nursing",
     pathway: "RN",
     examTrack: "Regular",
+    subject: "Fundamentals",
     badge: "Included",
     hasRationales: true,
     hasNgnFormat: true,
@@ -477,6 +492,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "RN Regular Microbiology",
     pathway: "RN",
     examTrack: "Regular",
+    subject: "Microbiology",
     badge: "Included",
     hasRationales: true,
     hasNgnFormat: true,
@@ -484,3 +500,18 @@ export const initialStudySets: StudySetItem[] = [
       "Pre-nursing science course exam covering pathogenic bacteria, viruses, antibiotic resistance, immunology, and lab diagnostics.",
   },
 ];
+
+/**
+ * Resolves the canonical Study Library category query parameter for a homepage study set.
+ * Preserves exit-exam vs. standard exam body distinctions (e.g. ATI Exit vs. ATI).
+ */
+export function resolveStudySetCategory(set: StudySetItem): string {
+  if (set.pathway === "RN_Exit" || set.pathway === "PN_Exit") {
+    if (set.examTrack === "ATI") return "ATI Exit";
+    if (set.examTrack === "HESI") return "HESI Exit";
+    return "ExitPredictor";
+  }
+  if (set.examTrack === "Regular") return "RegularCourse";
+  if (set.examTrack === "NCLEX") return "ExitPredictor";
+  return set.examTrack;
+}

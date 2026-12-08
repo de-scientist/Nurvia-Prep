@@ -241,7 +241,9 @@ export function StudyLibraryCategoryTabs({
                   (catName === "ATI EXAMS" && selectedCategory === "ATI") ||
                   (catName === "HESI EXAMS" && selectedCategory === "HESI") ||
                   (catName === "GENERAL EXAMS" && (selectedCategory === "RegularCourse" || selectedCategory === "Core")) ||
-                  (catName === "KAP-LAN EXAMS" && selectedCategory === "Kaplan");
+                  (catName === "KAP-LAN EXAMS" && selectedCategory === "Kaplan") ||
+                  (catName === "ATI EXIT EXAMS" && (selectedCategory === "ATI Exit" || selectedCategory === "ExitPredictor")) ||
+                  (catName === "HESI EXIT EXAMS" && selectedCategory === "HESI Exit");
 
               const displayLabel = isAllOption ? "All" : catName;
 
@@ -252,7 +254,7 @@ export function StudyLibraryCategoryTabs({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => {
-                    if (isAllOption || selectedCategory === catName) {
+                    if (isAllOption || isActive) {
                       onSelectCategory("All");
                     } else {
                       onSelectCategory(catName);
