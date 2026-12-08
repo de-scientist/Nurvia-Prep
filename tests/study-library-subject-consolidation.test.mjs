@@ -67,6 +67,7 @@ registerHooks({
 });
 
 const consolidation = await import('../src/lib/study-library/curriculum-consolidation.ts');
+const { buildSubjectSelectionContext } = await import('../src/lib/study-library/subject-card-presentation.ts');
 const apiClient = await import('../src/lib/api-client.ts');
 const studyLibraryIndex = await import('../src/lib/lexmacasto/study-library-index.ts');
 
@@ -332,9 +333,11 @@ console.log('=== STUDY LIBRARY SUBJECT CONSOLIDATION VERIFICATION SUITE ===');
   assert.ok(nutrCards.every((c) => c.equivalence?.status === 'UNVERIFIED_SEPARATE'));
 
   const obCards = cards.filter((c) => c.title.includes('Maternal'));
-  assert.equal(obCards.length, 2, 'Maternal & Newborn OB must remain separate across RN and LPN');
-  assert.ok(obCards.every((c) => c.equivalence?.status === 'AMBIGUOUS_SEPARATE'));
-  assert.ok(obCards.every((c) => (c.ambiguityNotes?.length ?? 0) > 0));
+  assert.equal(obCards.length, 1, 'Maternal & Newborn Nursing must consolidate into exactly ONE card');
+  assert.equal(obCards[0].title, 'Maternal & Newborn Nursing');
+  assert.equal(obCards[0].classification, 'COMMON');
+  assert.equal(obCards[0].equivalence?.status, 'VERIFIED_COMMON');
+  assert.deepEqual(obCards[0].availablePathways, ['RN', 'PN_LPN']);
 
   const foundationCard = cards.find((c) => c.title === 'Foundation of Nursing');
   const fundamentalsCard = cards.find((c) => c.title === 'Fundamentals of Nursing');
@@ -745,6 +748,85 @@ console.log('=== STUDY LIBRARY SUBJECT CONSOLIDATION VERIFICATION SUITE ===');
       else process.env[k] = v;
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+// 19. Maternal & Newborn Nursing canonical consolidation & routing
+// ---------------------------------------------------------------------------
+{
+  const programs = new Map([
+    ['6', { id: 6, name: 'LPN Nursing Exams' }],
+    ['9', { id: 9, name: 'RN Nursing Exams' }],
+  ]);
+  const courses = new Map([
+    ['34', { id: 34, programId: 9, name: 'ATI Nursing' }],
+    ['36', { id: 36, programId: 9, name: 'General RN' }],
+    ['23', { id: 23, programId: 6, name: 'Kaplan LPN' }],
+    ['24', { id: 24, programId: 6, name: 'General LPN' }],
+  ]);
+
+  // Include multiple backend naming variants & duplicates across non-matching courses
+  const rawSubjects = [
+    { id: 301, guidId: 'sub-rn-mat-1', courseId: 34, name: 'Maternal & Newborn Nursing' },
+    { id: 302, guidId: 'sub-rn-mat-2', courseId: 36, name: 'RN Maternal & Newborn' },
+    { id: 303, guidId: 'sub-rn-mat-3', courseId: 36, name: 'Obstetrics and Newborn Nursing' },
+    { id: 401, guidId: 'sub-pn-mat-1', courseId: 23, name: 'Maternal and Newborn Nursing' },
+    { id: 402, guidId: 'sub-pn-mat-2', courseId: 24, name: 'LPN Maternal & Newborn' },
+    { id: 403, guidId: 'sub-pn-mat-3', courseId: 24, name: 'OB Nursing' },
+    { id: 404, guidId: 'sub-pn-mat-4', courseId: 24, name: 'Newborn Nursing' },
+    // Unrelated subject must remain separate
+    { id: 309, guidId: 'sub-rn-womens', courseId: 36, name: "Women's Health Nursing" },
+  ];
+
+  const examFixtures = [
+    { id: 901, guidId: 'ex-rn-mat-1', programId: 9, subjectId: 301, subjectGuidId: 'sub-rn-mat-1', title: 'RN Maternal Exam 1', questionsCount: 40, status: 'Active' },
+    { id: 902, guidId: 'ex-pn-mat-1', programId: 6, subjectId: 401, subjectGuidId: 'sub-pn-mat-1', title: 'LPN Maternal Exam 1', questionsCount: 35, status: 'Active' },
+    { id: 903, guidId: 'ex-rn-womens', programId: 9, subjectId: 309, subjectGuidId: 'sub-rn-womens', title: "Women's Health Exam 1", questionsCount: 20, status: 'Active' },
+  ];
+
+  const { rnSubjects, lpnSubjects } = partitionAuthorizedSubjects(rawSubjects, courses, programs);
+  const examsBySubject = buildExamsBySubjectMap(examFixtures);
+
+  // Run twice to verify refresh/idempotence
+  for (const pass of [1, 2]) {
+    const cards = consolidateRnAndLpnSubjects(rnSubjects, lpnSubjects, examsBySubject, {
+      examIndexComplete: true,
+    });
+
+    const maternalCards = cards.filter((c) => c.title === 'Maternal & Newborn Nursing');
+    assert.equal(maternalCards.length, 1, `Pass ${pass}: Maternal & Newborn Nursing must produce exactly 1 card under All Programs`);
+
+    const card = maternalCards[0];
+    assert.equal(card.classification, 'COMMON');
+    assert.equal(card.equivalence?.verified, true);
+    assert.deepEqual(card.availablePathways, ['RN', 'PN_LPN']);
+    assert.equal(card.sourceSubjects.rn.length, 3, 'All RN Maternal variants must be consolidated');
+    assert.equal(card.sourceSubjects.lpn.length, 4, 'All LPN Maternal variants must be consolidated');
+    assert.equal(card.rnExamCount, 1);
+    assert.equal(card.pnExamCount, 1);
+    assert.equal(card.totalExams, 2);
+
+    // RN filtering allows the card and resolves RN subject IDs
+    const rnFiltered = cards.filter((c) => (c.sourceSubjects?.rn?.length ?? 0) > 0);
+    assert.equal(rnFiltered.filter((c) => c.title === 'Maternal & Newborn Nursing').length, 1);
+    const rnSelection = buildSubjectSelectionContext(card, 'RN');
+    assert.equal(rnSelection.programId, 9);
+    assert.deepEqual(rnSelection.subjectIds, ['sub-rn-mat-1', 'sub-rn-mat-2', 'sub-rn-mat-3']);
+
+    // LPN filtering allows the card and resolves LPN subject IDs
+    const lpnFiltered = cards.filter((c) => (c.sourceSubjects?.lpn?.length ?? 0) > 0);
+    assert.equal(lpnFiltered.filter((c) => c.title === 'Maternal & Newborn Nursing').length, 1);
+    const lpnSelection = buildSubjectSelectionContext(card, 'PN_LPN');
+    assert.equal(lpnSelection.programId, 6);
+    assert.deepEqual(lpnSelection.subjectIds, ['sub-pn-mat-1', 'sub-pn-mat-2', 'sub-pn-mat-3', 'sub-pn-mat-4']);
+
+    // Unrelated subject remains separate
+    const womensCard = cards.find((c) => c.title === "Women's Health Nursing");
+    assert.ok(womensCard, "Similar but unrelated subject Women's Health Nursing must remain separate");
+    assert.equal(womensCard.classification, 'RN_ONLY');
+  }
+
+  console.log('[PASS] 19. Maternal & Newborn Nursing canonical consolidation, RN/LPN ID resolution, and idempotence verified');
 }
 
 console.log('\nALL STUDY LIBRARY SUBJECT CONSOLIDATION TESTS PASSED!');

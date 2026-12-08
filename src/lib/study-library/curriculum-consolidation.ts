@@ -53,11 +53,9 @@ interface DisciplineRule {
 const DISCIPLINE_RULES: DisciplineRule[] = [
   {
     key: 'maternal-newborn',
-    displayName: 'Maternal & Newborn Nursing (OB)',
-    ambiguous: true,
-    ambiguityNote:
-      'Maternal & Newborn / Maternal-Child (OB) requires independent curriculum equivalence verification; RN and LPN subjects remain separate.',
-    pattern: /^maternal/i,
+    displayName: 'Maternal & Newborn Nursing',
+    pattern:
+      /^(?:(?:rn|lpn|pn)\s*[-–—:]?\s*)?(?:maternal(?:\s*(?:&|and|-|\s+)\s*newborn)?(?:\s+nursing)?|newborn(?:\s+nursing)?|ob\s+nursing|obstetrics(?:\s*(?:&|and|-|\s+)\s*newborn)?(?:\s+nursing)?)\b/i,
   },
   {
     key: 'pharmacology',
@@ -424,6 +422,8 @@ export function resolveAuthoritativeSubjectPathway(
 export function stripSubjectPathwayDecorators(rawName: string): string {
   let name = String(rawName ?? '').trim();
   name = name.replace(/\s*\([^)]*\)\s*/g, ' ');
+  name = name.replace(/^(?:RN|PN|LPN)\s*[-–—:]\s*/i, '');
+  name = name.replace(/^(?:RN|PN|LPN)\s+/i, '');
   name = name.replace(/\s*[-–—/]\s*(?:RN|PN|LPN)\s*$/i, '');
   name = name.replace(/\s*Exams?\s*$/i, '');
   name = name.replace(/\s*[-–—]\s*(?:RN|PN|LPN)\s*$/i, '');
@@ -666,6 +666,8 @@ function buildProgramGroups(subjects: AuthorizedSourceSubject[]): ProgramGroup[]
       } else {
         key = `exit:${sub.programId}:${sub.pathway.toLowerCase()}:${sub.subjectGuidId ?? sub.subjectId}`;
       }
+    } else if (sub.disciplineKey === 'maternal-newborn') {
+      key = `disc:${sub.programId}:maternal-newborn`;
     } else if (sub.equivalenceId) {
       key = `eq:${sub.programId}:${sub.equivalenceId.toLowerCase()}`;
     } else if (sub.disciplineKey) {
@@ -1110,10 +1112,13 @@ export function consolidateRnAndLpnSubjects(
     }
 
     // Tier 2: Verified non-ambiguous discipline + at least one shared parallel curriculum series
+    // (or canonical Maternal & Newborn Nursing consolidation across RN and LPN)
     if (matchedIndex === -1 && rnGroup.disciplineKey) {
+      const isCanonicalMaternal = rnGroup.disciplineKey === 'maternal-newborn';
       matchedIndex = lpnGroups.findIndex((lg, idx) => {
         if (matchedLpnIndices.has(idx) || lg.isExit || lg.ambiguous) return false;
         if (lg.disciplineKey !== rnGroup.disciplineKey) return false;
+        if (isCanonicalMaternal) return true;
         for (const s of rnGroup.seriesSet) {
           if (PARALLEL_CURRICULUM_SERIES.has(s) && lg.seriesSet.has(s)) {
             return true;
@@ -1130,9 +1135,15 @@ export function consolidateRnAndLpnSubjects(
         matchEvidence = {
           verified: true,
           status: 'VERIFIED_COMMON',
-          evidenceType: 'parallel-curriculum-series-and-metadata',
-          evidenceReference: `discipline:${rnGroup.disciplineKey};series:${sharedSeries.join(',')}`,
-          matchedSeries: sharedSeries,
+          evidenceType:
+            sharedSeries.length > 0
+              ? 'parallel-curriculum-series-and-metadata'
+              : 'canonical-discipline-consolidation',
+          evidenceReference:
+            sharedSeries.length > 0
+              ? `discipline:${rnGroup.disciplineKey};series:${sharedSeries.join(',')}`
+              : `discipline:${rnGroup.disciplineKey}`,
+          matchedSeries: sharedSeries.length > 0 ? sharedSeries : undefined,
           disciplineKey: rnGroup.disciplineKey,
         };
       }
