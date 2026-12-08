@@ -2,10 +2,12 @@ import {
   evaluatePackageRecordEntitlements,
   doesPathwaySetGrant,
   normalizeSubStatus,
-  type ActiveSubscriptionSummary,
-  type PackageRecord,
-  type SubscriptionMode,
+} from "./subscription-entitlements";
+import type {
+  ActiveSubscriptionSummary,
+  SubscriptionMode,
 } from "./entitlement-service";
+import type { PackageRecord } from "./subscription-entitlements";
 import type { SubscriptionPlanDto } from "@/lib/api-types";
 
 export const PERMITTED_SUBSCRIPTION_CATEGORIES = [

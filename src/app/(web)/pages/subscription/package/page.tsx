@@ -159,9 +159,10 @@ function SubscriptionPackageCallbackContent() {
             }
 
             if (!alreadyHandled) {
+              const pathwayLabel = /^(pn_lpn|lpn|pn)$/i.test(pathway) ? "LPN/PN" : "RN";
               feedback.success(
-                `Your ${data.planName || "QuizNurse"} subscription is active! Launching ${requiredMode} Mode…`,
-                "Subscription Activated"
+                `Your ${pathwayLabel} pathway subscription is active! Launching ${requiredMode} Mode…`,
+                "Pathway Activated"
               );
             }
 

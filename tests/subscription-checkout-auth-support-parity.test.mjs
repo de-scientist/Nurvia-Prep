@@ -733,6 +733,9 @@ await runCase('checkout', '3.3 Idempotent callback reference tracking & callback
     'utf8'
   );
   assert.ok(cbSrc.includes('resolutionState === "provisioned" && safeReturnTo'), 'Protected launch link must only render when backend confirms provisioned');
+  assert.ok(cbSrc.includes('res.ok && data.status === "Active" && data.allowed === true'), 'Success notification must wait for confirmed pathway entitlement');
+  assert.ok(cbSrc.includes('Your ${pathwayLabel} pathway subscription is active!'), 'Success notification must clearly identify pathway activation');
+  assert.ok(cbSrc.includes('"Pathway Activated"'), 'Pathway activation must use the existing success notification system');
   assert.ok(cbSrc.includes('Refresh Provisioning Status'), 'Pending callback state must offer bounded refresh');
   assert.ok(cbSrc.includes('Checkout Cancelled'), 'Cancelled callback state must be supported');
   assert.ok(cbSrc.includes('Payment Could Not Be Completed'), 'Failed callback state must be supported');
