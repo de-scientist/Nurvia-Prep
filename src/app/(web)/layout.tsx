@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import ScrollToTopButton from "@/components/common/ScrollToTopButton";
 import Whastapp from "@/app/(web)/includes/partials/Whastapp";
 import { APP_NAME } from "@/lib/config/config";
-import Tawkto from "@/app/(web)/includes/partials/Tawkto";
 import { SITE_URL, SITE_LINKS } from "@/lib/config/siteLinks";
 
 export const metadata: Metadata = {
@@ -58,7 +57,6 @@ export default function WebLayout({ children }: { children: React.ReactNode }) {
       <Footer />
       <ScrollToTopButton />
       <Whastapp />
-      <Tawkto />
     </div>
   );
 }

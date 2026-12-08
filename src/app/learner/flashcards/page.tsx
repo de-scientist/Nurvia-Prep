@@ -10,17 +10,33 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { nurviaApi } from "@/lib/api-client";
 import type { FlashcardDto } from "@/lib/api-types";
+import { useAuth } from "@/components/auth/auth-provider";
+import { getAuthAccountKey } from "@/lib/auth/verification-state";
+import {
+  createLocalFlashcard,
+  deleteLocalFlashcard,
+  isFlashcardFeatureUnprovisioned,
+  listLocalFlashcards,
+  normalizeFlashcardPathway,
+  reviewLocalFlashcard,
+} from "@/lib/flashcards/local-flashcard-store";
 import { RotateCcw, Plus, Trash2, Layers, Sparkles } from "lucide-react";
 
 export default function FlashcardsPage() {
+  const { status: authStatus, user } = useAuth();
+  const userKey = getAuthAccountKey(user);
   const [cards, setCards] = React.useState<FlashcardDto[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const [notice, setNotice] = React.useState<string | null>(null);
   const [category, setCategory] = React.useState("All");
+  const [pathwayFilter, setPathwayFilter] = React.useState("All");
   const [dueOnly, setDueOnly] = React.useState(false);
   const [currentIndex, setCurrentIndex] = React.useState(0);
   const [flipped, setFlipped] = React.useState(false);
   const [submittingReview, setSubmittingReview] = React.useState(false);
+  const [storageMode, setStorageMode] = React.useState<"checking" | "backend" | "local">("checking");
+  const storageModeRef = React.useRef<"checking" | "backend" | "local">("checking");
 
   const [showCreate, setShowCreate] = React.useState(false);
   const [newCategory, setNewCategory] = React.useState("Pharmacology");
@@ -30,22 +46,69 @@ export default function FlashcardsPage() {
   const [newHint, setNewHint] = React.useState("");
   const [creating, setCreating] = React.useState(false);
 
+  const filterPathway = React.useCallback(
+    (items: FlashcardDto[]) =>
+      pathwayFilter === "All"
+        ? items
+        : items.filter((card) => normalizeFlashcardPathway(card.pathway) === pathwayFilter),
+    [pathwayFilter]
+  );
+
   const loadCards = React.useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await nurviaApi.getFlashcards({
-      category: category === "All" ? undefined : category,
-      dueOnly,
-    });
-    if (res.success && res.data) {
-      setCards(res.data);
+    setNotice(null);
+
+    if (authStatus === "loading") return;
+    if (!userKey) {
+      setCards([]);
+      setError("Sign in to access your learner-specific flashcards.");
+      setLoading(false);
+      return;
+    }
+
+    try {
+      if (storageModeRef.current === "local") {
+        setCards(
+          filterPathway(
+            listLocalFlashcards(userKey, {
+              category: category === "All" ? undefined : category,
+              dueOnly,
+            })
+          )
+        );
+      } else {
+        const res = await nurviaApi.getFlashcards({
+          category: category === "All" ? undefined : category,
+          dueOnly,
+        });
+        if (res.success && res.data) {
+          storageModeRef.current = "backend";
+          setStorageMode("backend");
+          setCards(filterPathway(res.data));
+        } else if (isFlashcardFeatureUnprovisioned(res)) {
+          storageModeRef.current = "local";
+          setStorageMode("local");
+          setCards(
+            filterPathway(
+              listLocalFlashcards(userKey, {
+                category: category === "All" ? undefined : category,
+                dueOnly,
+              })
+            )
+          );
+        } else {
+          setError(res.message || "Unable to load flashcards.");
+        }
+      }
       setCurrentIndex(0);
       setFlipped(false);
-    } else {
-      setError(res.message || "Unable to load flashcards.");
+    } catch (loadError) {
+      setError(loadError instanceof Error ? loadError.message : "Unable to load flashcards.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, [category, dueOnly]);
+  }, [authStatus, category, dueOnly, filterPathway, userKey]);
 
   React.useEffect(() => {
     void loadCards();
@@ -54,55 +117,110 @@ export default function FlashcardsPage() {
   const currentCard = cards[currentIndex] ?? null;
 
   const handleRate = async (rating: "Again" | "Hard" | "Good" | "Easy") => {
-    if (!currentCard || submittingReview) return;
+    if (!currentCard || submittingReview || !userKey) return;
     setSubmittingReview(true);
-    const res = await nurviaApi.reviewFlashcard(currentCard.id, rating);
-    if (res.success && res.data) {
-      const updated = res.data;
-      setCards((prev) => {
-        const next = prev.map((c) => (c.id === updated.id ? updated : c));
-        if (dueOnly && rating !== "Again") {
-          return next.filter((c) => c.id !== updated.id);
+    setError(null);
+    setNotice(null);
+    try {
+      let updated: FlashcardDto;
+      if (storageModeRef.current === "local") {
+        const localCard = reviewLocalFlashcard(userKey, currentCard.id, rating);
+        if (!localCard) throw new Error("This flashcard could not be found in your local deck.");
+        updated = localCard;
+      } else {
+        const res = await nurviaApi.reviewFlashcard(currentCard.id, rating);
+        if (!res.success || !res.data) {
+          setError(res.message || "Unable to save review outcome.");
+          return;
         }
-        return next;
-      });
+        updated = res.data;
+      }
+
+      const updatedCards = cards.map((card) => (card.id === updated.id ? updated : card));
+      const nextCards = dueOnly && rating !== "Again"
+        ? updatedCards.filter((card) => card.id !== updated.id)
+        : updatedCards;
+      setCards(nextCards);
       setFlipped(false);
-      setCurrentIndex((prev) => (cards.length > 1 ? (prev + 1) % cards.length : 0));
-    } else {
-      setError(res.message || "Unable to save review outcome.");
+      setCurrentIndex((previous) => {
+        if (dueOnly && rating !== "Again") return Math.min(previous, Math.max(0, nextCards.length - 1));
+        return nextCards.length > 1 ? (previous + 1) % nextCards.length : 0;
+      });
+      setNotice(storageModeRef.current === "local" ? "Review saved in this browser for your account." : "Review saved.");
+    } catch (reviewError) {
+      setError(reviewError instanceof Error ? reviewError.message : "Unable to save review outcome.");
+    } finally {
+      setSubmittingReview(false);
     }
-    setSubmittingReview(false);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setCreating(true);
     setError(null);
-    const res = await nurviaApi.createFlashcard({
-      category: newCategory,
-      pathway: newPathway,
-      front: newFront,
-      back: newBack,
-      hint: newHint || undefined,
-    });
-    if (res.success && res.data) {
+    setNotice(null);
+    if (!userKey) {
+      setError("Sign in to create learner-specific flashcards.");
+      setCreating(false);
+      return;
+    }
+
+    try {
+      if (storageModeRef.current === "local") {
+        createLocalFlashcard(userKey, {
+          category: newCategory,
+          pathway: newPathway,
+          front: newFront,
+          back: newBack,
+          hint: newHint || undefined,
+        });
+      } else {
+        const res = await nurviaApi.createFlashcard({
+          category: newCategory,
+          pathway: newPathway,
+          front: newFront,
+          back: newBack,
+          hint: newHint || undefined,
+        });
+        if (!res.success || !res.data) {
+          setError(res.message || "Unable to create flashcard.");
+          return;
+        }
+      }
+
       setNewFront("");
       setNewBack("");
       setNewHint("");
       setShowCreate(false);
       await loadCards();
-    } else {
-      setError(res.message || "Unable to create flashcard.");
+      setNotice(storageModeRef.current === "local" ? "Flashcard saved in this browser for your account." : "Flashcard saved.");
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : "Unable to create flashcard.");
+    } finally {
+      setCreating(false);
     }
-    setCreating(false);
   };
 
   const handleDelete = async (id: string) => {
-    const res = await nurviaApi.deleteFlashcard(id);
-    if (res.success) {
+    if (!userKey) return;
+    setError(null);
+    setNotice(null);
+    try {
+      if (storageModeRef.current === "local") {
+        if (!deleteLocalFlashcard(userKey, id)) {
+          throw new Error("Only personal flashcards can be deleted.");
+        }
+      } else {
+        const res = await nurviaApi.deleteFlashcard(id);
+        if (!res.success) {
+          setError(res.message || "Unable to delete flashcard.");
+          return;
+        }
+      }
       await loadCards();
-    } else {
-      setError(res.message || "Unable to delete flashcard.");
+      setNotice(storageModeRef.current === "local" ? "Flashcard deleted from this browser." : "Flashcard deleted.");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Unable to delete flashcard.");
     }
   };
 
@@ -113,16 +231,21 @@ export default function FlashcardsPage() {
       <div className="space-y-6 max-w-3xl mx-auto">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <Badge variant="teal">SM-2 Spaced Repetition</Badge>
+            <Badge variant="teal">
+              {storageMode === "local" ? "Local-only fallback" : "SM-2 Spaced Repetition"}
+            </Badge>
             <h1 className="font-brand text-2xl sm:text-3xl font-bold text-foreground">
               Spaced Flashcard Review
             </h1>
             <p className="text-xs text-foreground-secondary">
-              Persisted active-recall decks with SM-2 scheduling intervals stored in PostgreSQL.
+              {storageMode === "local"
+                ? "Saved in this browser for your signed-in account; local cards do not sync across devices."
+                : "Review nursing flashcards with spaced-repetition scheduling."}
             </p>
           </div>
           <Button
             size="sm"
+            disabled={storageMode === "checking" || !userKey}
             onClick={() => setShowCreate((v) => !v)}
             className="gap-1.5 bg-brand-teal hover:bg-brand-tealDark text-white"
           >
@@ -145,6 +268,19 @@ export default function FlashcardsPage() {
               </Button>
             ))}
           </div>
+          <label className="inline-flex items-center gap-2 text-xs text-foreground-secondary">
+            Pathway
+            <select
+              aria-label="Filter flashcards by pathway"
+              value={pathwayFilter}
+              onChange={(e) => setPathwayFilter(e.target.value)}
+              className="h-8 rounded-md border border-border bg-surface px-2 text-xs"
+            >
+              <option value="All">All</option>
+              <option value="RN">RN</option>
+              <option value="PN">PN / LPN</option>
+            </select>
+          </label>
           <label className="inline-flex items-center gap-2 text-xs text-foreground-secondary cursor-pointer">
             <input
               type="checkbox"
@@ -159,6 +295,11 @@ export default function FlashcardsPage() {
         {error && (
           <div role="alert" className="rounded-lg border border-rose-300 bg-rose-50 p-3 text-xs text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
             {error}
+          </div>
+        )}
+        {notice && (
+          <div role="status" className="rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/30 dark:text-emerald-200">
+            {notice}
           </div>
         )}
 
@@ -200,7 +341,7 @@ export default function FlashcardsPage() {
                 <Button type="button" variant="outline" size="sm" onClick={() => setShowCreate(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" size="sm" disabled={creating} className="bg-brand-teal text-white">
+                <Button type="submit" size="sm" disabled={creating || storageMode === "checking" || !userKey} className="bg-brand-teal text-white">
                   {creating ? "Saving..." : "Save Flashcard"}
                 </Button>
               </div>
@@ -224,7 +365,7 @@ export default function FlashcardsPage() {
           <div className="space-y-4">
             <div className="flex items-center justify-between text-xs text-foreground-secondary">
               <span>
-                Card {currentIndex + 1} of {cards.length} · Interval: {currentCard.intervalDays}d · Repetitions: {currentCard.repetitions}
+                Card {currentIndex + 1} of {cards.length} · Interval: {currentCard.intervalDays}d · Repetitions: {currentCard.repetitions} · Last rating: {currentCard.lastRating}
               </span>
               {currentCard.isOwnedByCaller && (
                 <Button
@@ -237,6 +378,9 @@ export default function FlashcardsPage() {
                 </Button>
               )}
             </div>
+            <p className="text-xs text-center text-foreground-muted">
+              Next review: <time dateTime={currentCard.nextReviewAtUtc}>{new Date(currentCard.nextReviewAtUtc).toLocaleString()}</time>
+            </p>
 
             <div
               role="button"
