@@ -62,9 +62,7 @@ export async function GET(
     );
   }
 
-  const baseUrl = resolveBackendBaseUrl(process.env, {
-    requireHttps: process.env.NODE_ENV === 'production',
-  });
+  const baseUrl = resolveBackendBaseUrl(process.env);
   const identity = resolveApplicationIdentity(process.env);
   const siteMeta = extractSiteMetadataFromRequestHeaders(
     request.headers,

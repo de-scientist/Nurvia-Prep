@@ -9,6 +9,14 @@ import { ThemeProvider } from "@/lib/contexts/panel/layout/theme/PanelThemeConte
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { FeedbackProvider } from "@/lib/feedback/feedback-context";
 import { AppInitializationSplash, RouteTransitionBar } from "@/components/shared/feedback";
+import {
+  QUIZNURSE_OG_IMAGE_URL,
+  QUIZNURSE_ORG_NAME,
+  QUIZNURSE_SITE_URL,
+  buildOrganizationJsonLd,
+  buildPriorityDestinationsItemListJsonLd,
+  buildWebSiteJsonLd,
+} from "@/lib/seo/quiznurse-seo";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -29,10 +37,18 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://www.quiznurse.com"),
-  title: "QuizNurse — Nursing Examination Preparation Platform",
+  metadataBase: new URL(QUIZNURSE_SITE_URL),
+  title: {
+    default: "QuizNurse | RN & LPN Nursing Practice Exams and Exam Preparation",
+    template: "%s | QuizNurse",
+  },
   description:
-    "QuizNurse is the premier nursing examination preparation and learning platform for RN, LPN, ATI TEAS 7, HESI A2, and clinical exit examinations.",
+    "Prepare for nursing school examinations with QuizNurse. Explore RN and LPN practice exams, ATI and HESI resources, nursing study guides, exit exam preparation, and structured learning tools.",
+  applicationName: QUIZNURSE_ORG_NAME,
+  robots: {
+    index: true,
+    follow: true,
+  },
   icons: {
     icon: [
       { url: "/brand/favicon.svg", type: "image/svg+xml" },
@@ -48,16 +64,17 @@ export const metadata: Metadata = {
   },
   manifest: "/manifest.json",
   openGraph: {
-    title: "QuizNurse — Nursing Examination Preparation Platform",
-    description: "Prepare with clinical confidence for RN, LPN, ATI TEAS 7, and HESI A2 with QuizNurse.",
-    url: "https://www.quiznurse.com",
-    siteName: "QuizNurse",
+    title: "QuizNurse | RN & LPN Nursing Practice Exams and Exam Preparation",
+    description:
+      "Prepare for nursing school examinations with QuizNurse. Explore RN and LPN practice exams, ATI and HESI resources, nursing study guides, exit exam preparation, and structured learning tools.",
+    url: QUIZNURSE_SITE_URL,
+    siteName: QUIZNURSE_ORG_NAME,
     images: [
       {
-        url: "/brand/quiznurse-social-preview.svg",
+        url: QUIZNURSE_OG_IMAGE_URL,
         width: 1200,
         height: 630,
-        alt: "QuizNurse — Nursing Examination Preparation Platform",
+        alt: "QuizNurse | RN & LPN Nursing Practice Exams and Exam Preparation",
       },
     ],
     locale: "en_US",
@@ -65,9 +82,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "QuizNurse — Nursing Examination Preparation Platform",
-    description: "Prepare with clinical confidence for RN, LPN, ATI TEAS 7, and HESI A2 with QuizNurse.",
-    images: ["/brand/quiznurse-social-preview.svg"],
+    title: "QuizNurse | RN & LPN Nursing Practice Exams and Exam Preparation",
+    description:
+      "Prepare for nursing school examinations with QuizNurse. Explore RN and LPN practice exams, ATI and HESI resources, nursing study guides, exit exam preparation, and structured learning tools.",
+    images: [QUIZNURSE_OG_IMAGE_URL],
   },
 };
 
@@ -76,9 +94,19 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const globalJsonLd = [
+    buildOrganizationJsonLd(),
+    buildWebSiteJsonLd(),
+    buildPriorityDestinationsItemListJsonLd(),
+  ];
+
   return (
     <html lang="en" suppressHydrationWarning className={`light ${plusJakartaSans.variable} ${inter.variable}`}>
       <body className="antialiased bg-background text-foreground selection:bg-[#0A6265] selection:text-white transition-colors duration-200">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(globalJsonLd) }}
+        />
         <ThemeProvider>
           <FeedbackProvider>
             <AuthProvider>

@@ -1073,7 +1073,7 @@ export default function HomePage({ data }: HomePageProps) {
               PURPOSE-BUILT STUDY ENGINE
             </span>
             <h2 className="font-brand text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white">
-              Built for How Nursing Students Truly Learn
+              Built to Help Nursing Students Master Every Exam
             </h2>
             <p className="text-sm sm:text-base text-slate-600 dark:text-slate-300">
               Unlike static quiz dumps, {APP_NAME} adapts to your immediate study goal—whether you are dissecting a complex clinical case or taking a proctored simulation.

@@ -11,7 +11,6 @@ import {
   Menu,
   X,
   ArrowRight,
-  ShieldCheck,
   Sparkles,
   Search,
 } from "lucide-react";
@@ -385,73 +384,10 @@ export function PublicShell({ children }: PublicShellProps) {
 
       {/* Public Footer */}
       <footer className="border-t border-border bg-surface mt-10 transition-colors">
-        <div className="mx-auto max-w-7xl px-4 py-8 sm:py-10 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-5 gap-8">
-            {/* Brand column */}
-            <div className="md:col-span-2 space-y-4">
-              <Logo size="md" variant="full" />
-              <p className="text-sm text-foreground-secondary max-w-sm">
-                QuizNurse provides structured exam preparation, clinical judgment training,
-                and personalized revision intelligence for nursing learners across ATI,
-                HESI, RN / PN, and TEAS tracks.
-              </p>
-              <div className="flex items-center gap-2 text-xs text-foreground-muted">
-                <ShieldCheck className="w-4 h-4 text-brand-teal" />
-                <span>Evidence-based clinical education architecture</span>
-              </div>
-            </div>
-
-            {/* Examination Tracks */}
-            <div>
-              <h4 className="font-brand font-bold text-sm text-foreground mb-3">
-                Exam Tracks
-              </h4>
-              <ul className="space-y-2 text-sm text-foreground-secondary">
-                <li><Link href="/exams?track=RN" className="hover:text-primary">RN Examinations</Link></li>
-                <li><Link href="/exams?track=PN_LPN" className="hover:text-primary">LPN / PN Tracks</Link></li>
-                <li><Link href="/exams?category=ATI" className="hover:text-primary">ATI Subject Sets</Link></li>
-                <li><Link href="/exams?category=HESI" className="hover:text-primary">HESI Specialties</Link></li>
-                <li><Link href="/exams?category=ExitPredictor" className="hover:text-primary">Exit Predictor Exams</Link></li>
-                <li><Link href="/nclex" className="hover:text-primary">RN &amp; PN Licensure</Link></li>
-                <li><Link href="/teas" className="hover:text-primary">TEAS Prep</Link></li>
-              </ul>
-            </div>
-
-            {/* Learning Hub */}
-            <div>
-              <h4 className="font-brand font-bold text-sm text-foreground mb-3">
-                Learning Tools
-              </h4>
-              <ul className="space-y-2 text-sm text-foreground-secondary">
-                <li><Link href="/study" className="hover:text-primary">Study Hub</Link></li>
-                <li><Link href="/care-plans" className="hover:text-primary">Care Plans</Link></li>
-                <li><Link href="/mark-k" className="hover:text-primary">Mark K. Review</Link></li>
-                <li><Link href="/community" className="hover:text-primary">Student Community</Link></li>
-                <li><Link href="/faq" className="hover:text-primary">Frequently Asked Questions</Link></li>
-                <li><Link href="/learner/ai-tutor" className="hover:text-primary">AI Clinical Tutor</Link></li>
-              </ul>
-            </div>
-
-            {/* Platform & Workspaces */}
-            <div>
-              <h4 className="font-brand font-bold text-sm text-foreground mb-3">
-                Platform Workspaces
-              </h4>
-              <ul className="space-y-2 text-sm text-foreground-secondary">
-                <li><Link href="/learner" className="hover:text-primary">Learner Dashboard</Link></li>
-                <li><Link href="/learner/library" className="hover:text-primary">Study Library</Link></li>
-                <li><Link href="/exam-session" className="hover:text-primary">Exam Experience Shell</Link></li>
-                <li><Link href="/design-system" className="hover:text-primary">Design System Showcase</Link></li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-12 pt-6 border-t border-border flex flex-col md:flex-row items-center justify-between text-xs text-foreground-muted gap-4">
-            <p>© {new Date().getFullYear()} QuizNurse. All rights reserved. Professional Nursing Examination Preparation.</p>
-            <p className="max-w-xl text-center md:text-right">
-              Disclaimer: QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
-            </p>
-          </div>
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          <p className="text-center text-xs leading-relaxed text-foreground-secondary">
+            © 2026 QuizNurse. All rights reserved. Professional Nursing Examination Preparation. Disclaimer: QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
+          </p>
         </div>
       </footer>
       <SeekModal open={seekOpen} onClose={() => setSeekOpen(false)} />

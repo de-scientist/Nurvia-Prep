@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Button } from "@/components/ui/button";
+import { AEO_FAQS } from "@/lib/seo/quiznurse-seo";
 import {
   HelpCircle,
   Search,
@@ -21,6 +22,12 @@ interface FaqItem {
 }
 
 const faqs: FaqItem[] = [
+  ...AEO_FAQS.map((item, idx) => ({
+    id: `aeo-${idx + 1}`,
+    category: "Exam Preparation" as const,
+    question: item.question,
+    answer: item.answer,
+  })),
   {
     id: "faq-01",
     category: "Exam Preparation",

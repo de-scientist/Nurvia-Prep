@@ -175,12 +175,37 @@ export function sanitizeInternalDestination(
     return buildFromFallback();
   }
 
-  const trimmed = rawUrl.trim();
+  let candidate = rawUrl.trim();
+  if (/[\r\n\0]/.test(candidate)) {
+    return buildFromFallback();
+  }
+
+  // Accept full URLs belonging strictly to the QuizNurse canonical HTTPS origin
+  // (or apex quiznurse.com) by normalizing them to relative paths before allowlist checks.
+  if (candidate.startsWith("https://www.quiznurse.com") || candidate.startsWith("https://quiznurse.com")) {
+    try {
+      const fullUrl = new URL(candidate);
+      if (
+        fullUrl.protocol === "https:" &&
+        (fullUrl.hostname.toLowerCase() === "www.quiznurse.com" ||
+          fullUrl.hostname.toLowerCase() === "quiznurse.com") &&
+        !fullUrl.username &&
+        !fullUrl.password
+      ) {
+        candidate = `${fullUrl.pathname || "/"}${fullUrl.search}${fullUrl.hash}`;
+      } else {
+        return buildFromFallback();
+      }
+    } catch {
+      return buildFromFallback();
+    }
+  }
+
+  const trimmed = candidate;
   if (
     !trimmed.startsWith("/") ||
     trimmed.startsWith("//") ||
-    trimmed.startsWith("/\\") ||
-    /[\r\n\0]/.test(trimmed)
+    trimmed.startsWith("/\\")
   ) {
     return buildFromFallback();
   }

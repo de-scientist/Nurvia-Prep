@@ -35,8 +35,7 @@ export async function GET() {
     const ready =
       originOk &&
       cfg.appDomainConfigured &&
-      cfg.appKeyConfigured &&
-      (process.env.NODE_ENV !== "production" || cfg.isHttps);
+      cfg.appKeyConfigured;
 
     return NextResponse.json(
       {

@@ -1,35 +1,29 @@
 import type { MetadataRoute } from "next";
+import { QUIZNURSE_SITE_URL } from "@/lib/seo/quiznurse-seo";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = "https://www.quiznurse.com";
+  const baseUrl = QUIZNURSE_SITE_URL;
   const lastModified = new Date();
 
   const publicRoutes = [
     "",
     "/exams",
+    "/nursing-exams",
+    "/nursing-exams/rn",
+    "/nursing-exams/lpn",
+    "/nursing-exams/rn-exit",
+    "/nursing-exams/lpn-exit",
     "/study",
+    "/study-guides",
     "/care-plans",
     "/mark-k",
     "/community",
     "/faq",
+    "/qotd",
     "/nclex",
     "/teas",
-    "/rn-nursing",
-    "/pages/exams/nclex-rn",
-    "/pages/exams/nclex-pn",
-    "/pages/exams/ati-teas",
-    "/pages/exams/hesi-a2",
-    "/pages/exams/lpn-nursing",
-    "/pages/exams/rn-nursing",
-    "/pages/entrance",
-    "/pages/about-us",
-    "/pages/mission",
-    "/pages/values",
-    "/pages/team",
-    "/pages/contact-us",
-    "/pages/terms-of-service",
-    "/pages/privacy",
-    "/learner/library",
+    "/privacy",
+    "/terms",
     "/sign-in",
     "/sign-up",
   ];
@@ -37,7 +31,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return publicRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified,
-    changeFrequency: route === "" || route === "/learner/library" ? "daily" : "weekly",
-    priority: route === "" ? 1.0 : route.startsWith("/learner/library") ? 0.9 : 0.8,
+    changeFrequency: route === "" || route === "/exams" ? "daily" : "weekly",
+    priority:
+      route === ""
+        ? 1.0
+        : route.startsWith("/nursing-exams/") || route === "/sign-up"
+          ? 0.9
+          : 0.8,
   }));
 }

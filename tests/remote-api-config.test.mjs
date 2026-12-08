@@ -42,7 +42,7 @@ test('2. Falls back to legacy NEXT_PUBLIC_API_URL when SKEW_LINE_DOTNET_BASE_URL
 test('3. Fails closed when no backend URL is configured (no silent localhost fallback)', () => {
   assert.throws(
     () => resolveBackendBaseUrl({}),
-    /NURVIA backend URL is not configured/
+    /(?:NURVIA|QuizNurse) backend URL is not configured/
   );
 });
 
@@ -68,7 +68,29 @@ test('5. Rejects non-HTTP/HTTPS protocols and unsupported active backend', () =>
   );
 });
 
-test('6. Enforces HTTPS when requireHttps option is enabled', () => {
+test('6. Accepts HTTP/HTTPS in production by default and enforces HTTPS only when requireHttps is enabled', () => {
+  assert.equal(
+    resolveBackendBaseUrl({
+      NODE_ENV: 'production',
+      SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
+    }),
+    'http://108.61.9.189:8008'
+  );
+  assert.equal(
+    resolveBackendBaseUrl({
+      NODE_ENV: 'production',
+      SKEW_LINE_DOTNET_BASE_URL: 'https://api.nurvia.example/',
+    }),
+    'https://api.nurvia.example'
+  );
+  assert.throws(
+    () =>
+      resolveBackendBaseUrl(
+        { NODE_ENV: 'production', SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008' },
+        { requireHttps: true }
+      ),
+    /HTTPS is required/
+  );
   assert.throws(
     () =>
       resolveBackendBaseUrl(
@@ -79,7 +101,7 @@ test('6. Enforces HTTPS when requireHttps option is enabled', () => {
   );
   assert.equal(
     resolveBackendBaseUrl(
-      { SKEW_LINE_DOTNET_BASE_URL: 'https://api.nurvia.example' },
+      { NODE_ENV: 'production', SKEW_LINE_DOTNET_BASE_URL: 'https://api.nurvia.example' },
       { requireHttps: true }
     ),
     'https://api.nurvia.example'

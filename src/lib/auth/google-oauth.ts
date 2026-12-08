@@ -75,6 +75,28 @@ export function isAllowedGoogleProviderRedirectUrl(
     parsed.protocol === 'https:' &&
     ALLOWED_GOOGLE_OAUTH_HOSTS.has(parsed.hostname.toLowerCase())
   ) {
+    const nestedRedirectUri = parsed.searchParams.get('redirect_uri');
+    if (nestedRedirectUri) {
+      try {
+        const callbackUrl = new URL(nestedRedirectUri);
+        const cbHost = callbackUrl.hostname.toLowerCase();
+        // Never allow PrepFord callback leakage
+        if (cbHost === 'prepford.com' || cbHost.endsWith('.prepford.com')) {
+          return false;
+        }
+        // In non-localhost canonical environments (e.g. production), reject localhost/HTTP callbacks
+        const isLocalCanonical =
+          canonicalOrigin &&
+          (canonicalOrigin.includes('localhost') || canonicalOrigin.includes('127.0.0.1'));
+        if (!isLocalCanonical) {
+          if (cbHost === 'localhost' || cbHost === '127.0.0.1' || callbackUrl.protocol !== 'https:') {
+            return false;
+          }
+        }
+      } catch {
+        return false;
+      }
+    }
     return true;
   }
 

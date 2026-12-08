@@ -4,5 +4,7 @@ Disallow: /api/
 Disallow: /admin/
 Disallow: /learner/settings/
 Disallow: /learner/account/
+Disallow: /exam-session/
+Disallow: /system/
 
 Sitemap: https://www.quiznurse.com/sitemap.xml

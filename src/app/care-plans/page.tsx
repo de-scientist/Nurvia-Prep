@@ -31,7 +31,6 @@ export default function CarePlansPage() {
   const [selectedSystem, setSelectedSystem] = React.useState<string>("All");
   const [selectedLetter, setSelectedLetter] = React.useState<string>("All");
   const [activeTab, setActiveTab] = React.useState<"library" | "guides">("library");
-  const [sourceNote, setSourceNote] = React.useState<string>("");
 
   React.useEffect(() => {
     let active = true;
@@ -40,11 +39,6 @@ export default function CarePlansPage() {
     }).then((result) => {
       if (!active) return;
       setPlans(result.plans);
-      if (result.remoteStatus === "loaded" && result.remoteCount > 0) {
-        setSourceNote(`Showing ${result.localCount} local + ${result.remoteCount} remote care plans.`);
-      } else {
-        setSourceNote(`Showing ${result.localCount} NURVIA clinical care plans (local-first library).`);
-      }
       setLoading(false);
     });
     return () => {
@@ -126,9 +120,6 @@ export default function CarePlansPage() {
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-border bg-surface text-sm placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
                   />
                 </div>
-                {sourceNote && (
-                  <p className="mt-2 text-[11px] text-foreground-muted">{sourceNote}</p>
-                )}
               </div>
             )}
           </div>

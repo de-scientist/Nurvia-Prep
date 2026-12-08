@@ -33,6 +33,10 @@ import { useAuth } from "@/components/auth/auth-provider";
 function getExamBrowseHref(set: StudySetItem) {
   const params = new URLSearchParams();
   if (set.pathway !== "All") params.set("track", set.pathway);
+  if (set.subject) {
+    params.set("subject", set.subject);
+    return `/exams?${params.toString()}`;
+  }
   const category = set.examTrack === "Regular"
     ? "RegularCourse"
     : set.examTrack === "NCLEX"
@@ -45,6 +49,9 @@ function getExamBrowseHref(set: StudySetItem) {
 function getExamStartHref(set: StudySetItem, isAuthenticated = false) {
   const params = new URLSearchParams();
   if (set.pathway !== "All") params.set("track", set.pathway);
+  if (set.subject) {
+    params.set("subject", set.subject);
+  }
   const category = set.examTrack === "Regular"
     ? "RegularCourse"
     : set.examTrack === "NCLEX"
@@ -52,6 +59,9 @@ function getExamStartHref(set: StudySetItem, isAuthenticated = false) {
       : set.examTrack;
   params.set("category", category);
   const target = `/learner/library?${params.toString()}`;
+  if (set.subject) {
+    return target;
+  }
   if (!isAuthenticated) {
     return `/sign-in?returnTo=${encodeURIComponent(target)}`;
   }
@@ -133,10 +143,12 @@ export default function HomePage() {
         <div className="relative z-10 mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 sm:pb-8 sm:pt-4 lg:px-8 lg:pb-10 lg:pt-5">
           <div className="grid items-center gap-8 md:gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
-              <p className="flex items-center gap-3 text-[13px] font-bold uppercase tracking-[0.22em] text-brand-teal">
-                <span aria-hidden="true" className="h-px w-10 bg-brand-teal/70" />
-                DESIGNED FOR NURSING SCHOOL EXAM SUCCESS
-                <span aria-hidden="true" className="h-px w-5 bg-brand-teal/30" />
+              <p className="flex max-w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-[clamp(0.5625rem,2.45vw,0.8125rem)] font-bold uppercase tracking-[0.06em] text-brand-teal sm:justify-start sm:gap-3 sm:tracking-[0.22em]">
+                <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-brand-teal/70 sm:block" />
+                <span className="truncate sm:overflow-visible sm:text-clip">
+                  DESIGNED FOR NURSING SCHOOL EXAM SUCCESS
+                </span>
+                <span aria-hidden="true" className="hidden h-px w-5 shrink-0 bg-brand-teal/30 sm:block" />
               </p>
               <h1
                 id="hero-heading"
@@ -149,7 +161,7 @@ export default function HomePage() {
                   <span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>
                 </span>
               </h1>
-              <p className="max-w-lg text-sm leading-relaxed text-foreground-secondary sm:text-base">
+              <p className="mx-auto max-w-lg px-2 text-center text-sm leading-relaxed text-foreground-secondary sm:mx-0 sm:px-0 sm:text-left sm:text-base">
                 Study smarter for ATI, HESI, and exit exams with flexible, self-paced practice. Master key concepts through detailed rationales, build confidence with NGN-style questions, and tailor your preparation to the way you learn best.
               </p>
               <div className="flex flex-col gap-3 pt-0.5 min-[480px]:flex-row md:flex-col lg:flex-row">
@@ -377,6 +389,42 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
+
+          <nav
+            aria-label="Primary QuizNurse learning destinations"
+            className="flex flex-wrap items-center justify-center gap-2.5 pt-2"
+          >
+            <Link
+              href="/nursing-exams/rn"
+              className="rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-foreground-secondary transition-colors hover:border-brand-teal/60 hover:text-brand-teal"
+            >
+              RN Nursing
+            </Link>
+            <Link
+              href="/nursing-exams/lpn"
+              className="rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-foreground-secondary transition-colors hover:border-brand-teal/60 hover:text-brand-teal"
+            >
+              LPN Nursing
+            </Link>
+            <Link
+              href="/nursing-exams/rn-exit"
+              className="rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-foreground-secondary transition-colors hover:border-brand-teal/60 hover:text-brand-teal"
+            >
+              RN Exit Exams
+            </Link>
+            <Link
+              href="/nursing-exams/lpn-exit"
+              className="rounded-full border border-border bg-surface px-4 py-1.5 text-xs font-semibold text-foreground-secondary transition-colors hover:border-brand-teal/60 hover:text-brand-teal"
+            >
+              LPN Exit Exams
+            </Link>
+            <Link
+              href={ROUTES.signUp}
+              className="rounded-full border border-brand-teal/40 bg-brand-teal/10 px-4 py-1.5 text-xs font-semibold text-brand-teal transition-colors hover:bg-brand-teal/20"
+            >
+              Sign Up
+            </Link>
+          </nav>
         </div>
       </section>
 
@@ -554,7 +602,7 @@ export default function HomePage() {
               PURPOSE-BUILT STUDY ENGINE
             </span>
             <h2 className="font-brand text-3xl sm:text-4xl font-extrabold text-foreground">
-              Built for How Nursing Students Truly Learn
+              Built to Help Nursing Students Master Every Exam
             </h2>
             <p className="text-sm sm:text-base text-foreground-secondary">
               Unlike static quiz dumps, QuizNurse adapts to your immediate study goal—whether you are dissecting a complex case or taking a proctored simulation.

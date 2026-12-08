@@ -38,6 +38,7 @@ export interface StudySetItem {
   category: "FUNDAMENTALS" | "CORE SERIES" | "SPECIALTIES" | "NURSING MATH" | "EXIT EXAM" | "NCLEX RN" | "Nursing Practice" | "LPN ATI Maternity" | "RN Regular Foundations of Nursing" | "RN Regular Microbiology";
   pathway: "RN" | "PN_LPN" | "RN_Exit" | "PN_Exit" | "All";
   examTrack: "ATI" | "HESI" | "NCLEX" | "Regular";
+  subject?: string;
   badge: "Free" | "Included" | "Proctored";
   hasRationales: boolean;
   hasNgnFormat: boolean;
@@ -342,6 +343,7 @@ export const initialStudySets: StudySetItem[] = [
     category: "CORE SERIES",
     pathway: "RN",
     examTrack: "ATI",
+    subject: "Leadership",
     badge: "Free",
     hasRationales: true,
     hasNgnFormat: true,

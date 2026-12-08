@@ -56,17 +56,15 @@ test('1. Application identity fails closed when SKEW_LINE_APP_KEY or SKEW_LINE_A
   assert.equal(spaceIdentity.appKey, 'app key with space');
 });
 
-test('2. Production mode rejects HTTP backend origin and requires complete identity', () => {
-  assert.throws(
-    () =>
-      validateServerConfiguration({
-        NODE_ENV: 'production',
-        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008',
-        SKEW_LINE_APP_KEY: 'test-key',
-        SKEW_LINE_APP_DOMAIN: 'https://nurvia-black.vercel.app',
-      }),
-    (err) => err instanceof BackendConfigurationError && err.code === 'INSECURE_PRODUCTION_ORIGIN'
-  );
+test('2. Production mode accepts HTTP and HTTPS backend origins when complete identity is configured', () => {
+  const validHttp = validateServerConfiguration({
+    NODE_ENV: 'production',
+    SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
+    SKEW_LINE_APP_KEY: 'test-key',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+  });
+  assert.equal(validHttp.backendBaseUrl, 'http://108.61.9.189:8008');
+  assert.equal(validHttp.appDomain, 'https://www.quiznurse.com');
 
   const valid = validateServerConfiguration({
     NODE_ENV: 'production',
@@ -90,11 +88,12 @@ test('3. getSkewLineServerConfig reports status flags without leaking secrets', 
   assert.equal(JSON.stringify(cfg).includes('SUPER_SECRET_NURVIA_KEY'), false);
 });
 
-test('4. next.config.mjs enforces HTTPS in production and removes direct /api/backend rewrite', () => {
+test('4. next.config.ts validates backend URL without forcing HTTPS in production and removes direct /api/backend rewrite', () => {
   const nextConfigSrc = fs.existsSync(path.join(webDir, 'next.config.mjs'))
     ? readRel('next.config.mjs')
     : readRel('next.config.ts');
-  assert.equal(nextConfigSrc.includes("requireHttps: process.env.NODE_ENV === 'production'"), true);
+  assert.equal(nextConfigSrc.includes('resolveBackendBaseUrl(process.env)'), true);
+  assert.equal(nextConfigSrc.includes("requireHttps: process.env.NODE_ENV === 'production'"), false);
   assert.equal(nextConfigSrc.includes("source: '/api/backend/:path*'"), false);
 });
 

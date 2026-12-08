@@ -39,8 +39,8 @@ export default function LPNExamPathwayPage() {
         <div className="container mx-auto max-w-5xl px-4 sm:px-6">
           {/* Breadcrumb */}
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-4">
-            <Link href="/learner" className="hover:underline">
-              Dashboard
+            <Link href="/" className="hover:underline">
+              Home
             </Link>
             <span>/</span>
             <Link href="/nursing-exams" className="hover:underline">
@@ -63,14 +63,14 @@ export default function LPNExamPathwayPage() {
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
-              <Link href="/learner/pn">
+              <Link href="/exams?track=PN_LPN">
                 <Button className="rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold px-5 py-2.5">
-                  Launch PN Exam Workspace
+                  Browse LPN Practice Exams
                 </Button>
               </Link>
-              <Link href="/learner/pn-exit">
+              <Link href="/nursing-exams/lpn-exit">
                 <Button variant="outline" className="rounded-xl border-teal-300 text-teal-100 hover:bg-teal-800/40 font-semibold px-5 py-2.5">
-                  PN Exit Predictors
+                  LPN Exit Predictors
                 </Button>
               </Link>
               <Link href="/learner/library?pathway=PN_LPN">

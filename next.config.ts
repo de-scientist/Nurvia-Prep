@@ -4,11 +4,9 @@ import type { NextConfig } from "next";
 // @ts-ignore
 import { resolveBackendBaseUrl } from "./src/lib/api-config.mjs";
 
-// Validate backend URL and enforce HTTPS in production
+// Validate backend URL (supports both HTTP and HTTPS in production)
 try {
-  resolveBackendBaseUrl(process.env, {
-    requireHttps: process.env.NODE_ENV === 'production',
-  });
+  resolveBackendBaseUrl(process.env);
 } catch {
   // Allow build/eval when env vars are not set during test execution
 }
@@ -124,20 +122,6 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders,
-      },
-    ];
-  },
-  async redirects() {
-    return [
-      {
-        source: "/nclex",
-        destination: "https://www.prepford.com/",
-        permanent: false,
-      },
-      {
-        source: "/nclex/:path*",
-        destination: "https://www.prepford.com/",
-        permanent: false,
       },
     ];
   },

@@ -15,7 +15,15 @@ assert.match(mediaRoute, /ALLOWED_MEDIA_PREFIXES/);
 assert.match(mediaRoute, /SAFE_CONTENT_TYPE_PREFIXES/);
 assert.match(mediaRoute, /X-Content-Type-Options/);
 assert.match(mediaRoute, /buildSiteHeaders/);
-console.log('[PASS] 1. /api/media/[...path] enforces prefix allowlist, traversal guard, and nosniff');
+assert.ok(
+  mediaRoute.includes('resolveBackendBaseUrl(process.env)'),
+  'media route must resolve backend base URL via shared resolver'
+);
+assert.ok(
+  !mediaRoute.includes("requireHttps: process.env.NODE_ENV === 'production'"),
+  'media route must not enforce production-only HTTPS override'
+);
+console.log('[PASS] 1. /api/media/[...path] enforces prefix allowlist, traversal guard, nosniff, and supports HTTP backend');
 
 const parityDir = fs.existsSync(path.join(baseDir, 'docs/architecture/qlex-nurvia-parity'))
   ? path.join(baseDir, 'docs/architecture/qlex-nurvia-parity')

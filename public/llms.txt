@@ -1,0 +1,26 @@
+# QuizNurse
+
+> QuizNurse is an independent nursing examination preparation platform helping RN and LPN nursing students practice for course exams, ATI and HESI assessments, and exit predictor examinations with clinical rationales and Next Generation (NGN) question formats.
+
+Canonical Domain: https://www.quiznurse.com
+Contact: support@quiznurse.com
+
+## Primary Public Destinations
+
+- [Home](https://www.quiznurse.com/): Overview of QuizNurse, interactive Quick Practice preview, RN and LPN pathways, study sets, and core learning modes (Review, Exam, Tutor).
+- [RN Nursing](https://www.quiznurse.com/nursing-exams/rn): RN nursing examination preparation, Clinical Judgment Measurement Model (CJMM) overview, and RN study resources.
+- [LPN Nursing](https://www.quiznurse.com/nursing-exams/lpn): LPN/LVN nursing examination preparation, scope-of-practice guidelines, and PN study resources.
+- [RN Exit Exams](https://www.quiznurse.com/nursing-exams/rn-exit): RN exit examination preparation covering ATI Comprehensive Predictor and HESI RN Exit style assessments.
+- [LPN Exit Exams](https://www.quiznurse.com/nursing-exams/lpn-exit): LPN/PN exit examination preparation covering ATI PN Comprehensive Predictor and HESI PN Exit style assessments.
+- [Sign Up](https://www.quiznurse.com/sign-up): Create a QuizNurse learner account to access practice examinations and study tools.
+
+## Additional Public Resources
+
+- [Examination Library](https://www.quiznurse.com/exams): Filterable nursing practice exam library by pathway (RN, LPN, RN Exit, LPN Exit), subject, and exam body (ATI, HESI, Core).
+- [Care Plans Library](https://www.quiznurse.com/care-plans): NANDA-aligned clinical nursing care plans organized by body system and writing guides.
+- [Study Guides](https://www.quiznurse.com/study-guides): Structured nursing study guides across core clinical subjects.
+- [FAQ](https://www.quiznurse.com/faq): Frequently asked questions about QuizNurse, RN/LPN pathways, ATI/HESI preparation, exit exams, and NGN scoring.
+
+## Disclaimer
+
+QuizNurse is an independent educational preparation platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. All rationales and study materials are intended solely for academic study.

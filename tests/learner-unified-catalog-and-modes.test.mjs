@@ -112,17 +112,17 @@ assert.ok(
 );
 console.log('[PASS] 3. Review mode fallback prevention verified.');
 
-// 4. PrepFord External Redirection Test
-console.log('4. Verifying NCLEX Redirection to PrepFord...');
+// 4. QuizNurse /nclex Internal Routing & Explicit External PrepFord Link Test
+console.log('4. Verifying /nclex stays on QuizNurse without redirecting to PrepFord...');
 const nextConfigSrc = fs.readFileSync(path.join(ROOT, 'next.config.ts'), 'utf8');
-assert.ok(nextConfigSrc.includes('/nclex') && nextConfigSrc.includes('https://www.prepford.com/'), 'next.config.ts must redirect /nclex to PrepFord');
+assert.ok(!nextConfigSrc.includes('https://www.prepford.com'), 'next.config.ts must not redirect /nclex to PrepFord');
 
 const nclexPageSrc = fs.readFileSync(path.join(ROOT, 'src/app/nclex/page.tsx'), 'utf8');
-assert.ok(nclexPageSrc.includes('https://www.prepford.com/'), 'src/app/nclex/page.tsx must direct learners to PrepFord');
+assert.ok(!nclexPageSrc.includes('https://www.prepford.com'), 'src/app/nclex/page.tsx must stay on QuizNurse and not redirect to PrepFord');
 
 const learnerShellSrc = fs.readFileSync(path.join(ROOT, 'src/components/layout/learner-shell.tsx'), 'utf8');
-assert.ok(learnerShellSrc.includes('https://www.prepford.com/'), 'learner-shell must link NCLEX Prep Hub externally to PrepFord');
-console.log('[PASS] 4. PrepFord NCLEX external redirection verified.');
+assert.ok(learnerShellSrc.includes('https://www.prepford.com/'), 'learner-shell preserves explicit external PrepFord link');
+console.log('[PASS] 4. /nclex QuizNurse internal routing & explicit external PrepFord link verified.');
 
 // 5. SubjectCard Unified RN/PN Dropdown CTA Test
 console.log('5. Verifying SubjectCard Unified RN/PN CTA Selection...');

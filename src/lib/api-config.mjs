@@ -172,6 +172,9 @@ export function resolveSocialCompleteUrl(env = process.env, options = {}) {
  * Resolves and validates the remote .NET / LexmaCasto backend base URL from SKEW_LINE or legacy env vars.
  * Throws explicitly if missing, malformed, or using an unsupported protocol/backend.
  *
+ * Both `http:` and `https:` are supported by default, including in production.
+ * HTTPS enforcement is optional and explicitly requested through `options.requireHttps`.
+ *
  * @param {Record<string, string | undefined>} [env]
  * @param {{ requireHttps?: boolean }} [options]
  * @returns {string}
@@ -213,12 +216,11 @@ export function resolveBackendBaseUrl(env = process.env, options = {}) {
     );
   }
 
-  const isProduction = env.NODE_ENV === 'production';
-  const requireHttps = options.requireHttps ?? isProduction;
+  const requireHttps = Boolean(options.requireHttps);
 
   if (requireHttps && parsed.protocol !== 'https:') {
     throw new BackendConfigurationError(
-      'HTTPS is required for production authentication-bearing traffic. Configure an https:// reverse proxy for SKEW_LINE_DOTNET_BASE_URL.',
+      'HTTPS is required when requireHttps is enabled. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.',
       'INSECURE_PRODUCTION_ORIGIN'
     );
   }
