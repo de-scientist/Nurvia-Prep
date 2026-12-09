@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
+import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import { createAutosaveTracker } from "@/lib/attempts/autosave-tracker.mjs";
 import { TutorModePanel } from "@/components/exam/TutorModePanel";
 import { ExamLoadingScreen } from "@/components/exam/ExamLoadingScreen";
@@ -81,9 +82,9 @@ type DeliveryMode = "Review" | "Exam" | "Tutor";
 type LayoutPolicy = "AllInOneOnly" | "SequentialOnly" | "Both" | null;
 
 function formatUtcTimestamp(iso?: string | null): string {
-  if (!iso) return "â€”";
+  if (!iso) return "—";
   const parsed = new Date(iso);
-  if (Number.isNaN(parsed.getTime())) return "â€”";
+  if (Number.isNaN(parsed.getTime())) return "—";
   return parsed.toLocaleString(undefined, {
     dateStyle: "medium",
     timeStyle: "short",
@@ -99,7 +100,7 @@ function formatAllocatedMinutes(minutes?: number | null): string {
 
 function formatElapsedDuration(seconds?: number | null): string {
   if (typeof seconds !== "number" || !Number.isFinite(seconds) || seconds < 0) {
-    return "â€”";
+    return "—";
   }
   const total = Math.floor(seconds);
   const mins = Math.floor(total / 60);
@@ -282,13 +283,15 @@ function ExamSessionContent() {
   // Query subscription & trial status on mount
   React.useEffect(() => {
     let cancelled = false;
-    fetch("/api/subscriptions/status", { cache: "no-store" })
-      .then((r) => r.json())
+    fetchSubscriptionStatus({ endpoint: "/api/subscriptions/status" })
       .then((data) => {
         if (cancelled) return;
-        if (data?.entitlement && !data.entitlement.allowed && data.trial) {
+        if (data?.trial && (data.isTrial || !data.allowed)) {
           setIsTrialSession(true);
           setTrialQuestionsRemaining(data.trial.remaining);
+          if (data.trial.isExhausted && !data.allowed) {
+            setIsTrialGateOpen(true);
+          }
         }
       })
       .catch(() => {});
@@ -1747,6 +1750,11 @@ function ExamSessionContent() {
                     [q.id]: evaluatedAnswer,
                   }));
                 }}
+                onTrialExhausted={() => setIsTrialGateOpen(true)}
+                onTrialStatusUpdate={(remaining) => {
+                  setIsTrialSession(true);
+                  setTrialQuestionsRemaining(remaining);
+                }}
               />
             )}
 
@@ -1961,7 +1969,7 @@ function ExamSessionContent() {
                 <CheckCircle2 className="w-5 h-5 text-brand-teal shrink-0 mt-0.5" />
                 <div className="text-xs text-foreground-secondary space-y-1">
                   <p className="font-brand font-bold text-sm text-foreground">
-                    {isPreview ? "Admin Preview â€” Content Validation" : "Review Mode â€” Study Session"}
+                    {isPreview ? "Admin Preview — Content Validation" : "Review Mode — Study Session"}
                   </p>
                   <p>
                     {isPreview

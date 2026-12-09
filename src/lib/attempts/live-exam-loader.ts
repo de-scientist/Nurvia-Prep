@@ -948,7 +948,7 @@ export async function ensureAttemptLoaded(
     }
     if (
       preferredMode === 'Tutor' &&
-      (owned.modePermissions?.canTutor || owned.status === 'Submitted' || owned.status === 'Graded')
+      (owned.status === 'Submitted' || owned.status === 'Graded' || owned.status === 'Expired')
     ) {
       owned.deliveryMode = 'Tutor';
     } else if (

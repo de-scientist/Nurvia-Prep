@@ -4,7 +4,7 @@ import { attemptStore } from '@/lib/attempts/attempt-store';
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
 import { normalizeExamModeParam } from '@/lib/attempts/exam-mode-utils.mjs';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
-import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import { checkAttemptEntitlementOrTrial } from '@/lib/subscriptions/attempt-entitlement-guard';
 
 export async function GET(
   request: NextRequest,
@@ -48,21 +48,27 @@ export async function GET(
     );
   }
 
-  const entitlement = await verifyLearnerEntitlement({
-    session: learner.session,
+  const access = await checkAttemptEntitlementOrTrial({
+    learner,
+    attempt: loaded.attempt,
     mode: loaded.attempt.deliveryMode === 'Tutor' ? 'Tutor' : 'Exam',
-    pathway: loaded.attempt.pathway,
+    scope: 'session',
     siteMeta,
-    isSuperadmin: learner.role === 'Superadmin',
-    isEmailVerified: Boolean(learner.emailVerified),
   });
 
-  if (!entitlement.allowed) {
+  if (!access.allowed) {
     return NextResponse.json(
       {
         success: false,
-        message: entitlement.reason || 'Active subscription required to access this examination attempt.',
-        errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
+        message: access.message,
+        errorCode: access.errorCode,
+        ...(access.freeTrialExhausted ? {
+          freeTrialExhausted: true,
+          pathway: access.pathway,
+          examId: access.examId,
+          remaining: access.remaining,
+          totalAnswered: access.totalAnswered,
+        } : {}),
       },
       { status: 403, headers: NO_STORE_HEADERS }
     );

@@ -3,6 +3,7 @@ import { NO_STORE_HEADERS, resolveAttemptLearner } from '@/lib/attempts/auth-hel
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
 import { getTutorConversationForAttempt } from '@/lib/attempts/tutor-service';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
+import { checkAttemptEntitlementOrTrial } from '@/lib/subscriptions/attempt-entitlement-guard';
 
 export async function GET(
   request: NextRequest,
@@ -13,6 +14,17 @@ export async function GET(
     return NextResponse.json(
       { success: false, message: 'Authentication is required.', errorCode: 'UNAUTHORIZED' },
       { status: 401, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (learner.emailVerified === false) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Email verification is required before accessing Tutor conversations.',
+        errorCode: 'UNVERIFIED_EMAIL',
+      },
+      { status: 403, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -40,6 +52,38 @@ export async function GET(
       { success: false, message: loaded.message, errorCode: loaded.errorCode },
       { status: loaded.status, headers: NO_STORE_HEADERS }
     );
+  }
+
+  const isTerminal =
+    loaded.attempt.status === 'Submitted' ||
+    loaded.attempt.status === 'Graded' ||
+    loaded.attempt.status === 'Expired';
+
+  if (!isTerminal) {
+    const access = await checkAttemptEntitlementOrTrial({
+      learner,
+      attempt: loaded.attempt,
+      mode: 'Tutor',
+      scope: 'session',
+      siteMeta,
+    });
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+          errorCode: access.errorCode,
+          ...(access.freeTrialExhausted ? {
+            freeTrialExhausted: true,
+            pathway: access.pathway,
+            examId: access.examId,
+            remaining: access.remaining,
+            totalAnswered: access.totalAnswered,
+          } : {}),
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
   }
 
   const res = getTutorConversationForAttempt(loaded.attempt, learner.userId, questionId);

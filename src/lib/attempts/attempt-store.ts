@@ -1042,6 +1042,35 @@ class AttemptStore {
     });
   }
 
+  /**
+   * Authoritative server-side check for whether a learner currently has an active
+   * (non-terminal) Exam Mode attempt in progress.
+   */
+  hasActiveExamModeAttempt(userId: string, attemptId?: string): boolean {
+    if (!userId) return false;
+    if (attemptId) {
+      const specific = this.attempts.get(attemptId);
+      if (
+        specific &&
+        specific.userId === userId &&
+        specific.deliveryMode === 'Exam' &&
+        (specific.status === 'Created' || specific.status === 'InProgress')
+      ) {
+        return true;
+      }
+    }
+    for (const a of this.attempts.values()) {
+      if (
+        a.userId === userId &&
+        a.deliveryMode === 'Exam' &&
+        (a.status === 'Created' || a.status === 'InProgress')
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   // ─────────────────────────────────────────────────────────────────────────────
   // INTERNAL EVALUATION HELPERS
   // ─────────────────────────────────────────────────────────────────────────────

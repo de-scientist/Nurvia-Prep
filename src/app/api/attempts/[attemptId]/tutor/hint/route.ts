@@ -4,6 +4,7 @@ import { attemptStore } from '@/lib/attempts/attempt-store';
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
+import { checkAttemptEntitlementOrTrial } from '@/lib/subscriptions/attempt-entitlement-guard';
 import type { TutorStage } from '@/lib/api-types';
 
 const ALLOWED_STAGES: TutorStage[] = ['FirstHint', 'GuidedReasoning', 'ExplainConcept'];
@@ -25,6 +26,17 @@ export async function POST(
     return NextResponse.json(
       { success: false, message: 'Authentication is required.', errorCode: 'UNAUTHORIZED' },
       { status: 401, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (learner.emailVerified === false) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Email verification is required before using Tutor hints.',
+        errorCode: 'UNVERIFIED_EMAIL',
+      },
+      { status: 403, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -63,8 +75,16 @@ export async function POST(
         { status: 403, headers: NO_STORE_HEADERS }
       );
     }
-    if (loaded.attempt.deliveryMode !== 'Tutor') {
-      loaded.attempt.deliveryMode = 'Tutor';
+    if (loaded.attempt.deliveryMode === 'Exam') {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            'Tutor hints are locked while an Examination is actively in progress in Exam mode. Submit your examination to unlock Review & Tutor.',
+          errorCode: 'TUTOR_LOCKED_DURING_ACTIVE_EXAM',
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
     }
   } else if (loaded.attempt.allowReview === false) {
     return NextResponse.json(
@@ -80,7 +100,7 @@ export async function POST(
   }
 
   const body = await request.json().catch(() => null);
-  if (!body || typeof body.questionId !== 'string' || !ALLOWED_STAGES.includes(body.stage)) {
+  if (!body || typeof body.questionId !== 'string' || !body.questionId.trim() || !ALLOWED_STAGES.includes(body.stage)) {
     return NextResponse.json(
       {
         success: false,
@@ -89,6 +109,34 @@ export async function POST(
       },
       { status: 400, headers: NO_STORE_HEADERS }
     );
+  }
+
+  if (!isTerminal) {
+    const access = await checkAttemptEntitlementOrTrial({
+      learner,
+      attempt: loaded.attempt,
+      mode: 'Tutor',
+      scope: 'tutor_action',
+      questionId: body.questionId.trim(),
+      siteMeta,
+    });
+    if (!access.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: access.message,
+          errorCode: access.errorCode,
+          ...(access.freeTrialExhausted ? {
+            freeTrialExhausted: true,
+            pathway: access.pathway,
+            examId: access.examId,
+            remaining: access.remaining,
+            totalAnswered: access.totalAnswered,
+          } : {}),
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
   }
 
   const result = attemptStore.getTutorHint(

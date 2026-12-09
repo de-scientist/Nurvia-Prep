@@ -11,7 +11,7 @@ import {
   buildStrataEndpointPath,
 } from '@/lib/lexmacasto/contracts';
 import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
-import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import { checkAttemptEntitlementOrTrial } from '@/lib/subscriptions/attempt-entitlement-guard';
 
 export async function POST(
   request: NextRequest,
@@ -59,21 +59,20 @@ export async function POST(
       );
     }
 
-    const entitlement = await verifyLearnerEntitlement({
-      session: learner.session,
+    const access = await checkAttemptEntitlementOrTrial({
+      learner,
+      attempt: loaded.attempt,
       mode: loaded.attempt.deliveryMode === 'Tutor' ? 'Tutor' : 'Exam',
-      pathway: loaded.attempt.pathway,
+      scope: 'submit',
       siteMeta,
-      isSuperadmin: learner.role === 'Superadmin',
-      isEmailVerified: Boolean(learner.emailVerified),
     });
 
-    if (!entitlement.allowed) {
+    if (!access.allowed) {
       return NextResponse.json(
         {
           success: false,
-          message: entitlement.reason || 'Active subscription required to submit attempt.',
-          errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
+          message: access.message,
+          errorCode: access.errorCode,
         },
         { status: 403, headers: NO_STORE_HEADERS }
       );

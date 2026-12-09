@@ -249,13 +249,21 @@ export function validateSataSelection(
     return { isValid: true, requiredCount, selectedCount };
   }
 
-  // Fail closed: SATA must never be evaluated when its exact required
-  // selection count cannot be established from authoritative metadata or text.
+  // When no explicit count is specified in the stem/instructions and authoritative
+  // answer-key metadata is withheld (e.g. Exam Mode pre-submission sanitization),
+  // require at least 1 selected option rather than blocking valid submissions.
+  if (selectedCount === 0) {
+    return {
+      isValid: false,
+      requiredCount: null,
+      selectedCount: 0,
+      message: "Please select at least one answer before continuing.",
+    };
+  }
+
   return {
-    isValid: false,
+    isValid: true,
     requiredCount: null,
     selectedCount,
-    message:
-      "The required number of answers could not be verified for this question. Please contact support rather than submitting an incomplete response.",
   };
 }

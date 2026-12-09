@@ -3,7 +3,7 @@ import { NO_STORE_HEADERS, resolveAttemptLearner } from '@/lib/attempts/auth-hel
 import { attemptStore } from '@/lib/attempts/attempt-store';
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
-import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import { checkAttemptEntitlementOrTrial } from '@/lib/subscriptions/attempt-entitlement-guard';
 
 export async function GET(
   request: NextRequest,
@@ -42,21 +42,27 @@ export async function GET(
     );
   }
 
-  const entitlement = await verifyLearnerEntitlement({
-    session: learner.session,
+  const access = await checkAttemptEntitlementOrTrial({
+    learner,
+    attempt: loaded.attempt,
     mode: 'Tutor',
-    pathway: loaded.attempt.pathway,
+    scope: 'session',
     siteMeta,
-    isSuperadmin: learner.role === 'Superadmin',
-    isEmailVerified: Boolean(learner.emailVerified),
   });
 
-  if (!entitlement.allowed) {
+  if (!access.allowed) {
     return NextResponse.json(
       {
         success: false,
-        message: entitlement.reason || 'Active subscription required to access Tutor Mode.',
-        errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
+        message: access.message,
+        errorCode: access.errorCode,
+        ...(access.freeTrialExhausted ? {
+          freeTrialExhausted: true,
+          pathway: access.pathway,
+          examId: access.examId,
+          remaining: access.remaining,
+          totalAnswered: access.totalAnswered,
+        } : {}),
       },
       { status: 403, headers: NO_STORE_HEADERS }
     );
@@ -80,8 +86,16 @@ export async function GET(
         { status: 403, headers: NO_STORE_HEADERS }
       );
     }
-    if (loaded.attempt.deliveryMode !== 'Tutor') {
-      loaded.attempt.deliveryMode = 'Tutor';
+    if (loaded.attempt.deliveryMode === 'Exam') {
+      return NextResponse.json(
+        {
+          success: false,
+          message:
+            'Tutor session is locked while an Examination is actively in progress in Exam mode. Submit your examination to unlock Review & Tutor.',
+          errorCode: 'TUTOR_LOCKED_DURING_ACTIVE_EXAM',
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
     }
   } else if (loaded.attempt.allowReview === false) {
     return NextResponse.json(
