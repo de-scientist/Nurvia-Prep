@@ -20,7 +20,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { SeekModal } from "@/components/common/modals/seek/SeekModal";
 import { UserAccountMenu } from "@/components/layout/user-account-menu";
 import { UserAvatar } from "@/components/shared/avatar/UserAvatar";
-import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
+import { NavbarSupportMessaging, FloatingSupportButton } from "@/components/support/NavbarSupportMessaging";
 
 interface PublicNavItem {
   name: string;
@@ -154,8 +154,8 @@ export function PublicShell({ children }: PublicShellProps) {
             >
               <Search className="h-4 w-4" />
             </button>
-            <div className="hidden md:flex items-center">
-              <NavbarSupportMessaging />
+            <div className="flex items-center">
+              <NavbarSupportMessaging listenForOpenEvent />
             </div>
             <div className="hidden md:flex items-center">
               <ThemeToggle />
@@ -383,14 +383,23 @@ export function PublicShell({ children }: PublicShellProps) {
       <main className="flex-1">{children}</main>
 
       {/* Public Footer */}
-      <footer className="border-t border-border bg-surface mt-10 transition-colors">
-        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-          <p className="text-center text-xs leading-relaxed text-foreground-secondary">
-            © 2026 QuizNurse. All rights reserved. Professional Nursing Examination Preparation. Disclaimer: QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
-          </p>
+      <footer className="mt-auto border-t border-border bg-surface transition-colors">
+        <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <p className="text-xs font-medium text-foreground-secondary">
+              © {new Date().getFullYear()} QuizNurse. All rights reserved. Professional Nursing Examination Preparation.
+            </p>
+            <div className="w-full max-w-3xl border-t border-border/60 pt-3">
+              <p className="text-xs leading-relaxed text-foreground-muted">
+                <span className="font-semibold text-foreground-secondary">Disclaimer:</span>{" "}
+                QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
+              </p>
+            </div>
+          </div>
         </div>
       </footer>
       <SeekModal open={seekOpen} onClose={() => setSeekOpen(false)} />
+      <FloatingSupportButton />
     </div>
   );
 }

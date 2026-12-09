@@ -107,7 +107,33 @@ export function filterAndSearchSupportConversations(
   });
 }
 
-export function NavbarSupportMessaging() {
+export const OPEN_SUPPORT_MESSAGING_EVENT = "quiznurse:open-support-messaging";
+
+export function FloatingSupportButton() {
+  const pathname = usePathname();
+  if (pathname !== "/") return null;
+
+  return (
+    <button
+      type="button"
+      data-testid="floating-support-messaging-button"
+      data-support-floating-trigger="true"
+      aria-label="Message Support"
+      title="Message Support"
+      onClick={() => {
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(new CustomEvent(OPEN_SUPPORT_MESSAGING_EVENT));
+        }
+      }}
+      className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-4 sm:right-6 z-40 inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#0A6265] px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-lg hover:bg-[#193B42] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 transition-all"
+    >
+      <Headphones className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>Message Support</span>
+    </button>
+  );
+}
+
+export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenForOpenEvent?: boolean }) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -116,7 +142,9 @@ export function NavbarSupportMessaging() {
   const optionalAuth = useOptionalAuth();
   const authUser = optionalAuth?.user ?? null;
   const authStatus = optionalAuth?.status ?? "unauthenticated";
-  const { user: sysUser } = useCurrentSystemUser();
+  const { user: sysUser } = useCurrentSystemUser({
+    enabled: authStatus === "authenticated" && isOpen,
+  });
 
   const currentUser = React.useMemo(() => {
     if (sysUser) {
@@ -201,6 +229,10 @@ export function NavbarSupportMessaging() {
   // Close popup when clicking outside
   React.useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-support-floating-trigger="true"]')) {
+        return;
+      }
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsOpen(false);
       }
@@ -210,6 +242,18 @@ export function NavbarSupportMessaging() {
     }
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [isOpen]);
+
+  // Allow floating support button to open/toggle this exact support dialog
+  React.useEffect(() => {
+    if (!listenForOpenEvent || typeof window === "undefined") return;
+    function handleGlobalOpen() {
+      setIsOpen((prev) => !prev);
+      setShowComposer(false);
+      setSelectedConversationId(null);
+    }
+    window.addEventListener(OPEN_SUPPORT_MESSAGING_EVENT, handleGlobalOpen);
+    return () => window.removeEventListener(OPEN_SUPPORT_MESSAGING_EVENT, handleGlobalOpen);
+  }, [listenForOpenEvent]);
 
   // Close on Escape key and restore focus to trigger
   React.useEffect(() => {

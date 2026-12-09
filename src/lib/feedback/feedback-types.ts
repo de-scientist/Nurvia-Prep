@@ -125,8 +125,8 @@ export function mapHttpStatusToFeedback(
         message:
           backendMessage ||
           (featureName
-            ? `Good news—${featureName} is currently in development. You can continue exploring the rest of Nurvia in the meantime.`
-            : 'Good news—this feature is currently in development. You can continue exploring the rest of Nurvia in the meantime.'),
+            ? `Good news—${featureName} is currently in development. You can continue exploring the rest of QuizNurse in the meantime.`
+            : 'Good news—this feature is currently in development. You can continue exploring the rest of QuizNurse in the meantime.'),
       };
 
     case 503:

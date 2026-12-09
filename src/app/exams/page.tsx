@@ -4,7 +4,6 @@ import * as React from "react";
 import { Suspense } from "react";
 import { PublicShell } from "@/components/layout/public-shell";
 import { StudyLibraryView } from "@/components/study/study-library-view";
-import { FloatingStudyChat } from "@/components/home/floating-study-chat";
 
 export default function PublicExamsPage() {
   return (
@@ -14,7 +13,6 @@ export default function PublicExamsPage() {
           <StudyLibraryView isPublic />
         </Suspense>
       </div>
-      <FloatingStudyChat />
     </PublicShell>
   );
 }
