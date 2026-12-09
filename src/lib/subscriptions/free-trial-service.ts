@@ -33,60 +33,123 @@ interface PersistedTrialRecord {
   lastUpdatedUtc: string;
 }
 
+export interface TrialPersistenceAdapter {
+  readonly kind: 'local-json' | 'custom';
+  readonly multiInstanceSafe: boolean;
+  loadAll(): Map<string, LearnerTrialState>;
+  saveAll(map: Map<string, LearnerTrialState>): void;
+}
+
 const globalTrialScope = globalThis as typeof globalThis & {
   __quiznurseTrialRegistry?: Map<string, LearnerTrialState>;
+  __quiznurseTrialAdapter?: TrialPersistenceAdapter;
+  __quiznurseTrialProdWarned?: boolean;
 };
 
 function getStorageFilePath(): string {
   return path.resolve(process.cwd(), ".data", "quiznurse-trial-records.json");
 }
 
-function loadPersistedData(): Map<string, LearnerTrialState> {
-  const map = new Map<string, LearnerTrialState>();
-  try {
-    const filePath = getStorageFilePath();
-    if (fs.existsSync(filePath)) {
-      const content = fs.readFileSync(filePath, "utf8");
-      const records: PersistedTrialRecord[] = JSON.parse(content);
-      if (Array.isArray(records)) {
-        for (const rec of records) {
-          if (rec && typeof rec.userId === "string") {
-            map.set(rec.userId.toLowerCase(), {
-              userId: rec.userId.toLowerCase(),
-              answeredQuestions: new Set(Array.isArray(rec.answeredQuestionIds) ? rec.answeredQuestionIds : []),
-              lastUpdatedUtc: rec.lastUpdatedUtc || new Date().toISOString(),
-            });
+function createLocalJsonTrialAdapter(): TrialPersistenceAdapter {
+  return {
+    kind: 'local-json',
+    multiInstanceSafe: false,
+    loadAll(): Map<string, LearnerTrialState> {
+      const map = new Map<string, LearnerTrialState>();
+      try {
+        const filePath = getStorageFilePath();
+        if (fs.existsSync(filePath)) {
+          const content = fs.readFileSync(filePath, "utf8");
+          const records: PersistedTrialRecord[] = JSON.parse(content);
+          if (Array.isArray(records)) {
+            for (const rec of records) {
+              if (rec && typeof rec.userId === "string") {
+                map.set(rec.userId.toLowerCase(), {
+                  userId: rec.userId.toLowerCase(),
+                  answeredQuestions: new Set(
+                    Array.isArray(rec.answeredQuestionIds) ? rec.answeredQuestionIds : []
+                  ),
+                  lastUpdatedUtc: rec.lastUpdatedUtc || new Date().toISOString(),
+                });
+              }
+            }
           }
         }
+      } catch (err) {
+        console.warn('[QuizNurse Trial] Failed to load local trial records:', err instanceof Error ? err.message : 'unknown error');
       }
-    }
-  } catch {
-    // Graceful fallback to memory registry
+      return map;
+    },
+    saveAll(map: Map<string, LearnerTrialState>): void {
+      try {
+        const filePath = getStorageFilePath();
+        const dir = path.dirname(filePath);
+        if (!fs.existsSync(dir)) {
+          fs.mkdirSync(dir, { recursive: true });
+        }
+        const serializable: PersistedTrialRecord[] = Array.from(map.values()).map((state) => ({
+          userId: state.userId,
+          answeredQuestionIds: Array.from(state.answeredQuestions),
+          lastUpdatedUtc: state.lastUpdatedUtc,
+        }));
+        const payload = JSON.stringify(serializable, null, 2);
+        const tempPath = `${filePath}.tmp.${process.pid}`;
+        try {
+          fs.writeFileSync(tempPath, payload, "utf8");
+          fs.renameSync(tempPath, filePath);
+        } catch {
+          try {
+            if (fs.existsSync(tempPath)) fs.unlinkSync(tempPath);
+          } catch {
+            // ignore cleanup error
+          }
+          fs.writeFileSync(filePath, payload, "utf8");
+        }
+      } catch (err) {
+        console.warn('[QuizNurse Trial] Failed to persist local trial records:', err instanceof Error ? err.message : 'unknown error');
+      }
+    },
+  };
+}
+
+function getTrialAdapter(): TrialPersistenceAdapter {
+  if (!globalTrialScope.__quiznurseTrialAdapter) {
+    globalTrialScope.__quiznurseTrialAdapter = createLocalJsonTrialAdapter();
   }
-  return map;
+  const adapter = globalTrialScope.__quiznurseTrialAdapter;
+  if (
+    process.env.NODE_ENV === 'production' &&
+    !adapter.multiInstanceSafe &&
+    !globalTrialScope.__quiznurseTrialProdWarned
+  ) {
+    globalTrialScope.__quiznurseTrialProdWarned = true;
+    console.warn(
+      '[QuizNurse Trial] Using local JSON-file trial persistence in production. This is not multi-instance/serverless safe; configure a shared persistent store when authorized.'
+    );
+  }
+  return adapter;
+}
+
+export function setTrialPersistenceAdapter(adapter: TrialPersistenceAdapter): void {
+  globalTrialScope.__quiznurseTrialAdapter = adapter;
+  globalTrialScope.__quiznurseTrialRegistry = adapter.loadAll();
+}
+
+export function getTrialPersistenceInfo(): { kind: string; multiInstanceSafe: boolean } {
+  const adapter = getTrialAdapter();
+  return {
+    kind: adapter.kind,
+    multiInstanceSafe: adapter.multiInstanceSafe,
+  };
 }
 
 function persistData(map: Map<string, LearnerTrialState>): void {
-  try {
-    const filePath = getStorageFilePath();
-    const dir = path.dirname(filePath);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    const serializable: PersistedTrialRecord[] = Array.from(map.values()).map((state) => ({
-      userId: state.userId,
-      answeredQuestionIds: Array.from(state.answeredQuestions),
-      lastUpdatedUtc: state.lastUpdatedUtc,
-    }));
-    fs.writeFileSync(filePath, JSON.stringify(serializable, null, 2), "utf8");
-  } catch {
-    // Non-fatal if disk write fails in constrained environments
-  }
+  getTrialAdapter().saveAll(map);
 }
 
 function getTrialRegistry(): Map<string, LearnerTrialState> {
   if (!globalTrialScope.__quiznurseTrialRegistry) {
-    globalTrialScope.__quiznurseTrialRegistry = loadPersistedData();
+    globalTrialScope.__quiznurseTrialRegistry = getTrialAdapter().loadAll();
   }
   return globalTrialScope.__quiznurseTrialRegistry;
 }

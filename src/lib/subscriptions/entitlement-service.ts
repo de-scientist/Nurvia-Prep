@@ -220,9 +220,19 @@ export function evaluatePackagesForLearner(
   };
 }
 
+const ENTITLEMENT_CACHE_TTL_MS = 15_000;
+const entitlementCache = new Map<string, { items: PackageRecord[]; fetchedAt: number }>();
+const entitlementInFlight = new Map<string, Promise<PackageRecord[] | null>>();
+
+function buildEntitlementSessionKey(session: CastoSessionCredentials): string {
+  return `${session.castoBadge}:${session.castoLine.slice(-16)}`;
+}
+
 /**
  * Verifies whether a learner has a valid active subscription and required feature entitlement.
  * Enforces fail-closed security: any unexpected error denies access.
+ * Uses a short 15s per-user in-memory cache + in-flight deduplication so
+ * concurrent status/start checks for the same learner do not hammer the backend.
  */
 export async function verifyLearnerEntitlement(options: {
   session: CastoSessionCredentials | null;
@@ -268,19 +278,48 @@ export async function verifyLearnerEntitlement(options: {
     };
   }
 
-  // 4. Query authoritative subscription packages from backend
+  // 4. Query authoritative subscription packages from backend (with per-user 15s cache)
   try {
-    const targetPath = buildSubscriptionEndpointPath('packages', 'discrete', {
-      dynamicPage: 1,
-      dynamicPerPage: 100,
-    });
-    const result = await lexmaCastoRequest<Record<string, unknown>>(targetPath, {
-      method: 'GET',
-      session: options.session,
-      siteMeta: options.siteMeta,
-    });
+    const cacheKey = buildEntitlementSessionKey(options.session);
+    const cached = entitlementCache.get(cacheKey);
+    if (cached && Date.now() - cached.fetchedAt < ENTITLEMENT_CACHE_TTL_MS) {
+      return evaluatePackagesForLearner(cached.items, {
+        mode: options.mode,
+        pathway: options.pathway,
+      });
+    }
 
-    if (!result.ok) {
+    let pending = entitlementInFlight.get(cacheKey);
+    if (!pending) {
+      pending = (async () => {
+        const targetPath = buildSubscriptionEndpointPath('packages', 'discrete', {
+          dynamicPage: 1,
+          dynamicPerPage: 100,
+        });
+        const result = await lexmaCastoRequest<Record<string, unknown>>(targetPath, {
+          method: 'GET',
+          session: options.session!,
+          siteMeta: options.siteMeta,
+        });
+        if (!result.ok) {
+          return null;
+        }
+        const payload = (result.data?.data ?? result.data) as Record<string, unknown> | undefined;
+        const itemsRaw = Array.isArray(payload?.items)
+          ? (payload.items as PackageRecord[])
+          : Array.isArray(result.data)
+            ? (result.data as PackageRecord[])
+            : [];
+        entitlementCache.set(cacheKey, { items: itemsRaw, fetchedAt: Date.now() });
+        return itemsRaw;
+      })().finally(() => {
+        entitlementInFlight.delete(cacheKey);
+      });
+      entitlementInFlight.set(cacheKey, pending);
+    }
+
+    const itemsRaw = await pending;
+    if (!itemsRaw) {
       return {
         allowed: false,
         status: 'Error',
@@ -288,13 +327,6 @@ export async function verifyLearnerEntitlement(options: {
         reason: 'Unable to verify subscription status with authorization service.',
       };
     }
-
-    const payload = (result.data?.data ?? result.data) as Record<string, unknown> | undefined;
-    const itemsRaw = Array.isArray(payload?.items)
-      ? (payload.items as PackageRecord[])
-      : Array.isArray(result.data)
-        ? (result.data as PackageRecord[])
-        : [];
 
     return evaluatePackagesForLearner(itemsRaw, {
       mode: options.mode,

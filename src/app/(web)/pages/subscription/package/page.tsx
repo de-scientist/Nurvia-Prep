@@ -159,7 +159,7 @@ function SubscriptionPackageCallbackContent() {
             }
 
             if (!alreadyHandled) {
-              const pathwayLabel = /^(pn_lpn|lpn|pn)$/i.test(pathway) ? "LPN/PN" : "RN";
+              const pathwayLabel = /^(pn_lpn|lpn|pn)$/i.test(pathway) ? "LPN" : "RN";
               feedback.success(
                 `Your ${pathwayLabel} pathway subscription is active! Launching ${requiredMode} Mode…`,
                 "Pathway Activated"

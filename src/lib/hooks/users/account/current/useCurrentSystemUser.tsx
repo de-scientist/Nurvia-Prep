@@ -140,15 +140,20 @@ export interface SystemUser {
   }>;
 }
 
-export const useCurrentSystemUser = () => {
+export const useCurrentSystemUser = (options?: { enabled?: boolean }) => {
+  const enabled = options?.enabled !== false;
   const [user, setUser] = useState<SystemUser | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [authenticated, setAuthenticated] = useState(false);
 
   // 👇 Action & type constants
   const FETCH_ACTION: UserAction = "CurrentFetch";
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return;
+    }
     const fetchUser = async () => {
       try {
         // console.log(`🚀 [useCurrentSystemUser] Fetching user: ${FETCH_ACTION}`);
@@ -184,7 +189,10 @@ export const useCurrentSystemUser = () => {
         // }
 
       } catch (err) {
-        console.error("❌ [useCurrentSystemUser] Failed to fetch user:", err);
+        const msg = err instanceof Error ? err.message : "";
+        if (!/authentication is required/i.test(msg)) {
+          console.error("❌ [useCurrentSystemUser] Failed to fetch user:", err);
+        }
         setUser(null);
         setAuthenticated(false);
       } finally {
@@ -193,7 +201,7 @@ export const useCurrentSystemUser = () => {
     };
 
     fetchUser();
-  }, []);
+  }, [enabled]);
 
   return {
     user,

@@ -5,6 +5,10 @@ import Link from "next/link";
 import { CheckCircle2, Sparkles } from "lucide-react";
 import { useAuth } from "@/components/auth/auth-provider";
 import { cn } from "@/lib/utils";
+import {
+  fetchSubscriptionStatus,
+  invalidateClientSubscriptionStatusCache,
+} from "@/lib/subscriptions/client-status";
 
 export interface SubscriptionStatusData {
   success: boolean;
@@ -19,52 +23,41 @@ export function NavbarSubscriptionButton() {
   const [loading, setLoading] = React.useState(true);
   const [subData, setSubData] = React.useState<SubscriptionStatusData | null>(null);
 
-  const fetchStatus = React.useCallback(async () => {
+  const fetchStatus = React.useCallback(async (forceRefresh = false) => {
     if (authStatus === "loading") {
       return;
     }
 
     if (authStatus !== "authenticated" || !user) {
+      invalidateClientSubscriptionStatusCache();
       setLoading(false);
       setSubData(null);
       return;
     }
 
     setLoading(true);
-    try {
-      const res = await fetch("/api/subscriptions/status", {
-        headers: { "Cache-Control": "no-store" },
-      });
-      const data: SubscriptionStatusData = await res.json().catch(() => ({
-        success: false,
-        status: "Error" as const,
-        allowed: false,
-      }));
-      setSubData(data);
-    } catch {
-      setSubData({
-        success: false,
-        status: "Error",
-        allowed: false,
-      });
-    } finally {
-      setLoading(false);
-    }
+    const data = await fetchSubscriptionStatus({
+      forceRefresh,
+      endpoint: "/api/subscriptions/status",
+    });
+    setSubData(data as SubscriptionStatusData);
+    setLoading(false);
   }, [authStatus, user]);
 
   React.useEffect(() => {
-    void fetchStatus();
+    void fetchStatus(false);
   }, [fetchStatus]);
 
   // Revalidate status on custom events, focus, visibility change, and storage updates
   React.useEffect(() => {
     const handleUpdate = () => {
-      void fetchStatus();
+      invalidateClientSubscriptionStatusCache();
+      void fetchStatus(true);
     };
 
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
-        void fetchStatus();
+        void fetchStatus(false);
       }
     };
 

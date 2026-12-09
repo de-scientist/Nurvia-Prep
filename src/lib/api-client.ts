@@ -1902,19 +1902,38 @@ export const nurviaApi = {
         rawItems = await this.fetchAllStrataExams({ scope: 'learner' });
       }
     } else {
-      // Path C: General catalog browse via absolute learner-scoped Strata exams
-      rawItems = await this.fetchAllStrataExams({ scope: 'learner' });
-      if (!rawItems || rawItems.length === 0) {
-        const strataRes = await this.getStrata<Record<string, any>>('exams', {
-          fetchtype: 'absolute',
-          scope: 'learner',
-          page: 1,
-          perPage: 250,
-          dynamicPage: 1,
-          dynamicPerPage: 250,
-        });
-        if (strataRes.success && strataRes.data?.items) {
-          rawItems = strataRes.data.items;
+      // Path C: Reuse cached curriculum index when available to avoid duplicate full-catalog downloads
+      const curriculum = await this.fetchCurriculumIndex();
+      const dedupedIndexedExams: Record<string, any>[] = [];
+      if (curriculum?.examsBySubjectGuid) {
+        const seenIds = new Set<string>();
+        for (const list of Object.values(curriculum.examsBySubjectGuid)) {
+          if (!Array.isArray(list)) continue;
+          for (const ex of list) {
+            const key = String(ex?.guidId ?? ex?.id ?? '').trim();
+            if (key && !seenIds.has(key)) {
+              seenIds.add(key);
+              dedupedIndexedExams.push(ex);
+            }
+          }
+        }
+      }
+      if (dedupedIndexedExams.length > 0) {
+        rawItems = dedupedIndexedExams;
+      } else {
+        rawItems = await this.fetchAllStrataExams({ scope: 'learner' });
+        if (!rawItems || rawItems.length === 0) {
+          const strataRes = await this.getStrata<Record<string, any>>('exams', {
+            fetchtype: 'absolute',
+            scope: 'learner',
+            page: 1,
+            perPage: 250,
+            dynamicPage: 1,
+            dynamicPerPage: 250,
+          });
+          if (strataRes.success && strataRes.data?.items) {
+            rawItems = strataRes.data.items;
+          }
         }
       }
     }
