@@ -132,7 +132,7 @@ export function resolveAiProviderConfig(): {
       configured: true,
       provider: 'gemini',
       apiKey: geminiKey,
-      model: process.env.NURVIA_GEMINI_MODEL?.trim() || 'gemini-2.0-flash',
+      model: process.env.NURVIA_GEMINI_MODEL?.trim() || 'gemini-3.5-flash-lite',
     };
   }
   return { configured: false, provider: 'none' };
@@ -818,7 +818,7 @@ async function tryOptionalLlmTutor(params: {
 
   const decoded = decodeQuestionAnswers(params.question, params.learnerResponse, params.keysReleased);
   const systemPrompt =
-    'You are the NURVIA Prep Clinical Nursing Tutor. Give accurate, concise, evidence-based NCLEX/nursing education reasoning grounded ONLY in the clinical question context provided. Never invent scores or change attempt records. Return clear numbered educational sections.';
+    'You are the QuizNurse Clinical Nursing Tutor. Give accurate, concise, evidence-based NCLEX/nursing education reasoning grounded ONLY in the clinical question context provided. Never invent scores or change attempt records. Return clear numbered educational sections.';
 
   const sanitizedUserPrompt = [
     `Pathway: ${params.attempt.pathway || 'Nursing'} | Subject: ${params.question.sectionName || params.attempt.subjectName || 'Clinical Nursing'}`,
@@ -1058,7 +1058,7 @@ export async function generateTutorAssistForAttempt(
     sections: llmResult ? llmResult.sections : deterministic.sections,
     practicePrompt: deterministic.practicePrompt ?? null,
     source: llmResult ? 'ai_llm' : 'grounded_clinical_coach',
-    providerLabel: llmResult ? llmResult.providerLabel : 'NURVIA Grounded Clinical Coach',
+    providerLabel: llmResult ? llmResult.providerLabel : 'QuizNurse Grounded Clinical Coach',
     isAiGenerated: Boolean(llmResult),
     officialDisclaimer: OFFICIAL_TUTOR_DISCLAIMER,
     createdAtUtc: new Date().toISOString(),
