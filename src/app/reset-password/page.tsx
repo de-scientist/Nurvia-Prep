@@ -155,7 +155,7 @@ function ResetPasswordForm() {
               </button>
             </div>
             <p className="text-[11px] text-foreground-muted">
-              Use a minimum of 12 characters combining letters, numbers, and symbols.
+              Use a minimum of 12 characters.
             </p>
           </div>
 

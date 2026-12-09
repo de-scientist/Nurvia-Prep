@@ -4,6 +4,8 @@ import { extractSiteMetadataFromRequestHeaders, lexmaCastoRequest } from '@/lib/
 import { getServerCastoSession } from '@/lib/lexmacasto/session';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
+const GUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFE_CONTEXT_PATTERN = /^[a-z0-9_-]{1,64}$/i;
 
 export async function GET(request: NextRequest) {
   const token = (request.nextUrl.searchParams.get('token') || '').trim();
@@ -14,6 +16,20 @@ export async function GET(request: NextRequest) {
   if (!token || !context) {
     return NextResponse.json(
       { success: false, message: 'Both token and context query parameters are required.', errorCode: 'VALIDATION_ERROR' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (!SAFE_CONTEXT_PATTERN.test(context)) {
+    return NextResponse.json(
+      { success: false, message: 'Invalid verification context.', errorCode: 'VALIDATION_ERROR' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (userGuidId && !GUID_PATTERN.test(userGuidId)) {
+    return NextResponse.json(
+      { success: false, message: 'Invalid user identifier format.', errorCode: 'VALIDATION_ERROR' },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }

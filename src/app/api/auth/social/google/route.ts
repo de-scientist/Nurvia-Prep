@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   BackendConfigurationError,
   CANONICAL_PRODUCTION_ORIGIN,
+  resolveApplicationIdentity,
   resolveBackendBaseUrl,
   resolveCanonicalOrigin,
 } from "@/lib/api-config.mjs";
-import { getSiteHeaders } from "@/lib/config/siteHeaders";
+import { extractSiteMetadataFromRequestHeaders } from "@/lib/lexmacasto/client";
+import { buildSiteHeaders, sanitizeHeaderValue } from "@/lib/lexmacasto/headers";
+import { getTemporaryChallenge } from "@/lib/auth/temporaryChallenge";
 import {
   classifyGoogleAuthError,
   GOOGLE_OAUTH_TX_COOKIE,
@@ -68,12 +71,24 @@ export async function GET(req: NextRequest) {
   let failureReason = "provider_unavailable";
 
   try {
-    // Strictly enforce backend HTTPS/origin policy; never fall back to insecure HTTP in production.
+    // Validate backend URL and server application identity (fail-closed if SKEW_LINE_APP_KEY/DOMAIN missing).
     const backendBaseUrl = resolveBackendBaseUrl(process.env);
-    const forwardedParams = new URLSearchParams(searchParams.toString());
-    forwardedParams.set("redirectPath", safeRedirectPath);
+    const identity = resolveApplicationIdentity(process.env);
+    const forwardedParams = new URLSearchParams({
+      context,
+      role: "Learner",
+      dashboardName: "web",
+      challenge: getTemporaryChallenge(context === "register" ? "register" : "standard_login"),
+      redirectPath: safeRedirectPath,
+    });
+    const fingerprint = sanitizeHeaderValue(searchParams.get("fingerprint"), 128);
+    const ipAddress = sanitizeHeaderValue(searchParams.get("ipAddress"), 64);
+    if (fingerprint) forwardedParams.set("fingerprint", fingerprint);
+    if (ipAddress) forwardedParams.set("ipAddress", ipAddress);
+
     const backendUrl = `${backendBaseUrl}/api/castoline/auth/social/google?${forwardedParams.toString()}`;
-    const siteHeaders = await getSiteHeaders();
+    const siteMeta = extractSiteMetadataFromRequestHeaders(req.headers, "/api/auth/social/google");
+    const siteHeaders = buildSiteHeaders(identity, siteMeta);
 
     const backendResponse = await fetch(backendUrl, {
       redirect: "manual",

@@ -52,23 +52,10 @@ export default function RecoverySocialPage() {
   const [showPin, setShowPin] = useState(false)
   const [showConfirmPin, setShowConfirmPin] = useState(false)
 
-  const [passwordRequirements, setPasswordRequirements] = useState({
-    length: false,
-    uppercase: false,
-    number: false,
-    specialChar: false,
-  })
-
   // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
   const handlePasswordInput = (value: string) => {
     setPassword(value)
-    setPasswordRequirements({
-      length: value.length >= 8,
-      uppercase: /[A-Z]/.test(value),
-      number: /\d/.test(value),
-      specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
-    })
   }
 
   const generatePassword = () => {
@@ -90,7 +77,6 @@ export default function RecoverySocialPage() {
 
     setPassword(generated)
     setConfirmPassword(generated)
-    setPasswordRequirements({ length: true, uppercase: true, number: true, specialChar: true })
   }
 
   const generatePin = (length = 16) => {
@@ -219,9 +205,8 @@ export default function RecoverySocialPage() {
       return
     }
 
-    const isPasswordStrong = Object.values(passwordRequirements).every(Boolean)
-    if (credentialMethod !== 'pin' && !isPasswordStrong) {
-      setError('Password does not meet all requirements.')
+    if (credentialMethod !== 'pin' && !password) {
+      setError('Password is required.')
       return
     }
 
@@ -493,33 +478,16 @@ export default function RecoverySocialPage() {
                         {showPassword ? <FaEyeSlash /> : <FaEye />}
                       </button>
                     </div>
-
-                    {password && (
-                      <ul className="mt-2 text-xs space-y-1">
-                        <li className={passwordRequirements.length ? 'text-[#0D9488] font-medium' : 'text-slate-500'}>
-                          {passwordRequirements.length ? '✓' : '•'} At least 8 characters
-                        </li>
-                        <li className={passwordRequirements.uppercase ? 'text-[#0D9488] font-medium' : 'text-slate-500'}>
-                          {passwordRequirements.uppercase ? '✓' : '•'} One uppercase letter (optional)
-                        </li>
-                        <li className={passwordRequirements.number ? 'text-[#0D9488] font-medium' : 'text-slate-500'}>
-                          {passwordRequirements.number ? '✓' : '•'} One number (optional)
-                        </li>
-                        <li className={passwordRequirements.specialChar ? 'text-[#0D9488] font-medium' : 'text-slate-500'}>
-                          {passwordRequirements.specialChar ? '✓' : '•'} One special character (optional)
-                        </li>
-                      </ul>
-                    )}
                   </div>
 
-                  {passwordRequirements.length && (
+                  {password.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Confirm Password</label>
                       <div className="relative">
                         <input
                           type={showConfirmPassword ? 'text' : 'password'}
                           required
-                          maxLength={24}
+                          maxLength={256}
                           value={confirmPassword}
                           onChange={(e) => setConfirmPassword(e.target.value)}
                           className={`w-full border ${

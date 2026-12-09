@@ -97,6 +97,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
   const [formError, setFormError] = useState("");
 
   const ran = useRef(false);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -177,64 +178,83 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
 
   const run = useCallback(
     async (r: string, rawToken: string, who: { userGuidId?: string; email?: string }) => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
       setPhase("checking");
       setMessage("");
 
-      const resolved = await resolveValidation({ context: r, token: rawToken, ...who });
-      if (resolved.error || !resolved.data) {
-        fail(resolved.error ?? "This verification link or code is invalid or has already been used.");
-        return;
-      }
-
-      const c: Ctx = {
-        reason: r,
-        email: resolved.data.email,
-        userGuidId: resolved.data.userGuidId,
-        code: rawToken.trim(),
-      };
-      setCtx(c);
-
-      if (CRED_REASONS.includes(r)) {
-        setPhase("credentials");
-        return;
-      }
-
-      if (EMAIL_REASONS.includes(r)) {
-        const res = await confirmEmailVerificationCode(c.userGuidId, c.email, c.code, c.reason);
-        if (res.error || res.success === false) {
+      try {
+        const resolved = await resolveValidation({ context: r, token: rawToken, ...who });
+        if (resolved.error || !resolved.data) {
           fail(
-            res.error ??
-              res.message ??
-              "Email verification could not be completed. Please request a new link."
+            resolved.error
+              ? sanitizeVerificationErrorMessage(resolved.error)
+              : "This verification link or code is invalid or has already been used."
           );
           return;
         }
-        // Broadcast to other open tabs so any waiting verification dialog rechecks
-        // against the authoritative backend and closes automatically.
-        broadcastVerificationCompleted({ email: c.email, userGuidId: c.userGuidId });
 
-        // Refresh the active authenticated session (if signed in) to confirm that
-        // the backend account status actually transitioned to verified.
-        if (authStatus === "authenticated") {
-          const resolvedStatus = await recheckVerification({ force: true });
-          if (resolvedStatus !== "verified") {
+        const c: Ctx = {
+          reason: r,
+          email: resolved.data.email,
+          userGuidId: resolved.data.userGuidId,
+          code: rawToken.trim(),
+        };
+        setCtx(c);
+
+        if (CRED_REASONS.includes(r)) {
+          setPhase("credentials");
+          return;
+        }
+
+        if (EMAIL_REASONS.includes(r)) {
+          const res = await confirmEmailVerificationCode(c.userGuidId, c.email, c.code, c.reason);
+          if (res.error || res.success === false) {
+            const rawErr = res.error ?? res.message;
             fail(
-              "Your verification code was accepted, but we couldn't confirm the updated account status yet. Please sign in or retry."
+              rawErr
+                ? sanitizeVerificationErrorMessage(rawErr)
+                : "Email verification could not be completed. Please request a new link."
             );
             return;
           }
+          // Broadcast to other open tabs so any waiting verification dialog rechecks
+          // against the authoritative backend and closes automatically.
+          broadcastVerificationCompleted({ email: c.email, userGuidId: c.userGuidId });
+
+          // Refresh the active authenticated session (if signed in) to confirm that
+          // the backend account status actually transitioned to verified.
+          if (authStatus === "authenticated") {
+            const resolvedStatus = await recheckVerification({ force: true });
+            if (resolvedStatus !== "verified") {
+              fail(
+                "Your verification code was accepted, but we couldn't confirm the updated account status yet. Please sign in or retry."
+              );
+              return;
+            }
+            setMessage(res.message ?? "Your email has been verified successfully.");
+            feedback.showSuccess(
+              "Your email address is verified. Continuing to your destination.",
+              "Email Verified"
+            );
+          } else {
+            setMessage(
+              res.message ?? "Your email has been verified successfully. Please sign in to continue."
+            );
+            feedback.showSuccess(
+              "Your email address is verified. Sign in to continue to your destination.",
+              "Email Verified"
+            );
+          }
+
+          setPhase("success");
+          return;
         }
 
-        setMessage(res.message ?? "Your email has been verified successfully.");
-        feedback.showSuccess(
-          "Your email address is verified. Continuing to your destination.",
-          "Email Verified"
-        );
-        setPhase("success");
-        return;
+        fail("Unknown validation request type.");
+      } finally {
+        inFlightRef.current = false;
       }
-
-      fail("Unknown validation request type.");
     },
     [authStatus, recheckVerification, feedback]
   );
@@ -257,6 +277,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
 
   const submitCode = (e: React.FormEvent) => {
     e.preventDefault();
+    if (inFlightRef.current || phase === "checking") return;
     if (!email.trim() || !code.trim()) return;
     void run(reason, code, { email: email.trim() });
   };

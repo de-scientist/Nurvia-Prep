@@ -56,7 +56,15 @@ function safeReturnTo() {
   return null;
 }
 
-function formatServerLoginError(errorCode?: string, message?: string): string {
+function formatServerLoginError(errorCode?: string, message?: string, errors?: string[]): string {
+  const extra = Array.isArray(errors)
+    ? errors.filter((item) => typeof item === "string" && item.trim().length > 0 && item !== message)
+    : [];
+  const formattedMessage =
+    message && extra.length > 0
+      ? `${message} (${extra.join("; ")})`
+      : message || (extra.length > 0 ? extra.join("; ") : undefined);
+
   switch (errorCode) {
     case "CHALLENGE_REQUIRED":
       return "A verification challenge is required by the security service. Please contact our support team.";
@@ -65,13 +73,13 @@ function formatServerLoginError(errorCode?: string, message?: string): string {
     case "CHALLENGE_EXPIRED":
       return "Your sign-in verification session expired. Please enter your credentials again.";
     case "INVALID_CREDENTIALS":
-      return message || "We couldn't find an account matching that email and password. Please double-check your entries or reset your password.";
+      return formattedMessage || "We couldn't find an account matching that email and password. Please double-check your entries or reset your password.";
     case "BACKEND_ERROR":
     case "NETWORK_ERROR":
     case "TIMEOUT":
-      return message || "Our authentication service is momentarily unreachable. Please take a breath and try again shortly.";
+      return formattedMessage || "Our authentication service is momentarily unreachable. Please take a breath and try again shortly.";
     default:
-      return message || "Unable to sign in. Please check your credentials and try again.";
+      return formattedMessage || "Unable to sign in. Please check your credentials and try again.";
   }
 }
 
@@ -238,7 +246,7 @@ export default function SignInPage() {
     setSubmitting(false);
 
     if (!response.success || !response.data) {
-      setError(formatServerLoginError(response.errorCode, response.message));
+      setError(formatServerLoginError(response.errorCode, response.message, response.errors));
       return;
     }
 

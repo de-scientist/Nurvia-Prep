@@ -1,27 +1,38 @@
-import { getNurviaCastoSessionHeaders } from "@/lib/lexmacasto/qlexSessionBridge";
-import { NextRequest, NextResponse } from "next/server";
-import { getBackendBaseUrl } from "@/lib/api/api/api"; // helper function to get backend URL
-import { getSiteHeaders } from "@/lib/config/siteHeaders";
+import { NextRequest, NextResponse } from 'next/server';
+import { LEXMACASTO_EXTRA_ENDPOINTS } from '@/lib/lexmacasto/contracts';
+import {
+  extractSiteMetadataFromRequestHeaders,
+  lexmaCastoRequest,
+} from '@/lib/lexmacasto/client';
+import {
+  getServerCastoSession,
+  validateSameOriginRequest,
+} from '@/lib/lexmacasto/session';
+
+const NO_STORE_HEADERS = {
+  'Cache-Control': 'no-store, no-cache, must-revalidate, private',
+  Pragma: 'no-cache',
+};
 
 // Type definitions for incoming social account recovery request
 export type SocialRecoveryRequest =
   | {
-    step: "request";
+    step: 'request';
     email: string;
-    context: "social";
+    context: 'social';
   }
   | {
-    step: "verify";
+    step: 'verify';
     email: string;
     code: string;
-    context: "social";
+    context: 'social';
   }
   | {
-    step: "reset";
+    step: 'reset';
     email: string;
     code: string;
-    context: "social";
-    loginMethod: "password" | "pin" | "both";
+    context: 'social';
+    loginMethod: 'password' | 'pin' | 'both';
     password?: string;
     passwordConfirmation?: string;
     pin?: string;
@@ -35,54 +46,63 @@ export interface RecoveryResponse {
   message?: string;
 }
 
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 export async function POST(req: NextRequest) {
-  try {
-    // Parse incoming request body
-    const body: SocialRecoveryRequest = await req.json();
-
-    // Build full backend URL for social recovery endpoint - defined at backend\app\routers.py plus the prefix in main.py
-    const backendBaseUrl = getBackendBaseUrl(); // e.g., "http://127.0.0.1:8000"
-    const backendUrl = `${backendBaseUrl}/api/castoline/auth/recovery/social`;
-
-    // Log the request URL and body for debugging
-    console.log("💡 [recovery/social route] Forwarding POST request to:", backendUrl);
-    console.log("💡 [recovery/social route] Request body:", JSON.stringify(body));
-
-    // Forward request to the actual backend
-    const backendResponse = await fetch(backendUrl, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(await getSiteHeaders()),
-        ...(await getNurviaCastoSessionHeaders()),
-      },
-      body: JSON.stringify(body),
-    });
-
-    // Log the backend response status and body for debugging
-    console.log("💡 [recovery/social route] Backend response status:", backendResponse.status);
-    const responseBody = await backendResponse.json().catch(() => ({
-      error: "Failed to Parse Backend Response ⚓",
-    }));
-
-    console.log("📌 [recovery/social route] Backend response body:", responseBody);
-
-    // Return data to frontend
-    return NextResponse.json(responseBody, { status: backendResponse.status });
-
-  } catch (err: unknown) {
-    console.error("❌ [recovery/social route] Social recovery API route error:", err);
-    const message = err instanceof Error ? err.message : "Social recovery failed";
-    return NextResponse.json({ error: message }, { status: 500 });
+  const csrf = validateSameOriginRequest(req);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { success: false, error: csrf.reason, message: csrf.reason, errorCode: 'CSRF_REJECTED' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
   }
+
+  let body: SocialRecoveryRequest;
+  try {
+    body = (await req.json()) as SocialRecoveryRequest;
+  } catch {
+    return NextResponse.json(
+      { success: false, error: 'Invalid JSON request body.', message: 'Invalid JSON request body.' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.email !== 'string' || !body.email.trim()) {
+    return NextResponse.json(
+      { success: false, error: 'Email address is required.', message: 'Email address is required.' },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const session = await getServerCastoSession();
+  const siteMeta = extractSiteMetadataFromRequestHeaders(req.headers, '/api/auth/recovery/social');
+
+  const result = await lexmaCastoRequest<Record<string, unknown>>(
+    LEXMACASTO_EXTRA_ENDPOINTS.RECOVERY_SOCIAL,
+    {
+      method: 'POST',
+      body,
+      session,
+      siteMeta,
+    }
+  );
+
+  if (!result.ok) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: result.message || 'Social recovery request failed.',
+        message: result.message || 'Social recovery request failed.',
+        errorCode: result.errorCode,
+        errors: result.errors,
+      },
+      { status: result.status, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const responsePayload =
+    result.data && typeof result.data === 'object' ? result.data : { message: result.message };
+
+  return NextResponse.json(responsePayload, {
+    status: result.status,
+    headers: NO_STORE_HEADERS,
+  });
 }
-
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-
-
-
-
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// The End By : B.L.S.M.C ;  The Winds Chase Us ⚓
-// ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

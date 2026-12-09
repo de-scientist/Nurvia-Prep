@@ -43,13 +43,6 @@ export default function RegisterPage() {
     agree: false,
   })
 
-  const [passwordRequirements, setPasswordRequirements] = useState({
-    length: false,
-    uppercase: false,
-    number: false,
-    specialChar: false,
-  })
-
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -83,15 +76,6 @@ export default function RegisterPage() {
       ...prev,
       [name]: type === 'checkbox' ? checked : value,
     }))
-
-    if (name === 'password') {
-      setPasswordRequirements({
-        length: value.length >= 6,
-        uppercase: /[A-Z]/.test(value),
-        number: /\d/.test(value),
-        specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
-      })
-    }
   }
 
   useEffect(() => {
@@ -122,21 +106,32 @@ export default function RegisterPage() {
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsLoading(true)
     setError('')
     setSuccess('')
 
+    if (!form.username.trim()) {
+      setError('Full name is required.')
+      return
+    }
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError('Please provide a valid email address.')
+      return
+    }
+    if (!form.password) {
+      setError('Password is required.')
+      return
+    }
     if (form.password !== form.confirmPassword) {
       setError('Passwords do not match. Please verify your entries.')
-      setIsLoading(false)
       return
     }
 
     if (!form.agree) {
       setError('Please accept the Terms of Service and Privacy Policy to continue.')
-      setIsLoading(false)
       return
     }
+
+    setIsLoading(true)
 
     try {
       const data = await registerUser({

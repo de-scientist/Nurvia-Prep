@@ -50,13 +50,6 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
     agree: false,
   });
 
-  const [passwordRequirements, setPasswordRequirements] = useState({
-    length: false,
-    uppercase: false,
-    number: false,
-    specialChar: false,
-  });
-
   const showPinFields = form.loginMethod === "pin" || form.loginMethod === "both";
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -87,15 +80,6 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-
-    if (name === "password") {
-      setPasswordRequirements({
-        length: value.length >= 6,
-        uppercase: /[A-Z]/.test(value),
-        number: /\d/.test(value),
-        specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
-      });
-    }
   };
 
   const handlePhoneChange = (value: string | undefined) => {
@@ -119,24 +103,29 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
     }
     password = password.split("").sort(() => 0.5 - Math.random()).join("");
     setForm((prev) => ({ ...prev, password, confirmPassword: password }));
-    setPasswordRequirements({ length: true, uppercase: true, number: true, specialChar: true });
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!form.username.trim()) {
+      setError("Please enter your name.");
+      return;
+    }
+    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      setError("Please provide a valid email address.");
+      return;
+    }
     if (!form.agree) {
       setError("You must agree to the terms to continue.");
       return;
     }
-    if (form.loginMethod !== "pin" && form.password !== form.confirmPassword) {
-      setError("Passwords do not match!");
+    if (form.loginMethod !== "pin" && !form.password) {
+      setError("Password is required.");
       return;
     }
-
-    const isPasswordStrong = Object.values(passwordRequirements).every(Boolean);
-    if (form.loginMethod !== "pin" && !isPasswordStrong) {
-      setError("Password does not meet all requirements. Please check the criteria.");
+    if (form.loginMethod !== "pin" && form.password !== form.confirmPassword) {
+      setError("Passwords do not match!");
       return;
     }
 
@@ -279,7 +268,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                     name="password"
                     required={showPinFields}
                     value={form.password}
-                    maxLength={24}
+                    maxLength={256}
                     onChange={handleChange}
                     className="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 focus:border-[#0D9488] pr-10"
                   />
@@ -287,26 +276,9 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                     {showPassword ? <FaEyeSlash /> : <FaEye />}
                   </button>
                 </div>
-
-                {form.password && (
-                  <ul className="mt-2 text-xs space-y-1">
-                    <li className={passwordRequirements.length ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                      {passwordRequirements.length ? "✓" : "•"} At Least 6 Characters
-                    </li>
-                    <li className={passwordRequirements.uppercase ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                      {passwordRequirements.uppercase ? "✓" : "•"} One Uppercase Letter (Optional)
-                    </li>
-                    <li className={passwordRequirements.number ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                      {passwordRequirements.number ? "✓" : "•"} One Number (Optional)
-                    </li>
-                    <li className={passwordRequirements.specialChar ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                      {passwordRequirements.specialChar ? "✓" : "•"} One Special Character (Optional)
-                    </li>
-                  </ul>
-                )}
               </div>
 
-              {passwordRequirements.length && (
+              {form.password.length > 0 && (
                 <div>
                   <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Confirm Password</label>
                   <div className="relative">
@@ -316,7 +288,7 @@ export default function RegisterModal({ isOpen, onClose, onSwitchToLogin }: Regi
                       required={showPinFields}
                       value={form.confirmPassword}
                       onChange={handleChange}
-                      maxLength={24}
+                      maxLength={256}
                       className={`w-full border ${
                         form.password && form.confirmPassword && form.password !== form.confirmPassword
                           ? "border-rose-400"

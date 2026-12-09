@@ -46,6 +46,8 @@ function AuthForm() {
     const [showLoginPassword, setShowLoginPassword] = useState(false);
 
     // ── Register state
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
     const [regForm, setRegForm] = useState({
         username: "",
         email: "",
@@ -53,12 +55,6 @@ function AuthForm() {
         password: "",
         confirmPassword: "",
         agree: false,
-    });
-    const [passwordRequirements, setPasswordRequirements] = useState({
-        length: false,
-        uppercase: false,
-        number: false,
-        specialChar: false,
     });
     const [showRegPassword, setShowRegPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -111,8 +107,19 @@ function AuthForm() {
 
     const handleLogin = async (e: React.FormEvent) => {
         e.preventDefault();
-        setLoginLoading(true);
         setLoginError("");
+
+        const trimmedEmail = loginForm.email.trim();
+        if (!trimmedEmail || !EMAIL_PATTERN.test(trimmedEmail)) {
+            setLoginError("Please provide a valid email address.");
+            return;
+        }
+        if (!loginForm.password) {
+            setLoginError("Please enter your password.");
+            return;
+        }
+
+        setLoginLoading(true);
 
         try {
             const credentials: LoginCredentials = {
@@ -152,15 +159,6 @@ function AuthForm() {
     const handleRegChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const { name, value, type, checked } = e.target;
         setRegForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-
-        if (name === "password") {
-            setPasswordRequirements({
-                length: value.length >= 6,
-                uppercase: /[A-Z]/.test(value),
-                number: /\d/.test(value),
-                specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
-            });
-        }
     };
 
     const handlePhoneChange = (val: string | undefined) => {
@@ -186,7 +184,6 @@ function AuthForm() {
 
         password = password.split("").sort(() => 0.5 - Math.random()).join("");
         setRegForm((prev) => ({ ...prev, password, confirmPassword: password }));
-        setPasswordRequirements({ length: true, uppercase: true, number: true, specialChar: true });
     };
 
     const handleRegister = async (e: React.FormEvent) => {
@@ -196,16 +193,20 @@ function AuthForm() {
             setRegError("Please provide your name or candidate handle.");
             return;
         }
-        if (!regForm.email.trim()) {
-            setRegError("Candidate email address is required.");
+        if (!regForm.email.trim() || !EMAIL_PATTERN.test(regForm.email.trim())) {
+            setRegError("Please provide a valid email address.");
+            return;
+        }
+        if (!regForm.password) {
+            setRegError("Password is required.");
             return;
         }
         if (regForm.password !== regForm.confirmPassword) {
             setRegError("Passwords do not match. Please verify your entries.");
             return;
         }
-        if (!Object.values(passwordRequirements).every(Boolean)) {
-            setRegError("Password must meet length, uppercase, number, and special character criteria.");
+        if (!regForm.agree) {
+            setRegError("Please accept the Terms of Service and Privacy Policy to continue.");
             return;
         }
 
@@ -495,45 +496,28 @@ function AuthForm() {
                                     </button>
                                 </div>
                                 <div className="relative">
-                                    <input
-                                        type={showRegPassword ? "text" : "password"}
-                                        name="password"
-                                        autoComplete="new-password"
-                                        required
-                                        value={regForm.password}
-                                        maxLength={128}
-                                        onChange={handleRegChange}
-                                        placeholder="Min 6 characters"
-                                        className="h-11 w-full rounded-xl border border-border bg-background px-3.5 pl-10 pr-10 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal"
-                                    />
-                                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowRegPassword(!showRegPassword)}
-                                        aria-label={showRegPassword ? "Hide password" : "Show password"}
-                                        className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-foreground-muted hover:text-foreground"
-                                    >
-                                        {showRegPassword ? <FaEyeSlash /> : <FaEye />}
-                                    </button>
+                                        <input
+                                            type={showRegPassword ? "text" : "password"}
+                                            name="password"
+                                            autoComplete="new-password"
+                                            required
+                                            value={regForm.password}
+                                            maxLength={256}
+                                            onChange={handleRegChange}
+                                            placeholder="Enter a password"
+                                            className="h-11 w-full rounded-xl border border-border bg-background px-3.5 pl-10 pr-10 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal"
+                                        />
+                                        <Lock className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowRegPassword(!showRegPassword)}
+                                            aria-label={showRegPassword ? "Hide password" : "Show password"}
+                                            className="absolute inset-y-0 right-0 flex w-10 items-center justify-center text-foreground-muted hover:text-foreground"
+                                        >
+                                            {showRegPassword ? <FaEyeSlash /> : <FaEye />}
+                                        </button>
+                                    </div>
                                 </div>
-
-                                {regForm.password && (
-                                    <ul className="grid grid-cols-2 gap-1 text-[11px] pt-1">
-                                        <li className={passwordRequirements.length ? "text-emerald-700 font-medium" : "text-foreground-muted"}>
-                                            {passwordRequirements.length ? "✓" : "•"} 6+ characters
-                                        </li>
-                                        <li className={passwordRequirements.uppercase ? "text-emerald-700 font-medium" : "text-foreground-muted"}>
-                                            {passwordRequirements.uppercase ? "✓" : "•"} 1 uppercase
-                                        </li>
-                                        <li className={passwordRequirements.number ? "text-emerald-700 font-medium" : "text-foreground-muted"}>
-                                            {passwordRequirements.number ? "✓" : "•"} 1 number
-                                        </li>
-                                        <li className={passwordRequirements.specialChar ? "text-emerald-700 font-medium" : "text-foreground-muted"}>
-                                            {passwordRequirements.specialChar ? "✓" : "•"} 1 special char
-                                        </li>
-                                    </ul>
-                                )}
-                            </div>
 
                             <div className="space-y-1.5">
                                 <label className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">

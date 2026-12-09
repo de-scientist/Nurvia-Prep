@@ -17,6 +17,7 @@ export const DEDICATED_APP_ROUTES = new Set([
   '/api/exams/diy',
   '/api/attempts/history',
   '/api/auth/account/destroy',
+  '/api/auth/reset-password',
   '/api/auth/validate',
   '/api/system/debug/routes',
   '/api/testimonials',

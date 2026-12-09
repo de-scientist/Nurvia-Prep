@@ -41,8 +41,11 @@ function formatServerRegisterError(message?: string, errors?: string[], errorCod
   if (errorCode === "CHALLENGE_EXPIRED") {
     return "Your registration session has expired. Please refresh the page and submit again.";
   }
-  if (Array.isArray(errors) && errors.length > 0 && errors[0] !== message) {
-    return `${message || "Unable to create your account."} (${errors[0]})`;
+  const distinctErrors = Array.isArray(errors)
+    ? errors.filter((item) => typeof item === "string" && item.trim().length > 0 && item !== message)
+    : [];
+  if (distinctErrors.length > 0) {
+    return `${message || "Unable to create your account."} (${distinctErrors.join("; ")})`;
   }
   return message || "We were unable to create your account right now. Please review your details and try again.";
 }

@@ -60,12 +60,6 @@ export default function AuthModal({
     confirmPassword: "",
     agree: false,
   });
-  const [passwordRequirements, setPasswordRequirements] = useState({
-    length: false,
-    uppercase: false,
-    number: false,
-    specialChar: false,
-  });
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [regLoading, setRegLoading] = useState(false);
@@ -177,15 +171,6 @@ export default function AuthModal({
   const handleRegChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setRegForm((prev) => ({ ...prev, [name]: type === "checkbox" ? checked : value }));
-
-    if (name === "password") {
-      setPasswordRequirements({
-        length: value.length >= 6,
-        uppercase: /[A-Z]/.test(value),
-        number: /\d/.test(value),
-        specialChar: /[!@#$%^&*(),.?":{}|<>]/.test(value),
-      });
-    }
   };
 
   const generatePassword = () => {
@@ -204,23 +189,29 @@ export default function AuthModal({
     }
     password = password.split("").sort(() => 0.5 - Math.random()).join("");
     setRegForm((prev) => ({ ...prev, password, confirmPassword: password }));
-    setPasswordRequirements({ length: true, uppercase: true, number: true, specialChar: true });
   };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
 
+    if (!regForm.username.trim()) {
+      setRegError("Please enter your name.");
+      return;
+    }
+    if (!regForm.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(regForm.email.trim())) {
+      setRegError("Please provide a valid email address.");
+      return;
+    }
     if (!regForm.agree) {
       setRegError("You must agree to the terms to continue.");
       return;
     }
-    if (regForm.password !== regForm.confirmPassword) {
-      setRegError("Passwords do not match!");
+    if (!regForm.password) {
+      setRegError("Password is required.");
       return;
     }
-
-    if (!Object.values(passwordRequirements).every(Boolean)) {
-      setRegError("Password does not meet all requirements. Please check the criteria.");
+    if (regForm.password !== regForm.confirmPassword) {
+      setRegError("Passwords do not match!");
       return;
     }
 
@@ -509,7 +500,7 @@ export default function AuthModal({
                         autoComplete="new-password"
                         required
                         value={regForm.password}
-                        maxLength={24}
+                        maxLength={256}
                         onChange={handleRegChange}
                         className="w-full border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 rounded-xl px-3.5 py-2.5 text-sm text-[#0F172A] dark:text-white focus:outline-none focus:ring-2 focus:ring-[#0D9488]/30 focus:border-[#0D9488] pr-10"
                       />
@@ -521,26 +512,9 @@ export default function AuthModal({
                         {showRegPassword ? <FaEyeSlash /> : <FaEye />}
                       </button>
                     </div>
-
-                    {regForm.password && (
-                      <ul className="mt-2 text-xs space-y-1">
-                        <li className={passwordRequirements.length ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                          {passwordRequirements.length ? "✓" : "•"} At Least 6 Characters
-                        </li>
-                        <li className={passwordRequirements.uppercase ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                          {passwordRequirements.uppercase ? "✓" : "•"} One Uppercase Letter
-                        </li>
-                        <li className={passwordRequirements.number ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                          {passwordRequirements.number ? "✓" : "•"} One Number
-                        </li>
-                        <li className={passwordRequirements.specialChar ? "text-[#0D9488] font-medium" : "text-slate-500"}>
-                          {passwordRequirements.specialChar ? "✓" : "•"} One Special Character
-                        </li>
-                      </ul>
-                    )}
                   </div>
 
-                  {passwordRequirements.length && (
+                  {regForm.password.length > 0 && (
                     <div>
                       <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5">Confirm Password</label>
                       <div className="relative">
@@ -551,7 +525,7 @@ export default function AuthModal({
                           required
                           value={regForm.confirmPassword}
                           onChange={handleRegChange}
-                          maxLength={24}
+                          maxLength={256}
                           className={`w-full border ${
                             regForm.password && regForm.confirmPassword && regForm.password !== regForm.confirmPassword
                               ? "border-rose-400"
