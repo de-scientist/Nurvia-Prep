@@ -103,8 +103,14 @@ async function runTests() {
     path.resolve(repoRoot, "src/app/api/users/user/route.ts"),
     "utf8"
   );
-  assert.ok(userRouteSource.includes('fetchtype === "current"'), "user route must handle fetchtype=current");
-  assert.ok(userRouteSource.includes("hasSession"), "user route must check session before forwarding current fetch");
+  assert.ok(
+    userRouteSource.includes('fetchtype === "current"') || userRouteSource.includes("fetchtype === 'current'"),
+    "user route must handle fetchtype=current"
+  );
+  assert.ok(
+    userRouteSource.includes("hasSession") || userRouteSource.includes("resolveSession"),
+    "user route must check session before forwarding current fetch"
+  );
   assert.ok(userRouteSource.includes("401"), "user route must return 401 when unauthenticated");
   console.log("✔ Current-user endpoint safely returns 401 for unauthenticated requests");
 

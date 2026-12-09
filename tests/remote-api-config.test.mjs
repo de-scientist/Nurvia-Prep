@@ -68,10 +68,18 @@ test('5. Rejects non-HTTP/HTTPS protocols and unsupported active backend', () =>
   );
 });
 
-test('6. Accepts HTTP/HTTPS in production by default and enforces HTTPS only when requireHttps is enabled', () => {
+test('6. Enforces HTTPS in production by default and allows HTTP in development unless requireHttps is enabled', () => {
+  assert.throws(
+    () =>
+      resolveBackendBaseUrl({
+        NODE_ENV: 'production',
+        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
+      }),
+    /HTTPS is required/
+  );
   assert.equal(
     resolveBackendBaseUrl({
-      NODE_ENV: 'production',
+      NODE_ENV: 'development',
       SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
     }),
     'http://108.61.9.189:8008'

@@ -56,15 +56,25 @@ test('1. Application identity fails closed when SKEW_LINE_APP_KEY or SKEW_LINE_A
   assert.equal(spaceIdentity.appKey, 'app key with space');
 });
 
-test('2. Production mode accepts HTTP and HTTPS backend origins when complete identity is configured', () => {
-  const validHttp = validateServerConfiguration({
-    NODE_ENV: 'production',
+test('2. Production mode enforces HTTPS and rejects HTTP backend origins while development accepts HTTP', () => {
+  assert.throws(
+    () =>
+      validateServerConfiguration({
+        NODE_ENV: 'production',
+        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
+        SKEW_LINE_APP_KEY: 'test-key',
+        SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+      }),
+    (err) => err instanceof BackendConfigurationError && err.code === 'INSECURE_PRODUCTION_ORIGIN'
+  );
+
+  const validDevHttp = validateServerConfiguration({
+    NODE_ENV: 'development',
     SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
     SKEW_LINE_APP_KEY: 'test-key',
-    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+    SKEW_LINE_APP_DOMAIN: 'http://localhost:3000',
   });
-  assert.equal(validHttp.backendBaseUrl, 'http://108.61.9.189:8008');
-  assert.equal(validHttp.appDomain, 'https://www.quiznurse.com');
+  assert.equal(validDevHttp.backendBaseUrl, 'http://108.61.9.189:8008');
 
   const valid = validateServerConfiguration({
     NODE_ENV: 'production',

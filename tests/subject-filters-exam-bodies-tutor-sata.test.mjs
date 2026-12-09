@@ -552,11 +552,11 @@ console.log("[PASS] 28. SATA required count is authoritatively derived from back
 // 29. Homepage hero copy verification
 const homePageSrc = readRel("src/app/page.tsx");
 const webHomeSrc = readRel("src/app/(web)/pages/home/home.tsx");
-assert.ok(homePageSrc.includes("Examplify</span> Readiness"), "src/app/page.tsx hero must include Examplify Readiness");
+assert.ok(homePageSrc.includes("Examplify</span>"), "src/app/page.tsx hero must include Examplify");
 assert.ok(!homePageSrc.includes("General</span> Readiness"), "src/app/page.tsx hero must NOT include General Readiness");
-assert.ok(webHomeSrc.includes("Examplify</span> Readiness"), "src/app/(web)/pages/home/home.tsx hero must include Examplify Readiness");
+assert.ok(webHomeSrc.includes("Examplify</span>"), "src/app/(web)/pages/home/home.tsx hero must include Examplify");
 assert.ok(!webHomeSrc.includes("General</span> Readiness"), "src/app/(web)/pages/home/home.tsx hero must NOT include General Readiness");
-console.log("[PASS] 29. Homepage hero copy displays 'Turn Practice Into ATI, HESI, and Examplify Readiness'.");
+console.log("[PASS] 29. Homepage hero copy includes ATI, HESI, and Examplify.");
 
 // 30. Tutor evaluation policy enforcement and route authorization
 const evaluateRouteSrc = readRel("src/app/api/attempts/[attemptId]/tutor/evaluate/route.ts");

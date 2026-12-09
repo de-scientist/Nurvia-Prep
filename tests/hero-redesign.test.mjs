@@ -38,10 +38,10 @@ const questionsData = read('lib', 'study-sets-data.ts');
 test('1. Hero reproduces the approved reference copy and hierarchy', () => {
   assert(heroStart > -1 && heroEnd > heroStart, 'Hero section not found before the testimonial carousel');
   for (const copy of [
-    'Built for nursing school exam days',
-    'Turn Practice Into',
-    '<span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span> Readiness',
-    'Work through ATI, HESI, and exit-exam practice at your own pace. Learn from clear rationales, build comfort with NGN formats, and choose the study mode that fits today.',
+    'DESIGNED FOR NURSING SCHOOL EXAM SUCCESS',
+    'Practice Smarter. Prepare Better. Excel in',
+    '<span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>',
+    'Study smarter for ATI, HESI, and exit exams with flexible, self-paced practice. Master key concepts through detailed rationales, build confidence with NGN-style questions, and tailor your preparation to the way you learn best.',
     'Try a Practice Set',
     'Explore the Exam Library',
     '4.9/5',

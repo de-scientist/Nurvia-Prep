@@ -137,12 +137,12 @@ await test('A4. Unauthenticated visitor can enter LPN library directly (?track=P
   assert.equal(res.headers.get('location'), null, 'Must not redirect visitor browsing LPN subjects');
 });
 
-await test('A5. Subject selection authentication gate preserves returnTo destination with track and subject', () => {
-  const subjectCardSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/SubjectCard.tsx'), 'utf8');
-  assert.ok(subjectCardSrc.includes('!isAuthenticated'), 'Must check authentication before examination access');
-  assert.ok(subjectCardSrc.includes('/sign-in?returnTo='), 'Must redirect unauthenticated user to /sign-in');
-  assert.ok(subjectCardSrc.includes('track'), 'Must preserve pathway track');
-  assert.ok(subjectCardSrc.includes('subject'), 'Must preserve subject');
+await test('A5. Mode launch authentication gate preserves returnTo destination with track and subject', () => {
+  const actionsSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/StudySetCardActions.tsx'), 'utf8');
+  assert.ok(actionsSrc.includes('status === "unauthenticated" || !user'), 'Must check authentication before examination launch');
+  assert.ok(actionsSrc.includes('/sign-in?returnTo='), 'Must redirect unauthenticated user to /sign-in');
+  assert.ok(actionsSrc.includes('pathway: activePathway'), 'Must preserve pathway track');
+  assert.ok(actionsSrc.includes('subject: activeSubject'), 'Must preserve subject');
 });
 
 await test('A6. Unauthenticated visitor cannot access examination details directly (/learner/library/[id])', () => {
@@ -317,10 +317,11 @@ await test('C1. StudySetCardActions directs unauthenticated visitor to /sign-in 
   assert.ok(cardActionsSrc.includes('buildStudySessionHref'), 'Must preserve target study session URL');
 });
 
-await test('C2. LearnerDashboard published examinations card preserves destination for unauthenticated visitors', () => {
+await test('C2. LearnerDashboard is middleware-protected and links to protected exam-session attempts', () => {
   const dashboardSrc = fs.readFileSync(path.join(ROOT, 'src/app/learner/page.tsx'), 'utf8');
-  assert.ok(dashboardSrc.includes('/sign-in?returnTo='), 'Dashboard Start Exam must direct guests to sign-in with destination');
-  assert.ok(dashboardSrc.includes('exam-session?examId='), 'Target destination must be exam-session with examId');
+  const middlewareSrc = fs.readFileSync(path.join(ROOT, 'src/middleware.ts'), 'utf8');
+  assert.ok(middlewareSrc.includes('pathname === "/learner"'), 'Dashboard route must be protected by middleware');
+  assert.ok(dashboardSrc.includes('/exam-session?attemptId='), 'Continue CTA links to protected exam-session');
 });
 
 await test('C3. Sign-in page safely preserves returnTo and pathway track parameters', () => {
@@ -328,7 +329,7 @@ await test('C3. Sign-in page safely preserves returnTo and pathway track paramet
   assert.ok(signInSrc.includes('safeReturnTo'), 'Must implement safeReturnTo logic');
   assert.ok(signInSrc.includes('params.get("returnTo")'), 'Must read returnTo param');
   assert.ok(signInSrc.includes('params.get("track")'), 'Must read track param');
-  assert.ok(signInSrc.includes('destination.origin !== window.location.origin'), 'Must validate origin against open redirects');
+  assert.ok(signInSrc.includes('sanitizeInternalDestination'), 'Must validate destination against open redirects');
 });
 
 await test('C4. Sign-up page safely preserves returnTo and forwards to signInHref', () => {
@@ -343,7 +344,7 @@ await test('C5. ValidateClient preserves returnTo and refreshes session on email
     'utf8'
   );
   assert.ok(validateSrc.includes('safeDestination'), 'Must sanitize returnTo destination');
-  assert.ok(validateSrc.includes('refresh()'), 'Must revalidate session');
+  assert.ok(validateSrc.includes('recheckVerification'), 'Must revalidate session');
 });
 
 await test('C6. Subscription page preserves returnTo and offers Resume on activation', () => {

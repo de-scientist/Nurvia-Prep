@@ -105,7 +105,7 @@ runTest(9, "Subject cards remain functional", () => {
 
 runTest(10, "Search and pathway filters work together", () => {
   assert.ok(studyViewSrc.includes("queryParams = {"), "StudyLibraryView must compose query parameters");
-  assert.ok(studyViewSrc.includes("pathway: pathway === \"All\" ? undefined : pathway"), "Pathway must be passed to query");
+  assert.ok(studyViewSrc.includes('pathway: effectiveSubjectPathway === "All" ? undefined : effectiveSubjectPathway'), "Pathway must be passed to query");
   assert.ok(studyViewSrc.includes("searchTerm: debouncedSearch.trim() || undefined"), "Search term must be passed to query");
 });
 
@@ -120,8 +120,8 @@ runTest(12, "Pathway and subject filters work together", () => {
 });
 
 runTest(13, "Result counts update accurately", () => {
-  assert.ok(studyViewSrc.includes("shownCount={visibleRegularSubjects.length}"), "Results header must receive visible subject count");
-  assert.ok(studyViewSrc.includes("totalCount={regularSubjects.length}"), "Results header must receive total regular subject count");
+  assert.ok(studyViewSrc.includes("shownCount={visibleRegularSubjects.length + visibleExitSubjects.length}"), "Results header must receive visible subject count");
+  assert.ok(studyViewSrc.includes("totalCount={subjects.length}"), "Results header must receive total subject count");
 });
 
 runTest(14, "Pagination or load-more remains functional", () => {
@@ -204,7 +204,7 @@ runTest(27, "Search and Exam Bodies filtering work together", () => {
 });
 
 runTest(28, "Pathway and Exam Bodies filters work together", () => {
-  assert.ok(studyViewSrc.includes("pathway: pathway === \"All\" ? undefined : pathway"), "Pathway preserved when filtering by Exam Bodies");
+  assert.ok(studyViewSrc.includes('pathway: effectiveSubjectPathway === "All" ? undefined : effectiveSubjectPathway'), "Pathway preserved when filtering by Exam Bodies");
 });
 
 runTest(29, "Subject and Exam Bodies filters work together", () => {

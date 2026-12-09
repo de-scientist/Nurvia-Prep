@@ -228,41 +228,39 @@ describe("Phase 8 — Frontend SATA Selection Validation", () => {
       assert.strictEqual(res5.message, "Please select exactly 4 answers before submitting.");
     });
 
-    it("fails closed when the exact required selection count is unspecified", () => {
+    it("allows >= 1 selection and rejects 0 selections when required selection count is unspecified", () => {
       const q = {
         questionType: "SelectAllThatApply",
         stem: "Select all that apply.",
       };
 
-      const expectedMessage =
-        "The required number of answers could not be verified for this question. Please contact support rather than submitting an incomplete response.";
+      const expectedZeroMessage =
+        "Please select at least one answer before continuing.";
 
       // 0 selected -> invalid
       const res0 = validateSataSelection(q, JSON.stringify([]));
       assert.strictEqual(res0.isValid, false);
       assert.strictEqual(res0.requiredCount, null);
       assert.strictEqual(res0.selectedCount, 0);
-      assert.strictEqual(res0.message, expectedMessage);
+      assert.strictEqual(res0.message, expectedZeroMessage);
 
       // null answer -> invalid
       const resNull = validateSataSelection(q, null);
       assert.strictEqual(resNull.isValid, false);
       assert.strictEqual(resNull.requiredCount, null);
-      assert.strictEqual(resNull.message, expectedMessage);
+      assert.strictEqual(resNull.message, expectedZeroMessage);
 
-      // 1 selected -> still invalid: exact count is unknown
+      // 1 selected -> allowed when exact count is unspecified
       const res1 = validateSataSelection(q, JSON.stringify(["o1"]));
-      assert.strictEqual(res1.isValid, false);
+      assert.strictEqual(res1.isValid, true);
       assert.strictEqual(res1.requiredCount, null);
       assert.strictEqual(res1.selectedCount, 1);
-      assert.strictEqual(res1.message, expectedMessage);
 
-      // 2 selected -> still invalid: exact count is unknown
+      // 2 selected -> allowed when exact count is unspecified
       const res2 = validateSataSelection(q, JSON.stringify(["o1", "o2"]));
-      assert.strictEqual(res2.isValid, false);
+      assert.strictEqual(res2.isValid, true);
       assert.strictEqual(res2.requiredCount, null);
       assert.strictEqual(res2.selectedCount, 2);
-      assert.strictEqual(res2.message, expectedMessage);
     });
   });
 });

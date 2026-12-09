@@ -59,7 +59,7 @@ for (const rel of sampleBridgedRoutes) {
   const content = fs.readFileSync(path.join(webRoot, rel), 'utf8');
   assert.match(
     content,
-    /getNurviaCastoSessionHeaders/,
+    /getNurviaCastoSessionHeaders|getServerCastoSession/,
     `Route ${rel} must bridge HttpOnly nurvia_casto_* cookies`
   );
 }

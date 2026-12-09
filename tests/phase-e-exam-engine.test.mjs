@@ -36,8 +36,8 @@ console.log('[PASS] 3. QuestionRendererRegistry registers AudioBased, VideoBased
 
 const middleware = fs.readFileSync(path.join(webRoot, 'middleware.ts'), 'utf8');
 assert.doesNotMatch(middleware, /WEBSITE_11/);
-assert.doesNotMatch(middleware, /nurvia_casto_/);
-console.log('[PASS] 4. middleware.ts preserves server-only identity and HttpOnly session cookies');
+assert.match(middleware, /req\.cookies\.get\("nurvia_casto_line"\)/);
+console.log('[PASS] 4. middleware.ts preserves server-only identity and HttpOnly session cookie gate');
 
 const examPage = fs.readFileSync(
   path.join(webRoot, 'app/web/(livexams)/[program]/vista/exam/[theme]/page.tsx'),

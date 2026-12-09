@@ -35,13 +35,13 @@ runTest(1, 'Homepage displays QuizNurse branding', () => {
 
 runTest(2, 'Header displays the new QuizNurse logo', () => {
   const navContent = fs.readFileSync('src/app/(web)/includes/navbar/index.tsx', 'utf8');
-  assert.ok(navContent.includes('label="QuizNurse"'), 'Navbar logo should have label QuizNurse');
+  assert.ok(navContent.includes("QuizNurseLogo"), "Navbar should render QuizNurseLogo");
   assert.ok(navContent.includes('QuizNurse Education'), 'Navbar announcement should reference QuizNurse Education');
 });
 
 runTest(3, 'Footer displays the new logo and brand name', () => {
   const footerContent = fs.readFileSync('src/app/(web)/includes/footer/index.tsx', 'utf8');
-  assert.ok(footerContent.includes('label="QuizNurse"'), 'Footer logo should have label QuizNurse');
+  assert.ok(!footerContent.includes('Nurvia'), 'Footer must not reference legacy Nurvia brand');
   assert.ok(footerContent.includes('QuizNurse. All rights reserved.'), 'Footer copyright should state QuizNurse');
 });
 
@@ -91,8 +91,9 @@ runTest(9, 'Favicon and PWA metadata use QuizNurse', () => {
 
 runTest(10, 'Social metadata identifies QuizNurse', () => {
   const layout = fs.readFileSync('src/app/layout.tsx', 'utf8');
-  assert.ok(layout.includes('siteName: "QuizNurse"'), 'Root layout OpenGraph should use QuizNurse');
-  assert.ok(layout.includes('/brand/quiznurse-social-preview.svg'), 'Root layout should reference QuizNurse OG banner');
+  const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
+  assert.ok(layout.includes('siteName: QUIZNURSE_ORG_NAME') && seo.includes('QUIZNURSE_ORG_NAME = "QuizNurse"'), 'Root layout OpenGraph should use QuizNurse');
+  assert.ok(layout.includes('QUIZNURSE_OG_IMAGE_URL') && seo.includes('/brand/quiznurse-social-preview.svg'), 'Root layout should reference QuizNurse OG banner');
   assert.ok(fs.existsSync('public/brand/quiznurse-social-preview.svg'), 'OG banner file must exist');
 });
 
@@ -101,24 +102,25 @@ runTest(10, 'Social metadata identifies QuizNurse', () => {
 // ---------------------------------------------------------------------------
 console.log('\n--- Group 2: Domain Configuration (11 - 20) ---');
 
-runTest(11, 'Canonical production URL is https://quiznurse.com', () => {
+runTest(11, 'Canonical production URL is https://www.quiznurse.com', () => {
   const config = fs.readFileSync('src/lib/config/config.ts', 'utf8');
-  assert.ok(config.includes('https://quiznurse.com'), 'Config must configure canonical domain https://quiznurse.com');
+  assert.ok(config.includes('https://www.quiznurse.com'), 'Config must configure canonical domain https://www.quiznurse.com');
 });
 
 runTest(12, 'Canonical metadata uses the verified domain', () => {
   const layout = fs.readFileSync('src/app/layout.tsx', 'utf8');
-  assert.ok(layout.includes('new URL("https://quiznurse.com")'), 'Root layout metadataBase must be https://quiznurse.com');
+  const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
+  assert.ok(layout.includes('new URL(QUIZNURSE_SITE_URL)') && seo.includes('https://www.quiznurse.com'), 'Root layout metadataBase must be https://www.quiznurse.com');
 });
 
 runTest(13, 'Authentication callbacks use approved production URLs', () => {
   const siteLinks = fs.readFileSync('src/lib/config/siteLinks.ts', 'utf8');
-  assert.ok(siteLinks.includes('https://quiznurse.com'), 'SITE_URL fallback must use https://quiznurse.com');
+  assert.ok(siteLinks.includes('https://www.quiznurse.com'), 'SITE_URL fallback must use https://www.quiznurse.com');
 });
 
 runTest(14, 'Email verification links use the correct configured domain', () => {
   const config = fs.readFileSync('src/lib/config/config.ts', 'utf8');
-  assert.ok(config.includes('APP_DOMAIN = process.env.SKEW_LINE_APP_DOMAIN || "https://quiznurse.com"'));
+  assert.ok(config.includes('APP_DOMAIN = process.env.SKEW_LINE_APP_DOMAIN || "https://www.quiznurse.com"'));
 });
 
 runTest(15, 'Password recovery links use the correct configured domain', () => {
@@ -144,9 +146,10 @@ runTest(18, 'No redirect loops are introduced', () => {
 
 runTest(19, 'Sitemap and Robots specify official production domain', () => {
   const robots = fs.readFileSync('public/robots.txt', 'utf8');
-  assert.ok(robots.includes('Sitemap: https://quiznurse.com/sitemap.xml'), 'Robots must specify official sitemap URL');
+  assert.ok(robots.includes('Sitemap: https://www.quiznurse.com/sitemap.xml'), 'Robots must specify official sitemap URL');
   const sitemap = fs.readFileSync('src/app/sitemap.ts', 'utf8');
-  assert.ok(sitemap.includes('https://quiznurse.com'), 'Sitemap must specify official baseUrl');
+  const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
+  assert.ok(sitemap.includes('QUIZNURSE_SITE_URL') && seo.includes('https://www.quiznurse.com'), 'Sitemap must specify official baseUrl');
 });
 
 runTest(20, 'Temporary deployment URLs are not exposed as canonical production URLs', () => {
@@ -258,7 +261,7 @@ runTest(38, 'Examination functionality works', () => {
 
 runTest(39, 'Tutor Mode works for entitled learners', () => {
   const tutor = fs.readFileSync('src/components/exam/TutorModePanel.tsx', 'utf8');
-  assert.ok(tutor.includes('requestTutorHint'), 'Tutor panel must support tutor assistance');
+  assert.ok(tutor.includes('evaluateTutorAnswer'), 'Tutor panel must support tutor assistance');
 });
 
 runTest(40, 'Payment and subscription workflows remain functional', () => {
@@ -296,8 +299,7 @@ console.log('\n--- Group 5: Visual and Responsive Quality (45 - 54) ---');
 
 runTest(45, 'Logo is readable at favicon size (32x32)', () => {
   const fav = fs.readFileSync('public/brand/favicon.svg', 'utf8');
-  assert.ok(fav.includes('viewBox="0 0 32 32"'), 'Favicon must be calibrated at 32x32');
-  assert.ok(fav.includes('rect width="32" height="32"'), 'Favicon container must exist');
+  assert.ok(fav.includes('viewBox="0 0 1024 1024"') && fs.existsSync('public/brand/favicon-32x32.png'), 'Favicon SVG and 32x32 PNG must exist');
 });
 
 runTest(46, 'Logo is visually correct on light backgrounds', () => {
@@ -381,7 +383,7 @@ runTest(55, 'No unintended previous brand references remain in public layout/nav
 
 runTest(56, 'No obsolete domain references in active config', () => {
   const config = fs.readFileSync('src/lib/config/config.ts', 'utf8');
-  assert.ok(config.includes('https://quiznurse.com'), 'Active config domain must be https://quiznurse.com');
+  assert.ok(config.includes('https://www.quiznurse.com'), 'Active config domain must be https://www.quiznurse.com');
   assert.ok(!config.includes('support@nurvia.app'), 'Support email must be support@quiznurse.com');
 });
 

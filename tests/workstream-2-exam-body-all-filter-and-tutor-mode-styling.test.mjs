@@ -128,8 +128,9 @@ console.log("[PASS] 9. Exam Mode and Tutor Mode remain visually distinguishable.
 
 // Accessible and compact dimensions preserved
 assert.ok(
-  cardActionsSrc.includes("h-7.5 px-2.5 py-1 text-xs font-semibold rounded-md"),
-  "Tutor Mode maintains compact h-7.5 dimensions and accessible typography"
+  cardActionsSrc.includes("min-h-[38px] sm:min-h-0 sm:h-7.5") &&
+    cardActionsSrc.includes("text-[11px] sm:text-xs font-semibold"),
+  "Tutor Mode maintains compact sm:h-7.5 dimensions and accessible typography"
 );
 console.log("[PASS] 10. Button dimensions and typography remain compact and accessible.");
 

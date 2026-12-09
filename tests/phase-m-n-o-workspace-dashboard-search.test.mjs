@@ -35,14 +35,14 @@ console.log("=== PHASE M, N, O: WORKSPACE, DASHBOARD, TRACK & SEARCH VERIFICATIO
   console.log("[PASS] Phase N.2: QuizNurse logo navigates to public homepage / on desktop and mobile");
 }
 
-// N.3 Mobile Home navigation to /
+// N.3 Mobile Home navigation to /learner
 {
   const bottomNavSrc = fs.readFileSync(path.join(repoRoot, "src/components/layout/learner-bottom-nav.tsx"), "utf8");
   assert.ok(
-    bottomNavSrc.includes('{ key: "home", label: "Home", href: "/", icon: LayoutDashboard }'),
-    "Mobile bottom nav Home button must navigate to /"
+    bottomNavSrc.includes('{ key: "home", label: "Home", href: "/learner", icon: LayoutDashboard }'),
+    "Mobile bottom nav Home button must navigate to /learner"
   );
-  console.log("[PASS] Phase N.3: Mobile Home bottom-nav button navigates to /");
+  console.log("[PASS] Phase N.3: Mobile Home bottom-nav button navigates to /learner");
 }
 
 // N.4 RN & LPN track pages compact upper layout with right-hand search

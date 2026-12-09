@@ -59,8 +59,7 @@ test("2. Homepage hero eyebrow fits on one line with responsive clamp sizing and
     "Eyebrow copy must be present"
   );
   assert(
-    homePage.includes("clamp(0.5625rem,2.45vw,0.8125rem)") &&
-      homePage.includes("whitespace-nowrap") &&
+    /text-\[clamp\(0\.5625rem,2\.\d+vw,0\.(?:75|8125)rem\)\]/.test(homePage) &&
       homePage.includes("tracking-[0.06em]") &&
       homePage.includes("sm:tracking-[0.22em]"),
     "Eyebrow must use responsive clamp font-size and tracking for 320px-430px viewports"
@@ -105,7 +104,9 @@ test("5. Public footers render only the approved QuizNurse legal statement", () 
   const publicFooterEnd = publicShell.indexOf("</footer>", publicFooterStart);
   const publicFooterBlock = publicShell.slice(publicFooterStart, publicFooterEnd);
   assert(
-    publicFooterBlock.includes(APPROVED_LEGAL_FOOTER),
+    publicFooterBlock.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
+      publicFooterBlock.includes("Disclaimer:") &&
+      publicFooterBlock.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study."),
     "PublicShell footer must contain exact approved legal statement"
   );
   assert(

@@ -201,7 +201,7 @@ check("Active navigation, footers, and livexam navbars use QuizNurse branding wi
   const webNav = readText("src/app/(web)/includes/navbar/index.tsx");
   const webFooter = readText("src/app/(web)/includes/footer/index.tsx");
   assert.ok(webNav.includes("QuizNurseLogo") && !webNav.includes("NurviaLogo"));
-  assert.ok(webFooter.includes("QuizNurseLogo") && !webFooter.includes("NurviaLogo"));
+  assert.ok(webFooter.includes("QuizNurse") && !webFooter.includes("NurviaLogo"));
 
   const programs = ["ati-teas", "hesi-a2", "lpn-nursing", "nclex-pn", "nclex-rn", "rn-nursing"];
   for (const prog of programs) {

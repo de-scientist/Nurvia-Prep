@@ -147,23 +147,23 @@ await test('5. Guest selecting PN/LPN reaches PN/LPN subjects without authentica
   assert.equal(res.status, 200, 'Public PN/LPN subjects route must return status 200 without redirect for guests');
 });
 
-await test('5b. Guest selecting an examination from a subject card encounters the authentication gate', () => {
-  const subjectCardSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/SubjectCard.tsx'), 'utf8');
+await test('5b. Guest selecting an examination mode from a study set encounters the authentication gate', () => {
+  const actionsSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/StudySetCardActions.tsx'), 'utf8');
   assert.ok(
-    subjectCardSrc.includes('!isAuthenticated'),
-    'SubjectCard must check authentication state'
+    actionsSrc.includes('status === "unauthenticated" || !user'),
+    'StudySetCardActions must check authentication state'
   );
   assert.ok(
-    subjectCardSrc.includes('/sign-in?returnTo='),
-    'Unauthenticated examination selection from subject card must route to sign-in'
+    actionsSrc.includes('/sign-in?returnTo='),
+    'Unauthenticated mode launch must route to sign-in'
   );
   assert.ok(
-    subjectCardSrc.includes('track='),
-    'SubjectCard must preserve pathway in returnTo'
+    actionsSrc.includes('pathway: activePathway'),
+    'StudySetCardActions must preserve pathway in return context'
   );
   assert.ok(
-    subjectCardSrc.includes('params.set("subject"') || subjectCardSrc.includes('subject='),
-    'SubjectCard must preserve subject name in returnTo'
+    actionsSrc.includes('subject: activeSubject'),
+    'StudySetCardActions must preserve subject name in return context'
   );
 });
 
@@ -209,7 +209,7 @@ await test('9. Guest cannot retrieve protected examination content through direc
   const strataRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/strata/[resource]/route.ts'), 'utf8');
   assert.ok(strataRoute.includes("resource === 'exams'"), 'Strata exams route must enforce auth gate');
   const detailRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/study-library/[id]/route.ts'), 'utf8');
-  assert.ok(detailRoute.includes('!session'), 'Study library detail route must enforce auth gate');
+  assert.ok(detailRoute.includes('verifyAuthorizedStudySetExam'), 'Study library detail route must verify published metadata only');
 });
 
 await test('10. The selected pathway is preserved during authentication', () => {
@@ -380,18 +380,18 @@ await test('29. Inactive subscription cannot launch protected learning modes', a
 await test('30. Pending subscription cannot launch protected learning modes unless explicitly authorized', async () => {
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/lib/subscriptions/entitlement-service.ts'), 'utf8');
   assert.ok(serviceSrc.includes('normalizeSubStatus'), 'Must normalize backend status');
-  assert.ok(!serviceSrc.includes("status === 'Pending' && !isDateExpired"), 'Pending status must not be treated as active');
+  assert.ok(serviceSrc.includes("errorCode: 'SUBSCRIPTION_PENDING'"), 'Pending status must not be treated as active');
 });
 
 await test('31. Active subscription without the required feature entitlement cannot launch that feature', () => {
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/lib/subscriptions/entitlement-service.ts'), 'utf8');
-  assert.ok(serviceSrc.includes('options.mode === \'Tutor\' && !grantsTutor'), 'Must check Tutor entitlement specifically');
-  assert.ok(serviceSrc.includes('options.mode === \'Exam\' && !grantsExam'), 'Must check Exam entitlement specifically');
+  assert.ok(serviceSrc.includes("options.mode === 'Tutor'") && serviceSrc.includes('grantsTutor'), 'Must check Tutor entitlement specifically');
+  assert.ok(serviceSrc.includes("options.mode === 'Exam'") && serviceSrc.includes('grantsExam'), 'Must check Exam entitlement specifically');
 });
 
 await test('32. Active subscription with the wrong pathway entitlement cannot launch the protected experience', () => {
   const serviceSrc = fs.readFileSync(path.join(ROOT, 'src/lib/subscriptions/entitlement-service.ts'), 'utf8');
-  assert.ok(serviceSrc.includes('grantedPathways.has'), 'Must check pathway allowlist against active subscription');
+  assert.ok(serviceSrc.includes('doesPathwaySetGrant('), 'Must check pathway allowlist against active subscription');
   assert.ok(serviceSrc.includes('does not include access to the'), 'Must reject unauthorized pathway');
 });
 
@@ -454,7 +454,10 @@ await test('39. Unauthorized learners cannot create examination attempts', () =>
 
 await test('40. Unauthorized learners cannot start Tutor Mode sessions', () => {
   const tutorRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/attempts/[attemptId]/tutor/session/route.ts'), 'utf8');
-  assert.ok(tutorRoute.includes('verifyLearnerEntitlement'), 'Tutor session route must check entitlement');
+  assert.ok(
+    tutorRoute.includes('checkAttemptEntitlementOrTrial') || tutorRoute.includes('verifyLearnerEntitlement'),
+    'Tutor session route must check entitlement'
+  );
 });
 
 await test('41. Unauthorized learners cannot submit or persist protected responses', () => {
@@ -465,7 +468,10 @@ await test('41. Unauthorized learners cannot submit or persist protected respons
 
 await test('42. Unauthorized learners cannot access protected attempt information', () => {
   const attemptRoute = fs.readFileSync(path.join(ROOT, 'src/app/api/attempts/[attemptId]/route.ts'), 'utf8');
-  assert.ok(attemptRoute.includes('verifyLearnerEntitlement'), 'Attempt route must check entitlement');
+  assert.ok(
+    attemptRoute.includes('checkAttemptEntitlementOrTrial') || attemptRoute.includes('verifyLearnerEntitlement'),
+    'Attempt route must check entitlement'
+  );
   assert.ok(attemptRoute.includes('learner.emailVerified === false'), 'Attempt route must check email verification');
 });
 

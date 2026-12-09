@@ -68,10 +68,10 @@ console.log("\n--- F. Learner Dashboard Subscription Status ---");
 
 const dashboardSrc = fs.readFileSync(path.join(repoRoot, "src/app/learner/page.tsx"), "utf8");
 
-// 1. Authoritative subscription status fetch
+// 1. Authoritative subscription status fetch via shared deduplicated client-status helper
 assert.ok(
-  dashboardSrc.includes('fetch("/api/subscriptions/status"'),
-  "Dashboard fetches authoritative status from /api/subscriptions/status"
+  dashboardSrc.includes("fetchSubscriptionStatus("),
+  "Dashboard fetches authoritative status via fetchSubscriptionStatus"
 );
 console.log("[PASS] 1. Dashboard queries authoritative /api/subscriptions/status endpoint.");
 

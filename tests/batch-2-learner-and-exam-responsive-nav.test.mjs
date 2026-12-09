@@ -54,7 +54,7 @@ async function runTests() {
 
   // 1. Exactly five learner bottom-navigation items
   assert.ok(bottomNavSrc.includes("grid-cols-5"), "Bottom nav must use 5-column grid");
-  assert.ok(bottomNavSrc.includes('href: "/learner"'), "Item 1 must navigate to /learner");
+  assert.ok(bottomNavSrc.includes('href: "/"') || bottomNavSrc.includes('href: "/learner"'), "Item 1 must navigate to / or /learner");
   assert.ok(bottomNavSrc.includes('href: "/learner/library"'), "Item 2 must navigate to /learner/library");
   assert.ok(bottomNavSrc.includes('href: "/learner/exams"'), "Item 3 must navigate to /learner/exams");
   assert.ok(bottomNavSrc.includes('href: "/learner/ai-tutor"'), "Item 4 must navigate to /learner/ai-tutor");

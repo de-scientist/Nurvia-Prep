@@ -251,7 +251,9 @@ assert.ok(
 
 // Assessment mode suppresses rationales and answers review before submission
 assert.ok(
-  examSessionSrc.includes('isReview={deliveryMode === "Tutor" && !isSubmitted ? false : showReview}'),
+  examSessionSrc.includes('const isActiveExamMode = deliveryMode === "Exam" && !isSubmitted && !isReviewContent;') &&
+    examSessionSrc.includes('if (isActiveExamMode) return false;') &&
+    examSessionSrc.includes('isReview={showReview}'),
   "Assessment area must not show answers before submission"
 );
 
@@ -357,9 +359,9 @@ const pageTsx = fs.readFileSync(path.join(repoRoot, "src/app/page.tsx"), "utf8")
 const homeTsx = fs.readFileSync(path.join(repoRoot, "src/app/(web)/pages/home/home.tsx"), "utf8");
 
 assert.ok(
-  pageTsx.includes('Turn Practice Into <span className="text-brand-teal">ATI</span>') &&
-  pageTsx.includes('<span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span> Readiness'),
-  "src/app/page.tsx must contain 'Turn Practice Into ATI, HESI, and Examplify Readiness'"
+  /Practice Smarter\. Prepare Better\. Excel in[\s\S]*<span className="text-brand-teal">ATI<\/span>/.test(pageTsx) &&
+  pageTsx.includes('<span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>'),
+  "src/app/page.tsx must contain ATI, HESI, and Examplify hero copy"
 );
 assert.ok(!pageTsx.includes("General</span> Readiness"), "src/app/page.tsx must not contain 'General Readiness'");
 

@@ -147,7 +147,7 @@ assert.match(publicCommunitySrc, /role="alert"/);
 assert.match(strataFiltersSrc, /difficulties:\s*Array\.from\(difficultySet\)/);
 assert.match(studyViewSrc, /let active = true/);
 assert.match(studyViewSrc, /filtersLoading/);
-assert.match(studyViewSrc, /if \(category === "ExitPredictor" && next !== "All" && next !== "RN_Exit" && next !== "PN_Exit"\)/);
+assert.match(studyViewSrc, /if \(category !== "All" && !validCats\.includes\(category\) && !validCats\.includes\(mappedCat\)\)/);
 assert.match(advFiltersSrc, /filteredExams/);
 assert.match(advFiltersSrc, /disabled=\{filtersLoading \|\| filteredExams\.length === 0\}/);
 console.log('[PASS] 4. Study Library stale-request guards, dependent filter resets, and public 501 alert states verified');

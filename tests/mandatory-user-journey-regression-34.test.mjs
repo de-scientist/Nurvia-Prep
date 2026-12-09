@@ -203,16 +203,16 @@ await test('9. Quick Practice remains functional and preserves its existing inte
 // -------------------------------------------------------------------------
 console.log('\n--- Group 2: Examination Access (10 - 15) ---');
 
-await test('10. Guest selects an examination from an RN subject card and receives the authentication gate', () => {
-  const subjectCardSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/SubjectCard.tsx'), 'utf8');
-  assert.ok(subjectCardSrc.includes('!isAuthenticated'), 'SubjectCard checks if learner is authenticated');
+await test('10. Guest launching an examination mode from an RN card receives the authentication gate', () => {
+  const actionsSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/StudySetCardActions.tsx'), 'utf8');
+  assert.ok(actionsSrc.includes('status === "unauthenticated" || !user'), 'StudySetCardActions checks if learner is authenticated');
   assert.ok(
-    subjectCardSrc.includes('/sign-in?returnTo='),
-    'SubjectCard initiates authentication gate for unauthenticated guests'
+    actionsSrc.includes('/sign-in?returnTo='),
+    'StudySetCardActions initiates authentication gate for unauthenticated guests'
   );
   assert.ok(
-    subjectCardSrc.includes('track'),
-    'SubjectCard preserves RN pathway in returnTo destination'
+    actionsSrc.includes('pathway: activePathway'),
+    'StudySetCardActions preserves RN pathway in return context'
   );
 });
 
@@ -375,7 +375,7 @@ console.log('\n--- Group 5: Regression and Preservation (29 - 34) ---');
 await test('29. Existing homepage hero functionality remains operational', () => {
   const pageSrc = fs.readFileSync(path.join(ROOT, 'src/app/page.tsx'), 'utf8');
   assert.ok(pageSrc.includes('HeroBackgroundVideo'), 'HeroBackgroundVideo is mounted in hero');
-  assert.ok(pageSrc.includes('Turn Practice Into'), 'Hero headline preserved');
+  assert.ok(pageSrc.includes('Practice Smarter. Prepare Better. Excel in'), 'Hero headline preserved');
   assert.ok(pageSrc.includes('PracticeQuestionPreview'), 'PracticeQuestionPreview is mounted in hero');
 });
 

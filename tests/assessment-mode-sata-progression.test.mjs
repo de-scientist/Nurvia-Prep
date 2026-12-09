@@ -53,10 +53,11 @@ assert.ok(
   "Final examination submission must retain SATA validation."
 );
 
-// Immediate feedback and Tutor Mode isolation must remain intact.
+// Exam Mode isolation and Tutor Mode isolation must remain intact.
 assert.ok(
-  page.includes("isAssessmentRevealed(q)"),
-  "Assessment Mode immediate feedback must remain enabled."
+  page.includes('const isActiveExamMode = deliveryMode === "Exam" && !isSubmitted && !isReviewContent;') &&
+    page.includes("if (isActiveExamMode) return false;"),
+  "Exam Mode must suppress premature feedback before submission."
 );
 
 assert.ok(

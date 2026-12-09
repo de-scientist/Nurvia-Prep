@@ -212,10 +212,10 @@ await test('13. Guest can view a subject card without authentication', () => {
   assert.ok(cardSrc.includes('data-testid="subject-card"'), 'Renders card structure unconditionally');
 });
 
-await test('14. Guest selecting Medical-Surgical Nursing (RN) is prompted to authenticate', () => {
-  const cardSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/SubjectCard.tsx'), 'utf8');
-  assert.ok(cardSrc.includes('!isAuthenticated'), 'Must verify authentication state upon selection');
-  assert.ok(cardSrc.includes('/sign-in?returnTo='), 'Must redirect unauthenticated guest to sign-in');
+await test('14. Guest launching an examination mode is prompted to authenticate', () => {
+  const actionsSrc = fs.readFileSync(path.join(ROOT, 'src/components/study/StudySetCardActions.tsx'), 'utf8');
+  assert.ok(actionsSrc.includes('status === "unauthenticated" || !user'), 'Must verify authentication state upon mode launch');
+  assert.ok(actionsSrc.includes('/sign-in?returnTo='), 'Must redirect unauthenticated guest to sign-in');
 });
 
 await test('15. The authentication redirect preserves the exact selected subject', () => {
@@ -286,7 +286,7 @@ await test('19. A guest is not redirected to sign-in merely for entering the lib
 await test('20. A guest is not required to select a subject again after authentication', () => {
   const signInSrc = fs.readFileSync(path.join(ROOT, 'src/app/sign-in/page.tsx'), 'utf8');
   assert.ok(signInSrc.includes('safeReturnTo()'), 'Sign in must evaluate safeReturnTo()');
-  assert.ok(signInSrc.includes('router.replace(safeReturnTo()'), 'Navigates immediately to preserved subject destination');
+  assert.ok(signInSrc.includes('router.replace(safeTarget)') || signInSrc.includes('targetDestination = safeReturnTo()'), 'Navigates immediately to preserved subject destination');
 });
 
 // =========================================================================
@@ -297,7 +297,7 @@ console.log('\n--- Group C: Automatic Return After Authentication ---');
 await test('21. Successful email/password sign-in returns the learner to the selected subject examination listing', () => {
   const signInSrc = fs.readFileSync(path.join(ROOT, 'src/app/sign-in/page.tsx'), 'utf8');
   assert.ok(signInSrc.includes('completedSignIn.current = true'), 'Marks sign-in as completed');
-  assert.ok(signInSrc.includes('router.replace(safeReturnTo() || defaultDestination(response.data.role))'));
+  assert.ok(signInSrc.includes('const targetDestination = safeReturnTo() || defaultDestination(response.data.role)'));
 });
 
 await test('22. Successful Google sign-in returns the learner to the selected subject examination listing', () => {
@@ -337,8 +337,9 @@ await test('27. Refreshing during verification does not silently discard the des
 
 await test('28. Invalid or tampered return destinations are rejected safely', () => {
   const signInSrc = fs.readFileSync(path.join(ROOT, 'src/app/sign-in/page.tsx'), 'utf8');
-  assert.ok(signInSrc.includes('destination.origin !== window.location.origin'), 'Rejects untrusted external domains');
-  assert.ok(signInSrc.includes('["/sign-in", "/sign-up", "/access-denied"].includes(destination.pathname)'), 'Rejects loopback auth routes');
+  const cartStoreSrc = fs.readFileSync(path.join(ROOT, 'src/lib/subscriptions/cart-store.ts'), 'utf8');
+  assert.ok(signInSrc.includes('sanitizeInternalDestination(requested)'), 'Rejects untrusted external domains via sanitizeInternalDestination');
+  assert.ok(cartStoreSrc.includes('sanitizeInternalDestination'), 'Sanitizes internal destinations against open redirects and loopback auth routes');
 });
 
 await test('29. The learner is not returned to the general library when a subject-specific destination was originally selected', () => {
@@ -493,7 +494,7 @@ await test('44. Protected examination content is not exposed through public meta
   const strataRouteSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/strata/[resource]/route.ts'), 'utf8');
   assert.ok(strataRouteSrc.includes("resource === 'exams'"), 'Strata exams enforces session requirement');
   const detailApiSrc = fs.readFileSync(path.join(ROOT, 'src/app/api/study-library/[id]/route.ts'), 'utf8');
-  assert.ok(detailApiSrc.includes('!session'), 'Study library detail enforces session requirement');
+  assert.ok(detailApiSrc.includes('verifyAuthorizedStudySetExam'), 'Study library detail verifies authorized published metadata only');
 });
 
 await test('45. Client-provided entitlement claims cannot bypass backend checks', () => {

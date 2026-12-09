@@ -167,7 +167,7 @@ await test('5. LearnerVerificationModal: provides email display, resend action, 
   assert.ok(modalSrc.includes('/api/auth/support/email'), 'Modal must invoke support email endpoint');
   assert.ok(modalSrc.includes('resend-verification'), 'Action must be resend-verification');
   assert.ok(modalSrc.includes('resendCooldown'), 'Must implement resend cooldown timer');
-  assert.ok(modalSrc.includes("I've Verified My Email") || modalSrc.includes('Checking Status'), 'Must provide re-check verification action');
+  assert.ok(modalSrc.includes("I've verified my email") || modalSrc.includes('Checking status'), 'Must provide re-check verification action');
   assert.ok(modalSrc.includes('role="dialog"'), 'Must have accessible dialog semantics');
 });
 
@@ -183,7 +183,7 @@ await test('7. ValidateClient: revalidates auth state and continues automaticall
   const validateSrc = fs.readFileSync(path.join(ROOT, 'src/app/(web)/auth/validate/ValidateClient.tsx'), 'utf8');
   assert.ok(validateSrc.includes('safeDestination'), 'ValidateClient must compute safe internal destination');
   assert.ok(validateSrc.includes('returnTo'), 'Must parse returnTo parameter');
-  assert.ok(validateSrc.includes('refresh()'), 'Must revalidate authenticated session on success');
+  assert.ok(validateSrc.includes('recheckVerification'), 'Must revalidate authenticated session on success');
   assert.ok(validateSrc.includes('Continue to Study Library'), 'Must provide continue action');
 });
 

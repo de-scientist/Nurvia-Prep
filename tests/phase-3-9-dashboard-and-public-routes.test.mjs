@@ -57,7 +57,7 @@ const clientSrc = readText('lib/lexmacasto/client.ts');
 assert.match(clientSrc, /sanitize-user/);
 const sanitizerSrc = readText('lib/lexmacasto/sanitize-user.mjs');
 assert.match(sanitizerSrc, /sanitizeAvatarUrl/);
-assert.match(sanitizerSrc, /rawUser\.profile\.profilePicture/);
+assert.match(sanitizerSrc, /profileObj\.profilePicture/);
 const learnerShellSrc = readText('components/layout/learner-shell.tsx');
 const adminShellSrc = readText('components/layout/admin-shell.tsx');
 assert.equal(learnerShellSrc.includes('nurviaApi.getAvatar'), false, 'LearnerShell must not call obsolete /api/backend/avatar');

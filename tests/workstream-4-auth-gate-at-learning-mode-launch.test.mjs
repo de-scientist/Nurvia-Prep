@@ -56,7 +56,7 @@ assert.ok(
   "StudySetCardActions gates unauthenticated visitor upon mode click"
 );
 assert.ok(
-  cardActionsSrc.includes('router.push(`/sign-in?returnTo=${encodeURIComponent(subDestination)}`);'),
+  cardActionsSrc.includes('router.push(`/sign-in?returnTo=${encodeURIComponent(destination)}`);'),
   "Unauthenticated learner is routed to /sign-in with returnTo"
 );
 console.log("[PASS] 3. Clicking Exam Mode triggers authentication gate.");

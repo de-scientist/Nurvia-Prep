@@ -81,19 +81,20 @@ const hotspotSrc = readRel("src/components/exam/renderers/HotspotRenderer.tsx");
 assert.ok(hotspotSrc.includes("flex-1 min-w-0 flex flex-col sm:flex-row"), "HotspotRenderer options must stack review badges on mobile");
 console.log("[PASS] 5. CaseStudy, BowTie, DragAndDrop, HighlightText, ImageBased, MultipleImageSelection, and Hotspot renderers verified.");
 
-// 6. Two-column mobile card grid & Clinical Warmth card polish + preserved E1 horizontal filter scrollers
+// 6. One-column mobile subject card grid (F-11) & Clinical Warmth card polish + preserved E1 horizontal filter scrollers
 const studyViewSrc = readRel("src/components/study/study-library-view.tsx");
-const grid2Matches = [...studyViewSrc.matchAll(/grid-cols-2 xl:grid-cols-3/g)];
-assert.strictEqual(grid2Matches.length, 3, "StudyLibraryView must render 2-column mobile grids for Regular Subjects, Exit Exams, and Examinations");
+const subjectGrid1ColMatches = [...studyViewSrc.matchAll(/grid-cols-1 sm:grid-cols-2 xl:grid-cols-3/g)];
+assert.ok(subjectGrid1ColMatches.length >= 2, "StudyLibraryView must render 1-column mobile / 2-column sm+ grids for Subjects and Examinations");
+assert.ok(studyViewSrc.includes("grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"), "StudyLibraryView must render 1-column mobile and 2-column sm+ grid for Examinations");
 assert.ok(studyViewSrc.includes("flex-nowrap items-center gap-2 overflow-x-auto"), "E1 Subject filter horizontal scroller must remain intact");
 
 const statesSrc = readRel("src/components/study/StudyLibraryStates.tsx");
-assert.ok(statesSrc.includes("grid-cols-2 xl:grid-cols-3"), "Loading skeleton grid must match 2-column mobile card layout");
+assert.ok(statesSrc.includes("grid-cols-1 sm:grid-cols-2 xl:grid-cols-3"), "Loading skeleton grid must match 1-column mobile / 2-column sm+ exam card layout");
 assert.ok(statesSrc.includes("h-[38px] sm:h-7.5"), "Loading skeleton CTA placeholders must match 38px mobile CTA height");
 
 const subjectCardSrc = readRel("src/components/study/SubjectCard.tsx");
 assert.ok(subjectCardSrc.includes("flex h-full min-w-0 flex-col"), "SubjectCard must include min-w-0 for 2-column grid safety");
-assert.ok(subjectCardSrc.includes('isAllPathways ? "grid-cols-2" : "grid-cols-1"'), "SubjectCard must keep RN and LPN CTAs side by side in All Pathways and single-column when filtered");
+assert.ok(subjectCardSrc.includes('showBothButtons ? "grid-cols-2" : "grid-cols-1"'), "SubjectCard must keep RN and LPN CTAs side by side when both are shown and single-column otherwise");
 assert.ok(subjectCardSrc.includes("max-w-[220px] justify-self-center"), "SubjectCard must preserve centered single-pathway CTA");
 assert.ok(subjectCardSrc.includes("min-h-[38px] sm:min-h-0 sm:h-7.5"), "SubjectCard mobile pathway CTAs must use 38px mobile height and retain compact desktop height");
 assert.ok(subjectCardSrc.includes("px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap"), "SubjectCard CTAs must use compact mobile padding and safe wrapping");

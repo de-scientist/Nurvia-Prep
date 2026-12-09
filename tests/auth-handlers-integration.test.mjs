@@ -197,7 +197,7 @@ const mockBackend = http.createServer(async (req, res) => {
   res.end(JSON.stringify({ success: false, message: 'Not found' }));
 });
 
-async function waitForServer(url, timeoutMs = 45_000) {
+async function waitForServer(url, timeoutMs = 120_000) {
   const start = Date.now();
   while (Date.now() - start < timeoutMs) {
     try {
@@ -232,6 +232,9 @@ try {
   await waitForServer(`${WEB_ORIGIN}/api/auth/config-status`);
 
   let passed = 0;
+  function getAuthSetCookies(res) {
+    return res.headers.getSetCookie().filter((c) => c.startsWith('nurvia_casto_'));
+  }
   async function test(name, fn) {
     try {
       await fn();
@@ -385,7 +388,7 @@ try {
     });
     assert.equal(noCredsRes.status, 502);
     assert.equal(noCredsRes.headers.get('cache-control'), 'no-store');
-    assert.equal(noCredsRes.headers.getSetCookie().length, 0);
+    assert.equal(getAuthSetCookies(noCredsRes).length, 0);
 
     for (const [mode, expectedStatus] of [
       ['401', 401],
@@ -401,7 +404,7 @@ try {
       });
       assert.equal(errRes.status, expectedStatus, `Expected ${expectedStatus} for login mode ${mode}`);
       assert.equal(errRes.headers.get('cache-control'), 'no-store');
-      assert.equal(errRes.headers.getSetCookie().length, 0);
+      assert.equal(getAuthSetCookies(errRes).length, 0);
     }
     mockMode = 'ok';
   });
@@ -443,7 +446,7 @@ try {
     assert.equal(recordedBackendRequests[0].body.phone, '+15550109988');
     assert.equal(recordedBackendRequests[0].body.agree, true);
     assert.equal(recordedBackendRequests[0].body.provider, 'email');
-    assert.equal(recordedBackendRequests[0].body.challenge, undefined);
+    assert.equal(recordedBackendRequests[0].body.challenge, 'register-skew8@lancasto');
     assert.equal(recordedBackendRequests[0].headers['x-site-key'], 'test website key');
     assert.equal(recordedBackendRequests[0].headers['x-site-domain'], 'https://nurvia-black.vercel.app');
   });
@@ -497,7 +500,7 @@ try {
       assert.equal(res.status, 400, `Expected 400 for ${c.name}`);
       assert.equal(res.headers.get('cache-control'), 'no-store');
       assert.equal(recordedBackendRequests.length, 0, `Should not call backend for invalid ${c.name}`);
-      assert.equal(res.headers.getSetCookie().length, 0, `Should not set cookies on failure for ${c.name}`);
+      assert.equal(getAuthSetCookies(res).length, 0, `Should not set auth cookies on failure for ${c.name}`);
     }
 
     // Unsupported Content-Type -> 415
@@ -528,7 +531,7 @@ try {
     });
     assert.equal(pinRes.status, 201);
     assert.equal(pinRes.headers.get('cache-control'), 'no-store');
-    assert.equal(pinRes.headers.getSetCookie().length, 0);
+    assert.equal(getAuthSetCookies(pinRes).length, 0);
     assert.equal(recordedBackendRequests[0].body.loginMethod, 'pin');
     assert.equal(recordedBackendRequests[0].body.pin, '123456');
     assert.equal(recordedBackendRequests[0].body.pinConfirmation, '123456');
@@ -586,10 +589,10 @@ try {
     });
     assert.equal(res.status, 400);
     assert.equal(res.headers.get('cache-control'), 'no-store');
-    assert.equal(res.headers.getSetCookie().length, 0);
+    assert.equal(getAuthSetCookies(res).length, 0);
     let json = await res.json();
     assert.equal(json.success, false);
-    assert.equal(json.errorCode, 'VALIDATION_ERROR');
+    assert.equal(json.errorCode, 'CHALLENGE_REQUIRED');
     assert.match(json.message, /Challenge/i);
     assert.equal(Array.isArray(json.errors), true);
     assert.match(json.errors[0], /The Challenge field is required/i);
@@ -603,7 +606,7 @@ try {
       });
       assert.equal(res.status, 400, `Expected 400 for ${mode}`);
       assert.equal(res.headers.get('cache-control'), 'no-store');
-      assert.equal(res.headers.getSetCookie().length, 0);
+      assert.equal(getAuthSetCookies(res).length, 0);
       const text = await res.text();
       assert.equal(text.includes('108.61.9.189'), false);
       assert.equal(text.includes('explicitbackend.com'), false);
@@ -683,7 +686,7 @@ try {
     });
     assert.equal(okRes.status, 201);
     assert.equal(recordedBackendRequests[0].body.phone, '+254712345678');
-    assert.equal(recordedBackendRequests[0].body.challenge, undefined);
+    assert.equal(recordedBackendRequests[0].body.challenge, 'register-skew8@lancasto');
 
     recordedBackendRequests.length = 0;
     const loginRes = await fetch(`${WEB_ORIGIN}/api/auth/login`, {
@@ -696,7 +699,7 @@ try {
       }),
     });
     assert.equal(loginRes.status, 200);
-    assert.equal(recordedBackendRequests[0].body.challenge, undefined);
+    assert.equal(recordedBackendRequests[0].body.challenge, 'learner.login.skew8lancasto');
   });
 
   console.log(`\nAuth Route Handler Integration Tests: ${passed} passed.`);

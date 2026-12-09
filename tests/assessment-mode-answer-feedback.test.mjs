@@ -146,28 +146,20 @@ assert.ok(
 );
 console.log("[PASS] TrueFalse, Hotspot, and ImageBased renderers display green ✓ and red ✕ indicators correctly.");
 
-// 4. Check Assessment Mode automatic feedback trigger logic in exam-session
-console.log("\n--- 4. Automatic Feedback Logic in Assessment Mode ---");
+// 4. Check Exam Mode strict isolation (no premature feedback before submission) in exam-session
+console.log("\n--- 4. Exam Mode Strict Isolation Before Submission ---");
 const examSessionSrc = fs.readFileSync(
   path.join(repoRoot, "src/app/exam-session/page.tsx"),
   "utf8"
 );
 
 assert.ok(
-  examSessionSrc.includes("isAssessmentRevealed"),
-  "exam-session must define isAssessmentRevealed handler"
+  examSessionSrc.includes('const isActiveExamMode = deliveryMode === "Exam" && !isSubmitted && !isReviewContent;'),
+  "exam-session must define isActiveExamMode guard"
 );
 assert.ok(
-  examSessionSrc.includes("isAssessmentRevealed(q)"),
-  "reviewStateFor must include isAssessmentRevealed for immediate feedback in Assessment Mode"
-);
-assert.ok(
-  examSessionSrc.includes("isSataQuestion(q.questionType)"),
-  "isAssessmentRevealed must validate SATA questions using authoritative selection counts"
-);
-assert.ok(
-  examSessionSrc.includes('if (deliveryMode !== "Exam" || stage !== "assessment") return false;'),
-  "isAssessmentRevealed must strictly isolate Assessment Mode and never leak into Tutor Mode"
+  examSessionSrc.includes("if (isActiveExamMode) return false;"),
+  "reviewStateFor must suppress immediate feedback during active Exam Mode before submission"
 );
 assert.ok(
   !examSessionSrc.includes("Submit Question") && !examSessionSrc.includes("Submit Answer"),
@@ -177,7 +169,7 @@ assert.ok(
   examSessionSrc.includes("handleSubmitExam") && examSessionSrc.includes("SubmitConfirmationModal"),
   "Final examination submission mechanism is preserved"
 );
-console.log("[PASS] Assessment Mode automatically reveals feedback upon answer selection while respecting SATA counts and preserving final exam submission.");
+console.log("[PASS] Exam Mode suppresses premature feedback before submission while preserving final exam submission.");
 
 // 5. Verify Tutor Mode preservation
 console.log("\n--- 5. Tutor Mode Preservation & Isolation ---");

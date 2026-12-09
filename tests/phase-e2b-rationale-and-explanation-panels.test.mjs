@@ -68,7 +68,11 @@ console.log("[PASS] 5. ReviewWorkspace responsive sequential navigation bar and 
 
 // 6. Assessment Mode & Tutor Mode isolation preserved in exam-session
 const examSessionSrc = readRel("src/app/exam-session/page.tsx");
-assert.ok(examSessionSrc.includes("isAssessmentRevealed(q)"), "Assessment Mode immediate feedback must remain intact");
+assert.ok(
+  examSessionSrc.includes('const isActiveExamMode = deliveryMode === "Exam" && !isSubmitted && !isReviewContent;') &&
+    examSessionSrc.includes("if (isActiveExamMode) return false;"),
+  "Exam Mode must suppress premature feedback before submission"
+);
 assert.ok(examSessionSrc.includes('hideRationaleBox={deliveryMode === "Tutor" || !showReview}'), "Tutor Mode must keep ReviewRationaleBox hidden in favor of TutorModePanel");
 assert.ok(!examSessionSrc.includes("Submit Question") && !examSessionSrc.includes("Submit Answer"), "Assessment Mode must not reintroduce an individual question Submit button");
 console.log("[PASS] 6. Assessment Mode and Tutor Mode behavioral isolation verified.");

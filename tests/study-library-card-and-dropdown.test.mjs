@@ -148,16 +148,14 @@ console.log('=== STUDY LIBRARY SUBJECT CARD & DROPDOWN UX VERIFICATION SUITE ===
     ]
   );
 
-  // Ambiguous OB cards remain separate RN and LPN cards (never merged into Shared: RN & LPN)
+  // Equivalent Maternal Newborn RN & LPN subjects consolidate into one Shared: RN & LPN card
   const obCards = cards.filter((c) => c.title.includes('Maternal'));
-  assert.equal(obCards.length, 2);
-  const rnOb = obCards.find((c) => c.classification === 'RN_ONLY');
-  const lpnOb = obCards.find((c) => c.classification === 'LPN_ONLY');
-  assert.ok(rnOb && lpnOb);
-  assert.equal(buildSubjectCardPresentation(rnOb).pathwayBadgeLabel, 'RN');
-  assert.equal(buildSubjectCardPresentation(lpnOb).pathwayBadgeLabel, 'LPN');
-  assert.equal(buildSubjectCardPresentation(rnOb).hasMultiplePathways, false);
-  assert.equal(buildSubjectCardPresentation(lpnOb).hasMultiplePathways, false);
+  assert.equal(obCards.length, 1);
+  const obPres = buildSubjectCardPresentation(obCards[0], 'All');
+  assert.equal(obPres.classification, 'COMMON');
+  assert.equal(obPres.pathwayBadgeLabel, 'Shared: RN & LPN');
+  assert.equal(obPres.hasMultiplePathways, true);
+  assert.equal(obPres.pathwayOptions.length, 2);
 
   // Zero-exam exclusive card preserves 0 count without fabricating numbers
   const emptyRn = cards.find((c) => c.title === 'Endocrinology');
