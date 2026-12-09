@@ -61,7 +61,7 @@ export default function NclexPage() {
     },
     {
       badge: "LPN / LVN Licensure & Exit",
-      title: "LPN / PN Clinical & Exit Track",
+      title: "LPN Clinical & Exit Track",
       description:
         "Focused practical nursing scope-of-practice questions, safe medication administration, and LPN Exit Predictor readiness.",
       href: "/exams?track=PN_LPN",

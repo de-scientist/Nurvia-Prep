@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+
+export const metadata: Metadata = {
+  title: "Privacy Policy | QuizNurse",
+  description:
+    "QuizNurse Privacy Policy covering account, session, and academic activity data protections.",
+};
 
 export default function PrivacyPage() {
   return (
@@ -13,7 +20,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="text-sm text-foreground-secondary">
-            This Privacy Policy is a draft template provided for structural completeness and requires formal review and approval by the NURVIA platform owner and legal counsel before publication as an authoritative privacy notice.
+            This Privacy Policy is a draft template provided for structural completeness and requires formal review and approval by the QuizNurse platform owner and legal counsel before publication as an authoritative privacy notice.
           </p>
         </div>
 
@@ -21,21 +28,21 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="font-brand text-lg font-bold text-foreground">1. Account &amp; Session Information</h2>
             <p>
-              When you register or sign in, NURVIA collects the account details you submit (such as username, email address, and optional phone number) and stores authentication session credentials in server-managed HttpOnly cookies to keep you signed in securely across requests.
+              When you register or sign in, QuizNurse collects the account details you submit (such as username, email address, and optional phone number) and stores authentication session credentials in server-managed HttpOnly cookies to keep you signed in securely across requests.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-brand text-lg font-bold text-foreground">2. Academic Activity Data</h2>
             <p>
-              When authenticated, NURVIA records your exam attempts, saved questions, study plans, and review progress through the configured backend API so you can resume sessions and review your learning history.
+              When authenticated, QuizNurse records your exam attempts, saved questions, study plans, and review progress through the configured backend API so you can resume sessions and review your learning history.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-brand text-lg font-bold text-foreground">3. Security Controls</h2>
             <p>
-              NURVIA enforces HTTPS transport in production, same-origin request validation on state-changing routes, and HttpOnly session cookies so session tokens are not exposed to browser JavaScript.
+              QuizNurse enforces HTTPS transport in production, same-origin request validation on state-changing routes, and HttpOnly session cookies so session tokens are not exposed to browser JavaScript.
             </p>
           </section>
 

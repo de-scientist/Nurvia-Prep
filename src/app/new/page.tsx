@@ -74,7 +74,7 @@ export default function NewPostPage() {
   const [outcome, setOutcome] = React.useState<"Pass" | "Fail" | "Waiting">("Pass");
   const [questionCount, setQuestionCount] = React.useState(85);
   const [weeksStudied, setWeeksStudied] = React.useState(8);
-  const [prepResources] = React.useState<string[]>(["NURVIA Study Library"]);
+  const [prepResources] = React.useState<string[]>(["QuizNurse Study Library"]);
 
   // Poll specific fields
   const [pollQuestion] = React.useState("");
@@ -186,7 +186,7 @@ export default function NewPostPage() {
               Create a New Community Post
             </h1>
             <p className="mt-1 text-sm text-slate-600">
-              Engage with over 25,000 nursing students, educators, and practicing nurses across the Nurvia ecosystem.
+              Engage with over 25,000 nursing students, educators, and practicing nurses across the QuizNurse ecosystem.
             </p>
           </div>
 

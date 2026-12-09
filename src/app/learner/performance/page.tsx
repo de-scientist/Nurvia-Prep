@@ -48,7 +48,7 @@ export default function PerformancePage() {
   }, []);
 
   const availableTracks = React.useMemo(() => {
-    const tracks = new Set<string>(["All", "RN Track", "PN / LPN Track"]);
+    const tracks = new Set<string>(["All", "RN Track", "LPN Track"]);
     for (const a of attempts) {
       tracks.add(normalizeTrackLabel(a.pathway, a.examTitle));
     }
@@ -62,7 +62,7 @@ export default function PerformancePage() {
       if (selectedTrack === "RN Track") {
         return normalized === "RN Track" || normalized === "RN Exit" || a.pathway === "RN";
       }
-      if (selectedTrack === "PN / LPN Track") {
+      if (selectedTrack === "LPN Track" || selectedTrack === "PN / LPN Track") {
         return normalized === "PN / LPN Track" || normalized === "PN / LPN Exit" || a.pathway === "PN_LPN";
       }
       return normalized === selectedTrack;
@@ -89,12 +89,12 @@ export default function PerformancePage() {
       <div className="space-y-8">
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2">
-            <Badge variant="teal">RN &amp; PN / LPN Performance Intelligence</Badge>
+            <Badge variant="teal">RN &amp; LPN Performance Intelligence</Badge>
             <h1 className="font-brand text-2xl font-bold text-foreground sm:text-3xl">
               Clinical Performance &amp; Analytics
             </h1>
             <p className="max-w-2xl text-sm text-foreground-secondary">
-              Every score, pass rate, and domain metric below is calculated strictly from your authoritative RN and PN / LPN examination records.
+              Every score, pass rate, and domain metric below is calculated strictly from your authoritative RN and LPN examination records.
             </p>
           </div>
 

@@ -104,7 +104,7 @@ export default function StudyGuidesPage() {
               <span>Study Guides Service Not Provisioned (501 NOT_PROVISIONED)</span>
             </div>
             <p className="text-xs sm:text-sm text-foreground-secondary">
-              {remoteNote || "Study Guides are server-driven through LexmaCasto and are not yet provisioned for this workspace."}
+              {remoteNote || "Study Guides are server-driven on QuizNurse and are not yet provisioned for this workspace."}
             </p>
             <div className="pt-2 flex flex-wrap gap-2">
               <Link href="/mark-k">

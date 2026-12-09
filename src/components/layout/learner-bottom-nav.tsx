@@ -22,7 +22,7 @@ export interface LearnerBottomNavItem {
 }
 
 export const LEARNER_BOTTOM_NAV_ITEMS: LearnerBottomNavItem[] = [
-  { key: "home", label: "Home", href: "/", icon: LayoutDashboard },
+  { key: "home", label: "Home", href: "/learner", icon: LayoutDashboard },
   { key: "library", label: "Library", href: "/learner/library", icon: Library },
   { key: "exams", label: "Exams", href: "/learner/exams", icon: GraduationCap },
   { key: "ai-tutor", label: "AI Tutor", href: "/learner/ai-tutor", icon: BotMessageSquare },

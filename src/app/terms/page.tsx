@@ -1,7 +1,14 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+
+export const metadata: Metadata = {
+  title: "Terms of Service | QuizNurse",
+  description:
+    "QuizNurse Terms of Service for nursing examination preparation and clinical study resources.",
+};
 
 export default function TermsPage() {
   return (
@@ -13,7 +20,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-sm text-foreground-secondary">
-            These Terms of Service are a draft template provided for structural completeness and require formal review and approval by the NURVIA platform owner and legal counsel before publication as binding legal terms.
+            These Terms of Service are a draft template provided for structural completeness and require formal review and approval by the QuizNurse platform owner and legal counsel before publication as binding legal terms.
           </p>
         </div>
 
@@ -21,7 +28,7 @@ export default function TermsPage() {
           <section className="space-y-2">
             <h2 className="font-brand text-lg font-bold text-foreground">1. Educational Purpose</h2>
             <p>
-              NURVIA is an independent nursing exam-preparation and clinical study platform. Practice questions, rationales, and study materials are provided solely for educational and academic review purposes and do not constitute medical advice, clinical diagnosis, or official licensure endorsement by ATI, HESI, or NCSBN.
+              QuizNurse is an independent nursing exam-preparation and clinical study platform. Practice questions, rationales, and study materials are provided solely for educational and academic review purposes and do not constitute medical advice, clinical diagnosis, or official licensure endorsement by ATI, HESI, or NCSBN.
             </p>
           </section>
 

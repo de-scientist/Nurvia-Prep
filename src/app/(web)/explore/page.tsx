@@ -27,7 +27,7 @@ export default function ExplorePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <div className="mb-8">
         <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3.5 py-1 text-xs font-semibold text-[#0D9488] dark:text-teal-300 mb-3">
-          NURVIA Site Index
+          QuizNurse Site Index
         </div>
         <h1 className="text-3xl font-extrabold text-[#0F172A] dark:text-white mb-2">Explore {APP_NAME}</h1>
         <p className="text-slate-600 dark:text-slate-300">Everything you need for nursing exam success, in one place.</p>

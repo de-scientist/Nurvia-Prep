@@ -81,7 +81,7 @@ export default function CommunityCategoriesPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal/10 text-brand-teal text-xs font-bold uppercase tracking-wider">
               <Users className="w-3.5 h-3.5" />
-              <span>NURVIA Nursing Community Taxonomy</span>
+              <span>QuizNurse Nursing Community Taxonomy</span>
             </div>
             <h1 className="font-brand text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground max-w-3xl mx-auto leading-tight">
               Nursing Community Categories

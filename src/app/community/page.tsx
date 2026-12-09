@@ -94,7 +94,7 @@ export default function CommunityPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal/10 text-brand-teal text-xs font-bold uppercase tracking-wider">
               <Users className="w-3.5 h-3.5" />
-              <span>NURVIA Peer Community</span>
+              <span>QuizNurse Peer Community</span>
             </div>
             <h1 className="font-brand text-4xl sm:text-5xl font-extrabold tracking-tight text-foreground max-w-3xl mx-auto leading-tight">
               Nursing Student Study & Discussion Hub
@@ -235,7 +235,7 @@ export default function CommunityPage() {
                 CODE OF CONDUCT
               </span>
               <h2 className="font-brand text-3xl font-bold text-foreground">
-                NURVIA Community Guidelines
+                QuizNurse Community Guidelines
               </h2>
               <p className="text-sm text-foreground-secondary">
                 To maintain a safe, professional, and academically honest environment, all members agree to:
@@ -259,7 +259,7 @@ export default function CommunityPage() {
                   <span>Professional Nursing Etiquette</span>
                 </div>
                 <p className="text-foreground-secondary leading-relaxed">
-                  Treat peers, moderators, and clinical mentors with respect. NURVIA embodies the collaborative spirit and empathy expected of registered nurses.
+                  Treat peers, moderators, and clinical mentors with respect. QuizNurse embodies the collaborative spirit and empathy expected of registered nurses.
                 </p>
               </div>
 

@@ -93,7 +93,7 @@ export default function CustomPracticePage() {
           <p className="text-xs font-bold uppercase tracking-wider text-brand-teal">Quick practice</p>
           <h1 className="font-brand text-2xl font-bold text-foreground sm:text-3xl">Custom Practice &amp; Published Exams</h1>
           <p className="max-w-2xl text-sm text-foreground-secondary">
-            Build a custom DIY practice exam via LexmaCasto or select an available published assessment below.
+            Build a custom DIY practice exam on QuizNurse or select an available published assessment below.
           </p>
         </header>
 

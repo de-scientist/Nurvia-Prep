@@ -268,7 +268,7 @@ export default function MarkKLectureReaderPage() {
               Learner Account Required
             </h1>
             <p className="text-xs sm:text-sm text-foreground-secondary max-w-md mx-auto">
-              Lectures 1–3 are open to all visitors. Lectures 4–12 require a signed-in NURVIA learner account.
+              Lectures 1–3 are open to all visitors. Lectures 4–12 require a signed-in QuizNurse learner account.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link href={`/sign-in?returnTo=${encodeURIComponent(`/mark-k/${slug}`)}`}>
@@ -344,7 +344,7 @@ export default function MarkKLectureReaderPage() {
             <footer className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 text-xs flex items-start gap-3">
               <ShieldCheck className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               <p>
-                NURVIA is independent and is not affiliated with, endorsed by, or officially connected to Mark Klimek or Klimek Reviews. All notes above are original NURVIA educational materials.
+                QuizNurse is independent and is not affiliated with, endorsed by, or officially connected to Mark Klimek or Klimek Reviews. All notes above are original QuizNurse educational materials.
               </p>
             </footer>
 

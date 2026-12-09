@@ -59,7 +59,7 @@ export default function LPNExamPathwayPage() {
               LPN/LVN Licensure & Scope Hub
             </h1>
             <p className="mt-3 text-base text-slate-300 max-w-2xl leading-relaxed">
-              Targeted preparation for NextGen LPN licensure, PN exit examinations, pharmacology math, and scope-of-practice decision questions.
+              Targeted preparation for NextGen LPN licensure, LPN exit examinations, pharmacology math, and scope-of-practice decision questions.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -75,7 +75,7 @@ export default function LPNExamPathwayPage() {
               </Link>
               <Link href="/learner/library?pathway=PN_LPN">
                 <Button variant="outline" className="rounded-xl border-teal-300 text-teal-100 hover:bg-teal-800/40 font-semibold px-5 py-2.5">
-                  PN Study Library
+                  LPN Study Library
                 </Button>
               </Link>
             </div>

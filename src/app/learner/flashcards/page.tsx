@@ -278,7 +278,7 @@ export default function FlashcardsPage() {
             >
               <option value="All">All</option>
               <option value="RN">RN</option>
-              <option value="PN">PN / LPN</option>
+              <option value="PN">LPN</option>
             </select>
           </label>
           <label className="inline-flex items-center gap-2 text-xs text-foreground-secondary cursor-pointer">

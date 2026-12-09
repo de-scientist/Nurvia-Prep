@@ -116,14 +116,14 @@ export default function LpnExitExamsPage() {
 
           <section className="rounded-3xl bg-gradient-to-r from-slate-900 via-brand-navy to-teal-950 p-8 text-white shadow-xl sm:p-10">
             <Badge className="mb-3 border-teal-400/30 bg-teal-500/20 font-semibold text-teal-200">
-              LPN / PN Exit Readiness
+              LPN Exit Readiness
             </Badge>
             <h1 className="font-brand text-3xl font-extrabold tracking-tight sm:text-4xl">
               LPN Exit Exams Preparation &amp; Practice
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-relaxed text-slate-200">
               Build confidence for Practical Nursing exit assessments with
-              ATI-aligned and HESI-aligned PN exit practice sets, scope-of-practice
+              ATI-aligned and HESI-aligned LPN exit practice sets, scope-of-practice
               scenarios, and clear rationales.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
@@ -138,7 +138,7 @@ export default function LpnExitExamsPage() {
                   variant="outline"
                   className="rounded-xl border-teal-300/60 px-5 py-2.5 font-semibold text-teal-100 hover:bg-teal-800/40"
                 >
-                  ATI PN Exit Sets
+                  ATI LPN Exit Sets
                 </Button>
               </Link>
               <Link href="/exams?track=PN_Exit&category=HESI">
@@ -146,7 +146,7 @@ export default function LpnExitExamsPage() {
                   variant="outline"
                   className="rounded-xl border-teal-300/60 px-5 py-2.5 font-semibold text-teal-100 hover:bg-teal-800/40"
                 >
-                  HESI PN Exit Sets
+                  HESI LPN Exit Sets
                 </Button>
               </Link>
             </div>

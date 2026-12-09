@@ -7,7 +7,6 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { StudentTestimonialCarousel } from "@/components/home/student-testimonial-carousel";
-import { FloatingStudyChat } from "@/components/home/floating-study-chat";
 import { PracticeQuestionPreview } from "@/components/home/practice-question-preview";
 import { HeroBackgroundVideo } from "@/components/home/hero-background-video";
 import { ROUTES } from "@/lib/routes";
@@ -30,6 +29,19 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/components/auth/auth-provider";
+
+function formatStudySetPathway(pathway: StudySetItem["pathway"]): string {
+  switch (pathway) {
+    case "PN_LPN":
+      return "LPN";
+    case "RN_Exit":
+      return "RN Exit";
+    case "PN_Exit":
+      return "LPN Exit";
+    default:
+      return pathway;
+  }
+}
 
 function getExamBrowseHref(set: StudySetItem) {
   const params = new URLSearchParams();
@@ -134,28 +146,25 @@ export default function HomePage() {
         <div className="relative z-10 mx-auto max-w-7xl px-4 pb-6 pt-3 sm:px-6 sm:pb-8 sm:pt-4 lg:px-8 lg:pb-10 lg:pt-5">
           <div className="grid items-center gap-8 md:gap-8 lg:grid-cols-12 lg:gap-10">
             <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
-              <p className="flex max-w-full items-center justify-center gap-2 overflow-hidden whitespace-nowrap text-[clamp(0.5625rem,2.45vw,0.8125rem)] font-bold uppercase tracking-[0.06em] text-brand-teal sm:justify-start sm:gap-3 sm:tracking-[0.22em]">
-                <span aria-hidden="true" className="hidden h-px w-10 shrink-0 bg-brand-teal/70 sm:block" />
-                <span className="truncate sm:overflow-visible sm:text-clip">
+              <p className="flex max-w-full items-center justify-center gap-2 text-center text-[clamp(0.5625rem,2.3vw,0.75rem)] font-bold uppercase tracking-[0.06em] text-brand-teal leading-snug sm:justify-start sm:gap-3 sm:text-left sm:text-[0.8125rem] sm:tracking-[0.22em]">
+                <span aria-hidden="true" className="h-px w-4 shrink-0 bg-brand-teal/70 sm:w-10" />
+                <span className="min-w-0">
                   DESIGNED FOR NURSING SCHOOL EXAM SUCCESS
                 </span>
-                <span aria-hidden="true" className="hidden h-px w-5 shrink-0 bg-brand-teal/30 sm:block" />
+                <span aria-hidden="true" className="h-px w-4 shrink-0 bg-brand-teal/30 sm:w-5" />
               </p>
               <h1
                 id="hero-heading"
-                className="font-brand text-[2rem] font-extrabold leading-[1.08] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
+                className="text-center sm:text-left font-brand text-[1.875rem] min-[375px]:text-[2rem] font-extrabold leading-[1.1] tracking-tight text-foreground sm:text-5xl lg:text-[3.25rem] xl:text-[3.5rem]"
               >
-                <span className="block">
-                Practice Smarter. Prepare Better. Excel in  <span className="text-brand-teal">ATI</span>,
-                </span>
-                <span className="block">
-                  <span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>
-                </span>
+                Practice Smarter. Prepare Better. Excel in{" "}
+                <span className="text-brand-teal">ATI</span>,{" "}
+                <span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>.
               </h1>
               <p className="mx-auto max-w-lg px-2 text-center text-sm leading-relaxed text-foreground-secondary sm:mx-0 sm:px-0 sm:text-left sm:text-base">
                 Study smarter for ATI, HESI, and exit exams with flexible, self-paced practice. Master key concepts through detailed rationales, build confidence with NGN-style questions, and tailor your preparation to the way you learn best.
               </p>
-              <div className="flex flex-col gap-3 pt-0.5 min-[480px]:flex-row md:flex-col lg:flex-row">
+              <div className="flex flex-col gap-3 pt-0.5 min-[480px]:flex-row min-[480px]:justify-center sm:justify-start md:flex-col lg:flex-row">
                 <Link
                   href={startHref}
                   className={buttonVariants({
@@ -178,7 +187,7 @@ export default function HomePage() {
                   Explore the Exam Library
                 </Link>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pt-0.5" aria-label="Rated 4.9 out of 5 by more than 2,000 students">
+              <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start" aria-label="Rated 4.9 out of 5 by more than 2,000 students">
                 <span className="flex items-center gap-0.5" aria-hidden="true">
                   {Array.from({ length: 5 }).map((_, index) => (
                     <Star
@@ -510,7 +519,7 @@ export default function HomePage() {
                   {/* Metadata Row 1: Track and pathway */}
                   <div className="flex items-center gap-2 text-xs text-foreground-muted font-medium">
                     <span className="flex items-center gap-1 font-semibold text-foreground-secondary">
-                      {set.examTrack} · {set.pathway}
+                      {set.examTrack} · {formatStudySetPathway(set.pathway)}
                     </span>
                     <span>•</span>
                     <span className="flex items-center gap-1">
@@ -716,9 +725,6 @@ export default function HomePage() {
           </div>
         </div>
       </section>
-
-      {/* Floating Clinical Study Chat Assistant */}
-      <FloatingStudyChat />
     </PublicShell>
   );
 }

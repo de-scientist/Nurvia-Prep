@@ -17,6 +17,7 @@ import type {
 } from "@/lib/api-types";
 import { SubjectCard } from "@/components/study/SubjectCard";
 import { StudySetCard } from "@/components/study/StudySetCard";
+import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import { compareExamsChronologically } from "@/lib/utils/exams/compareExams";
 import { TableSkeleton } from "@/components/shared/feedback";
 import { computePerformanceSummary } from "@/lib/analytics/performance-analytics";
@@ -41,7 +42,7 @@ export default function LearnerDashboardPage() {
   const [exams, setExams] = React.useState<StudySetCardDto[]>([]);
   const [subjects, setSubjects] = React.useState<SubjectCardDto[]>([]);
   const [summaryData, setSummaryData] = React.useState<StudyLibrarySummaryDto | null>(null);
-  const [subscription, setSubscription] = React.useState<UserSubscriptionDto | null>(null);
+  const [subscription] = React.useState<UserSubscriptionDto | null>(null);
   const [subStatus, setSubStatus] = React.useState<{
     status: string;
     allowed: boolean;
@@ -60,7 +61,7 @@ export default function LearnerDashboardPage() {
   React.useEffect(() => {
     let active = true;
     async function loadDashboard() {
-      const [attemptResponse, examResponse, subjectsResponse, summaryResponse, subResponse, statusResponse] = await Promise.all([
+      const [attemptResponse, examResponse, subjectsResponse, summaryResponse, statusResponse] = await Promise.all([
         nurviaApi.getAttemptHistory().catch(() => ({
           success: false,
           data: [] as ExamAttemptSummaryDto[],
@@ -69,13 +70,7 @@ export default function LearnerDashboardPage() {
         nurviaApi.getStudyLibrary({ pageSize: 6 }),
         nurviaApi.getStudyLibrarySubjects({ pageSize: 6 }),
         nurviaApi.getStudyLibrarySummary(),
-        nurviaApi.getMySubscription().catch(() => ({
-          success: false,
-          data: null,
-        })),
-        fetch("/api/subscriptions/status", { headers: { "Cache-Control": "no-store" } })
-          .then((r) => r.json())
-          .catch(() => null),
+        fetchSubscriptionStatus().catch(() => null),
       ]);
       if (!active) return;
 
@@ -91,11 +86,8 @@ export default function LearnerDashboardPage() {
       if (summaryResponse.success && summaryResponse.data) {
         setSummaryData(summaryResponse.data);
       }
-      if (subResponse.success && subResponse.data) {
-        setSubscription(subResponse.data.activeSubscription);
-      }
       if (statusResponse && typeof statusResponse === "object") {
-        setSubStatus(statusResponse);
+        setSubStatus(statusResponse as typeof subStatus);
       }
 
       if (!examResponse.success && !attemptResponse.success) {
@@ -285,7 +277,7 @@ export default function LearnerDashboardPage() {
             {/* Examinations catalogue skeleton */}
             <div className="space-y-4">
               <div className="h-6 w-52 rounded bg-surface-muted animate-pulse" />
-              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              <div className="grid gap-3 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                 {[1, 2, 3].map((i) => (
                   <Card key={i} className="h-52 p-5 space-y-3">
                     <div className="h-5 w-28 rounded-full bg-surface-muted animate-pulse" />
@@ -393,7 +385,7 @@ export default function LearnerDashboardPage() {
               </div>
 
               {subjects.length > 0 ? (
-                <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-2.5 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                   {subjects.map((subject) => (
                     <SubjectCard
                       key={subject.presentationId ?? subject.id}
@@ -436,7 +428,7 @@ export default function LearnerDashboardPage() {
                 </Link>
               </div>
               {exams.length ? (
-                <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-3 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                   {exams.map((exam) => (
                     <StudySetCard key={exam.id} studySet={exam} />
                   ))}
