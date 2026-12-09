@@ -13,6 +13,7 @@ import {
   buildValidatedLearningContext,
   saveAuthReturnContext,
 } from "@/lib/subscriptions/cart-store";
+import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import {
   CrossPathwayNoticeModal,
   type CrossPathwayNoticeState,
@@ -150,18 +151,17 @@ export function StudySetCardActions({
 
     setCheckingMode(mode);
     try {
-      const res = await fetch(`/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`, {
-        headers: { "Cache-Control": "no-store" },
+      const data = await fetchSubscriptionStatus({
+        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`,
       });
-      const data = await res.json().catch(() => ({}));
 
-      if (res.ok && data.allowed) {
+      if (data.success && data.allowed) {
         router.push(destination);
         return;
       }
 
       // Cross-pathway subscription notice (e.g. RN subscriber selecting LPN, or LPN subscriber selecting RN)
-      if (res.ok && data.crossPathwayMismatch && data.subscribedPathway && data.requestedPathway) {
+      if (data.success && data.crossPathwayMismatch && data.subscribedPathway && data.requestedPathway) {
         persistReturnCtx(subDestination);
         setCrossPathwayNotice({
           subscribedPathway: data.subscribedPathway,

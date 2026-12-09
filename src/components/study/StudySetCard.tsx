@@ -17,11 +17,11 @@ interface StudySetCardProps {
 function getExamBodyBadgeClasses(examBody: string): string {
   switch (examBody) {
     case "ATI":
-      return "border-brand-teal/35 bg-brand-teal/10 text-brand-tealDark dark:border-teal-400/40 dark:bg-teal-950/40 dark:text-teal-200";
+      return "border-rose-500/35 bg-rose-50 text-rose-800 dark:border-rose-400/40 dark:bg-rose-950/40 dark:text-rose-200";
     case "HESI":
       return "border-amber-500/35 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-950/40 dark:text-amber-200";
     case "Examplify":
-      return "border-slate-400/35 bg-slate-100 text-slate-700 dark:border-slate-500/40 dark:bg-slate-800/70 dark:text-slate-200";
+      return "border-blue-500/35 bg-blue-50 text-blue-800 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-200";
     case "Kaplan":
       return "border-indigo-400/35 bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-950/40 dark:text-indigo-200";
     default:
@@ -66,7 +66,7 @@ export function StudySetCard({
   return (
     <Card
       data-testid="examination-card"
-      className="flex h-full min-w-0 flex-col justify-between gap-2.5 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3.5 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
+      className="flex h-full min-w-0 flex-col justify-between gap-3 rounded-xl border border-brand-teal/20 bg-surface p-3.5 sm:p-4 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
     >
       {/* Top Row: Number of questions (left) | Exam Body tag (center) | Season and year (right) */}
       {(questionCount !== null || examBody !== null || season !== null || academicYear !== null || showNewBadge) && (

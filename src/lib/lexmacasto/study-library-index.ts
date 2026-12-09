@@ -319,9 +319,18 @@ export async function getAuthorizedStudyLibraryIndex(
         examsById,
       };
 
-      if (complete) {
+      const majorityComplete =
+        progsRes.complete &&
+        coursesRes.complete &&
+        subsRes.complete &&
+        allAuthorizedSubjects.length > 0 &&
+        failedSubjectIds.length <= Math.floor(allAuthorizedSubjects.length * 0.2);
+
+      if (complete || majorityComplete) {
         cachedIndex = index;
-        cachedIndexTimestamp = Date.now();
+        cachedIndexTimestamp = complete
+          ? Date.now()
+          : Date.now() - (INDEX_CACHE_TTL_MS - 60_000);
       }
 
       return index;

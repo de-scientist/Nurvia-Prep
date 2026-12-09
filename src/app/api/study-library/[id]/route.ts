@@ -30,15 +30,8 @@ export async function GET(
   }
 
   const session = await getServerCastoSession();
-  if (!session) {
-    return NextResponse.json(
-      { success: false, message: 'Authentication is required to access examination details.', errorCode: 'UNAUTHORIZED' },
-      { status: 401, headers: NO_STORE_HEADERS }
-    );
-  }
-
-  const learner = await resolveAttemptLearner(request);
-  if (learner && learner.emailVerified === false) {
+  const learner = session ? await resolveAttemptLearner(request) : null;
+  if (session && learner && learner.emailVerified === false) {
     return NextResponse.json(
       {
         success: false,
@@ -60,14 +53,17 @@ export async function GET(
     'current'
   );
 
-  const examRes = await lexmaCastoRequest<{
-    data?: Record<string, any> & { items?: Record<string, any>[] };
-    items?: Record<string, any>[];
-  }>(examCurrentPath, {
-    method: 'GET',
-    session,
-    siteMeta,
-  });
+  const [examRes, index] = await Promise.all([
+    lexmaCastoRequest<{
+      data?: Record<string, any> & { items?: Record<string, any>[] };
+      items?: Record<string, any>[];
+    }>(examCurrentPath, {
+      method: 'GET',
+      session,
+      siteMeta,
+    }),
+    getAuthorizedStudyLibraryIndex(siteMeta, session),
+  ]);
 
   const rawData = examRes.data?.data;
   const candidateItem =
@@ -95,7 +91,6 @@ export async function GET(
     );
   }
 
-  const index = await getAuthorizedStudyLibraryIndex(siteMeta, session);
   const verification = verifyAuthorizedStudySetExam(rawItem, index);
   if (!verification.authorized || !verification.enriched) {
     return NextResponse.json(

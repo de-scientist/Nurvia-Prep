@@ -40,11 +40,16 @@ import {
 import { StudyLibraryHeader, type StudyLibraryTrackHeader } from "./StudyLibraryHeader";
 import { StudyLibrarySearch } from "./StudyLibrarySearch";
 import {
+  FilterRecoveryDialog,
   StudyLibraryEmptyState,
   StudyLibraryLoadingState,
   StudyLibraryPagination,
   StudyLibraryResultsHeader,
 } from "./StudyLibraryStates";
+import {
+  resolvePathwayAfterFilterReset,
+  shouldShowFilterRecoveryPopup,
+} from "@/lib/study-library/filter-recovery";
 import { StudySetCard } from "./StudySetCard";
 import { SubjectCard } from "./SubjectCard";
 import { useFeedback } from "@/lib/feedback/feedback-context";
@@ -182,6 +187,10 @@ export function StudyLibraryView({
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [retryCount, setRetryCount] = React.useState(0);
+  const [unfilteredEligibleCount, setUnfilteredEligibleCount] = React.useState<number | null>(null);
+  const [unfilteredCheckFailed, setUnfilteredCheckFailed] = React.useState(false);
+  const [dismissedFilterSignature, setDismissedFilterSignature] = React.useState<string | null>(null);
+  const unfilteredCheckKeyRef = React.useRef<string | null>(null);
   const hasLoadedOnceRef = React.useRef(false);
   const latestRequestIdRef = React.useRef(0);
   const selectedCardRef = React.useRef<SubjectCardDto | null>(null);
@@ -448,7 +457,7 @@ export function StudyLibraryView({
     selectedCardRef.current = null;
     setSelectedSubjectFilter("All");
     setExitFilter("All");
-    setPathway("All");
+    setPathway((prev) => resolvePathwayAfterFilterReset(prev));
     setCategory("All");
     setSearchInput("");
     setDebouncedSearch("");
@@ -459,6 +468,10 @@ export function StudyLibraryView({
       program: "",
       course: "",
     });
+    setDismissedFilterSignature(null);
+    unfilteredCheckKeyRef.current = null;
+    setUnfilteredEligibleCount(null);
+    setUnfilteredCheckFailed(false);
     setPageNumber(1);
   };
 
@@ -480,7 +493,18 @@ export function StudyLibraryView({
     setExitFilter("All");
     const isNextLpn = next === "PN_LPN" || next === "PN_Exit" || next === "LPN";
     const validCats = isNextLpn ? (LPN_EXAM_BODY_CATEGORIES as readonly string[]) : (RN_EXAM_BODY_CATEGORIES as readonly string[]);
-    if (category !== "All" && !validCats.includes(category)) {
+    const canonicalToDisplayCategory: Record<string, string> = {
+      ATI: "ATI EXAMS",
+      HESI: "HESI EXAMS",
+      RegularCourse: "GENERAL EXAMS",
+      Core: "GENERAL EXAMS",
+      Kaplan: "KAP-LAN EXAMS",
+      "ATI Exit": "ATI EXIT EXAMS",
+      "HESI Exit": "HESI EXIT EXAMS",
+      ExitPredictor: "ATI EXIT EXAMS",
+    };
+    const mappedCat = canonicalToDisplayCategory[category] ?? category;
+    if (category !== "All" && !validCats.includes(category) && !validCats.includes(mappedCat)) {
       setCategory("All");
     }
     if (isExamView) {
@@ -628,8 +652,7 @@ export function StudyLibraryView({
         : pathway
     : pathway;
 
-  const hasActiveFilters =
-    pathway !== "All" ||
+  const hasRecoverableFilters =
     category !== "All" ||
     debouncedSearch.trim().length > 0 ||
     selectedSubjectFilter !== "All" ||
@@ -637,6 +660,122 @@ export function StudyLibraryView({
     selectedSubjectIds.length > 0 ||
     Boolean(selectedProgramId) ||
     Object.values(advanced).some(Boolean);
+
+  const hasActiveFilters = pathway !== "All" || hasRecoverableFilters;
+
+  const currentFilteredCount = isExamView
+    ? studySets.length
+    : visibleRegularSubjects.length + visibleExitSubjects.length;
+
+  const isBlockedByAuthOrVerification = Boolean(
+    isExamView &&
+      status === "authenticated" &&
+      (verificationStatus === "loading" ||
+        verificationStatus === "error" ||
+        (requiresEmailVerification && user?.emailVerified === false))
+  );
+
+  const currentFilterSignature = React.useMemo(
+    () =>
+      JSON.stringify({
+        isExamView,
+        pathway,
+        category,
+        debouncedSearch: debouncedSearch.trim(),
+        selectedSubjectFilter,
+        exitFilter,
+        selectedSubjectIds,
+        selectedProgramId,
+        advanced,
+      }),
+    [
+      isExamView,
+      pathway,
+      category,
+      debouncedSearch,
+      selectedSubjectFilter,
+      exitFilter,
+      selectedSubjectIds,
+      selectedProgramId,
+      advanced,
+    ]
+  );
+
+  // Confirm via unfiltered query whether eligible subjects/examinations exist when filters yield 0 results
+  React.useEffect(() => {
+    if (loading || error || isBlockedByAuthOrVerification) return;
+    if (currentFilteredCount > 0 || !hasRecoverableFilters) {
+      unfilteredCheckKeyRef.current = null;
+      setUnfilteredEligibleCount(null);
+      setUnfilteredCheckFailed(false);
+      return;
+    }
+
+    if (unfilteredCheckKeyRef.current === currentFilterSignature) {
+      return;
+    }
+    unfilteredCheckKeyRef.current = currentFilterSignature;
+
+    let active = true;
+    const preservedPathway = resolvePathwayAfterFilterReset(pathway);
+    const checkPromise = isExamView
+      ? nurviaApi.getStudyLibrary({
+          pathway: preservedPathway === "All" ? undefined : preservedPathway,
+          pageSize: 1,
+        })
+      : nurviaApi.getStudyLibrarySubjects({
+          pathway: preservedPathway === "All" ? undefined : preservedPathway,
+          pageSize: 1,
+        });
+
+    void checkPromise
+      .then((res) => {
+        if (!active) return;
+        if (!res.success || !res.data) {
+          setUnfilteredCheckFailed(true);
+          setUnfilteredEligibleCount(null);
+          return;
+        }
+        setUnfilteredCheckFailed(false);
+        const count =
+          typeof res.data.totalCount === "number"
+            ? res.data.totalCount
+            : Array.isArray(res.data.items)
+              ? res.data.items.length
+              : 0;
+        setUnfilteredEligibleCount(count);
+      })
+      .catch(() => {
+        if (!active) return;
+        setUnfilteredCheckFailed(true);
+        setUnfilteredEligibleCount(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    loading,
+    error,
+    isBlockedByAuthOrVerification,
+    currentFilteredCount,
+    hasRecoverableFilters,
+    currentFilterSignature,
+    pathway,
+    isExamView,
+  ]);
+
+  const showFilterRecoveryPopup = shouldShowFilterRecoveryPopup({
+    isLoading: loading,
+    hasError: Boolean(error),
+    isBlockedByAuthOrVerification,
+    hasActiveFilters: hasRecoverableFilters,
+    filteredCount: currentFilteredCount,
+    unfilteredEligibleCount,
+    unfilteredCheckFailed,
+    currentFilterSignature,
+    dismissedFilterSignature,
+  });
 
   const pathwayOptions = ["All", "RN", "PN_LPN", "RN_Exit", "PN_Exit"];
 
@@ -801,7 +940,7 @@ export function StudyLibraryView({
           {!isInitialLoading && !error && visibleRegularSubjects.length > 0 && (
             <div
               data-testid="regular-subjects-grid"
-              className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}
+              className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}
             >
               {visibleRegularSubjects.map((subject) => (
                 <SubjectCard
@@ -938,7 +1077,7 @@ export function StudyLibraryView({
                         </span>
                         <div className="h-px flex-1 bg-border/70" aria-hidden="true" />
                       </div>
-                      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3">
+                      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
                         {group.items.map((subject) => (
                           <SubjectCard
                             key={subject.presentationId ?? subject.id}
@@ -1052,7 +1191,7 @@ export function StudyLibraryView({
 
           {!isInitialLoading && !error && studySets.length > 0 && (
             <>
-              <div className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}>
+              <div className={cn("grid gap-3 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}>
                 {studySets.map((studySet) => (
                   <StudySetCard
                     key={studySet.id}
@@ -1073,6 +1212,11 @@ export function StudyLibraryView({
           )}
         </div>
       )}
+      <FilterRecoveryDialog
+        open={showFilterRecoveryPopup}
+        onReset={handleClearAllFilters}
+        onDismiss={() => setDismissedFilterSignature(currentFilterSignature)}
+      />
     </div>
   );
 }

@@ -23,6 +23,7 @@ import type { StudySetDetailDto } from "@/lib/api-types";
 import { buildStudySessionHref, isModeEnabled } from "./StudySetCardActions";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useFeedback } from "@/lib/feedback/feedback-context";
+import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import {
   buildValidatedLearningContext,
   saveAuthReturnContext,
@@ -152,12 +153,11 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
 
     setCheckingMode(mode);
     try {
-      const res = await fetch(`/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`, {
-        headers: { "Cache-Control": "no-store" },
+      const data = await fetchSubscriptionStatus({
+        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`,
       });
-      const data = await res.json().catch(() => ({}));
 
-      if (res.ok && data.allowed) {
+      if (data.success && data.allowed) {
         router.push(destination);
         return;
       }
