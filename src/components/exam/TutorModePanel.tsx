@@ -41,6 +41,8 @@ interface TutorModePanelProps {
   initialHints?: TutorHintResponseDto[];
   onHintReceived?: (hint: TutorHintResponseDto, questionId?: string) => void;
   onEvaluated: (result: TutorEvaluateResponseDto) => void;
+  onTrialExhausted?: () => void;
+  onTrialStatusUpdate?: (remaining: number) => void;
 }
 
 export function TutorModePanel({
@@ -54,6 +56,8 @@ export function TutorModePanel({
   initialHints,
   onHintReceived,
   onEvaluated,
+  onTrialExhausted,
+  onTrialStatusUpdate,
 }: TutorModePanelProps) {
   const [hints, setHints] = React.useState<TutorHintResponseDto[]>(initialHints ?? []);
   const [error, setError] = React.useState<string | null>(null);
@@ -141,7 +145,22 @@ export function TutorModePanel({
           evaluationSucceeded = true;
           onEvaluated(res.data);
           setLastEvaluatedAnswer(answerBeingEvaluated);
+          const trialData = (res.data as unknown as Record<string, unknown>)?.trialStatus as
+            | { remaining?: number }
+            | undefined;
+          if (typeof trialData?.remaining === "number") {
+            onTrialStatusUpdate?.(trialData.remaining);
+          }
         } else {
+          const resRecord = res as unknown as Record<string, unknown>;
+          const isTrialExhausted =
+            resRecord?.errorCode === "TRIAL_EXHAUSTED" ||
+            resRecord?.freeTrialExhausted === true ||
+            (res.statusCode === 403 && (res.message || "").toLowerCase().includes("trial"));
+          if (isTrialExhausted) {
+            onTrialStatusUpdate?.(0);
+            onTrialExhausted?.();
+          }
           setError(res.message || "Unable to evaluate your answer.");
         }
       } catch {

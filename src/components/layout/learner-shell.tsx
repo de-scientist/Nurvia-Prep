@@ -50,6 +50,7 @@ import { UserAccountMenu } from "@/components/layout/user-account-menu";
 import { SuperadminSwitcher } from "@/components/layout/superadmin-switcher";
 import { NavbarSubscriptionButton } from "@/components/layout/NavbarSubscriptionButton";
 import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
+import { FloatingAiTutorButton } from "@/components/ai-tutor/FloatingAiTutorButton";
 import {
   LearnerVerificationModal,
   VerificationStatusRecoveryCard,
@@ -103,7 +104,7 @@ export const learnerNavigation: NavSection[] = [
         icon: Stethoscope,
         subItems: [
           { name: "ATI Practical", href: "/learner/exams?track=PN_LPN&category=ATI" },
-          { name: "HESI PN", href: "/learner/exams?track=PN_LPN&category=HESI" },
+          { name: "HESI LPN", href: "/learner/exams?track=PN_LPN&category=HESI" },
           { name: "Regular Courses", href: "/learner/exams?track=PN_LPN&category=RegularCourse" },
           { name: "Core Series", href: "/learner/exams?track=PN_LPN&category=CORE%20SERIES" },
         ],
@@ -124,7 +125,7 @@ export const learnerNavigation: NavSection[] = [
         icon: Award,
         badge: "Predictor",
         subItems: [
-          { name: "PN Exit Predictor", href: "/learner/exams?track=PN_Exit&category=ExitPredictor" },
+          { name: "LPN Exit Predictor", href: "/learner/exams?track=PN_Exit&category=ExitPredictor" },
         ],
       },
     ],
@@ -729,6 +730,7 @@ export function LearnerShell({
         onOpenMore={() => setMobileOpen(true)}
         disabled={isVerificationBlocked}
       />
+      {!isVerificationBlocked && <FloatingAiTutorButton />}
     </div>
   );
 }

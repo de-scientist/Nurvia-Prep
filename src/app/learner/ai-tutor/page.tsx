@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ContextualTutorWorkspace } from "@/components/exam/ContextualTutorWorkspace";
+import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 import { nurviaApi } from "@/lib/api-client";
 import type { ExamAttemptSummaryDto, SubmittedExamResultDto } from "@/lib/api-types";
 import {
@@ -35,6 +36,7 @@ export default function AiTutorPage() {
   const [loadingAttempt, setLoadingAttempt] = React.useState<boolean>(false);
   const [attemptError, setAttemptError] = React.useState<string | null>(null);
   const [selectedQuestionId, setSelectedQuestionId] = React.useState<string>("");
+  const [activeTab, setActiveTab] = React.useState<"chat" | "attempt-review">("chat");
 
   const selectAttempt = React.useCallback(async (attemptId: string) => {
     setSelectedAttemptId(attemptId);
@@ -120,12 +122,12 @@ export default function AiTutorPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <Badge variant="teal">Contextual Clinical Tutor</Badge>
+            <Badge variant="teal">QuizNurse AI Tutor</Badge>
             <h1 className="font-brand text-2xl sm:text-3xl font-bold text-foreground">
-              Attempt-Grounded Clinical Tutor
+              QuizNurse AI Tutor &amp; Clinical Coach
             </h1>
             <p className="text-xs sm:text-sm text-foreground-secondary">
-              Analyze missed items, understand distractors, and master nursing rationales anchored directly to your completed QuizNurse examination attempts.
+              Ask questions about QuizNurse, study nursing concepts for ATI, HESI, and Examplify, or review completed examination attempts.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -142,17 +144,54 @@ export default function AiTutorPage() {
           </div>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface-muted/40 p-4 flex items-start gap-3 text-xs text-foreground-secondary">
-          <Info className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
-          <div>
-            <p className="font-semibold text-foreground">
-              Grounded in Real Examination Items
-            </p>
-            <p className="mt-0.5 leading-relaxed">
-              QuizNurse Tutor operates on specific questions from your examination attempts so every explanation reflects exact clinical stems, exhibits, your response, and authoritative rationales — without ever altering your submitted score. Open-ended standalone chat outside an examination attempt is not provisioned on the backend.
-            </p>
-          </div>
+        <div className="flex items-center gap-2 border-b border-border pb-2" role="tablist" aria-label="AI Tutor Modes">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "chat"}
+            onClick={() => setActiveTab("chat")}
+            className={cn(
+              "rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors min-h-[40px]",
+              activeTab === "chat"
+                ? "bg-brand-teal text-white shadow-2xs"
+                : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+            )}
+          >
+            AI Tutor Chat
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "attempt-review"}
+            onClick={() => setActiveTab("attempt-review")}
+            className={cn(
+              "rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition-colors min-h-[40px]",
+              activeTab === "attempt-review"
+                ? "bg-brand-teal text-white shadow-2xs"
+                : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+            )}
+          >
+            Attempt Review Tutor
+          </button>
         </div>
+
+        {activeTab === "chat" && (
+          <AiTutorChatPanel />
+        )}
+
+        {activeTab === "attempt-review" && (
+          <>
+            <div className="rounded-xl border border-border bg-surface-muted/40 p-4 flex items-start gap-3 text-xs text-foreground-secondary">
+              <Info className="w-4 h-4 text-brand-teal shrink-0 mt-0.5" />
+              <div>
+                <p className="font-semibold text-foreground">
+                  Grounded in Real Examination Items
+                </p>
+                <p className="mt-0.5 leading-relaxed">
+                  QuizNurse Attempt Review Tutor operates on specific questions from your completed examination attempts so every explanation reflects exact clinical stems, exhibits, your response, and authoritative rationales — without ever altering your submitted score.
+                </p>
+              </div>
+            </div>
 
         {historyError && (
           <div
@@ -340,6 +379,8 @@ export default function AiTutorPage() {
             )}
           </div>
         </div>
+          </>
+        )}
       </div>
     </LearnerShell>
   );
