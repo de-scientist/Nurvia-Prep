@@ -172,8 +172,9 @@ export function resolveSocialCompleteUrl(env = process.env, options = {}) {
  * Resolves and validates the remote .NET / LexmaCasto backend base URL from SKEW_LINE or legacy env vars.
  * Throws explicitly if missing, malformed, or using an unsupported protocol/backend.
  *
- * Production (`NODE_ENV === 'production'`) enforces HTTPS by default and fails closed on plaintext HTTP.
- * Development allows `http:` and `https:` unless `options.requireHttps` is explicitly true.
+ * Both `http:` and `https:` are supported by default, including in production, when explicitly
+ * configured (e.g. `http://2.25.225.178:8008` when the backend does not yet have an HTTPS domain).
+ * HTTPS enforcement is optional and explicitly requested through `options.requireHttps`.
  *
  * @param {Record<string, string | undefined>} [env]
  * @param {{ requireHttps?: boolean }} [options]
@@ -216,15 +217,11 @@ export function resolveBackendBaseUrl(env = process.env, options = {}) {
     );
   }
 
-  const isProduction = env.NODE_ENV === 'production';
-  const requireHttps =
-    options.requireHttps !== undefined ? Boolean(options.requireHttps) : isProduction;
+  const requireHttps = Boolean(options.requireHttps);
 
   if (requireHttps && parsed.protocol !== 'https:') {
     throw new BackendConfigurationError(
-      isProduction
-        ? 'HTTPS is required for production backend communication. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.'
-        : 'HTTPS is required when requireHttps is enabled. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.',
+      'HTTPS is required when requireHttps is enabled. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.',
       'INSECURE_PRODUCTION_ORIGIN'
     );
   }
