@@ -68,14 +68,13 @@ test('5. Rejects non-HTTP/HTTPS protocols and unsupported active backend', () =>
   );
 });
 
-test('6. Enforces HTTPS in production by default and allows HTTP in development unless requireHttps is enabled', () => {
-  assert.throws(
-    () =>
-      resolveBackendBaseUrl({
-        NODE_ENV: 'production',
-        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
-      }),
-    /HTTPS is required/
+test('6. Supports both HTTP and HTTPS in production by default unless requireHttps is explicitly enabled', () => {
+  assert.equal(
+    resolveBackendBaseUrl({
+      NODE_ENV: 'production',
+      SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008/',
+    }),
+    'http://2.25.225.178:8008'
   );
   assert.equal(
     resolveBackendBaseUrl({
@@ -94,7 +93,7 @@ test('6. Enforces HTTPS in production by default and allows HTTP in development 
   assert.throws(
     () =>
       resolveBackendBaseUrl(
-        { NODE_ENV: 'production', SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008' },
+        { NODE_ENV: 'production', SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008' },
         { requireHttps: true }
       ),
     /HTTPS is required/
@@ -115,7 +114,7 @@ test('6. Enforces HTTPS in production by default and allows HTTP in development 
     'https://api.nurvia.example'
   );
   assert.equal(isHttpsBackendUrl('https://api.nurvia.example'), true);
-  assert.equal(isHttpsBackendUrl('http://108.61.9.189:8008'), false);
+  assert.equal(isHttpsBackendUrl('http://2.25.225.178:8008'), false);
 });
 
 test('7. getSkewLineServerConfig exposes boolean appKeyConfigured without leaking raw key', () => {

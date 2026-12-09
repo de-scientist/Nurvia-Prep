@@ -35,15 +35,26 @@ test('1. /api/system/backends requires authentication, staff role, and never exp
   assert.equal(src.includes('backends:'), false);
 });
 
-test('2. Production backend transport fails closed on plaintext HTTP while development permits HTTP', () => {
+test('2. Production backend transport accepts intentional HTTP backend URL while retaining optional requireHttps guard', () => {
+  const prodHttp = validateServerConfiguration({
+    NODE_ENV: 'production',
+    SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008',
+    SKEW_LINE_APP_KEY: 'key',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+  });
+  assert.equal(prodHttp.backendBaseUrl, 'http://2.25.225.178:8008');
+
   assert.throws(
     () =>
-      validateServerConfiguration({
-        NODE_ENV: 'production',
-        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008',
-        SKEW_LINE_APP_KEY: 'key',
-        SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
-      }),
+      validateServerConfiguration(
+        {
+          NODE_ENV: 'production',
+          SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008',
+          SKEW_LINE_APP_KEY: 'key',
+          SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+        },
+        { requireHttps: true }
+      ),
     (err) => err instanceof BackendConfigurationError && err.code === 'INSECURE_PRODUCTION_ORIGIN'
   );
 

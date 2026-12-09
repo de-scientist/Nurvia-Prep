@@ -56,17 +56,14 @@ test('1. Application identity fails closed when SKEW_LINE_APP_KEY or SKEW_LINE_A
   assert.equal(spaceIdentity.appKey, 'app key with space');
 });
 
-test('2. Production mode enforces HTTPS and rejects HTTP backend origins while development accepts HTTP', () => {
-  assert.throws(
-    () =>
-      validateServerConfiguration({
-        NODE_ENV: 'production',
-        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
-        SKEW_LINE_APP_KEY: 'test-key',
-        SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
-      }),
-    (err) => err instanceof BackendConfigurationError && err.code === 'INSECURE_PRODUCTION_ORIGIN'
-  );
+test('2. Production mode accepts explicitly configured HTTP and HTTPS backend origins', () => {
+  const validProdHttp = validateServerConfiguration({
+    NODE_ENV: 'production',
+    SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008/',
+    SKEW_LINE_APP_KEY: 'test-key',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
+  });
+  assert.equal(validProdHttp.backendBaseUrl, 'http://2.25.225.178:8008');
 
   const validDevHttp = validateServerConfiguration({
     NODE_ENV: 'development',
@@ -78,12 +75,12 @@ test('2. Production mode enforces HTTPS and rejects HTTP backend origins while d
 
   const valid = validateServerConfiguration({
     NODE_ENV: 'production',
-    SKEW_LINE_DOTNET_BASE_URL: 'https://explicitbackend.com/',
+    SKEW_LINE_DOTNET_BASE_URL: 'https://api.quiznurse.com/',
     SKEW_LINE_APP_KEY: 'test-key',
-    SKEW_LINE_APP_DOMAIN: 'https://nurvia-black.vercel.app',
+    SKEW_LINE_APP_DOMAIN: 'https://www.quiznurse.com',
   });
-  assert.equal(valid.backendBaseUrl, 'https://explicitbackend.com');
-  assert.equal(valid.appDomain, 'https://nurvia-black.vercel.app');
+  assert.equal(valid.backendBaseUrl, 'https://api.quiznurse.com');
+  assert.equal(valid.appDomain, 'https://www.quiznurse.com');
 });
 
 test('3. getSkewLineServerConfig reports status flags without leaking secrets', () => {

@@ -25,14 +25,24 @@ function test(name, fn) {
 
 console.log('=== PHASE F: PRODUCTION CONFIGURATION & HTTPS ENFORCEMENT SUITE ===\n');
 
-test('1. Production rejects HTTP SKEW_LINE_DOTNET_BASE_URL by default (fail-closed)', () => {
+test('1. Production accepts explicitly configured HTTP SKEW_LINE_DOTNET_BASE_URL without rewriting protocol', () => {
+  const url = resolveBackendBaseUrl({
+    NODE_ENV: 'production',
+    SKEW_LINE_ACTIVE_BACKEND: 'dotnet',
+    SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008/',
+  });
+  assert.equal(url, 'http://2.25.225.178:8008');
+
   assert.throws(
     () =>
-      resolveBackendBaseUrl({
-        NODE_ENV: 'production',
-        SKEW_LINE_ACTIVE_BACKEND: 'dotnet',
-        SKEW_LINE_DOTNET_BASE_URL: 'http://108.61.9.189:8008/',
-      }),
+      resolveBackendBaseUrl(
+        {
+          NODE_ENV: 'production',
+          SKEW_LINE_ACTIVE_BACKEND: 'dotnet',
+          SKEW_LINE_DOTNET_BASE_URL: 'http://2.25.225.178:8008/',
+        },
+        { requireHttps: true }
+      ),
     (err) => err instanceof BackendConfigurationError && err.code === 'INSECURE_PRODUCTION_ORIGIN'
   );
 });
