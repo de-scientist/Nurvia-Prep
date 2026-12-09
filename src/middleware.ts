@@ -11,6 +11,16 @@ function safeDecode(v: string): string {
 }
 
 export function middleware(req: NextRequest) {
+  const rawHost = (req.headers.get("host") || req.nextUrl.host || "").split(":")[0].toLowerCase();
+  const isProd = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview";
+  if (isProd && rawHost === "quiznurse.com") {
+    const canonicalUrl = new URL(
+      `${req.nextUrl.pathname}${req.nextUrl.search}`,
+      "https://www.quiznurse.com"
+    );
+    return NextResponse.redirect(canonicalUrl, { status: 308 });
+  }
+
   const h = new Headers(req.headers);
 
   const ip =

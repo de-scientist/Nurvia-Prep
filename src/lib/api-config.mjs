@@ -172,8 +172,8 @@ export function resolveSocialCompleteUrl(env = process.env, options = {}) {
  * Resolves and validates the remote .NET / LexmaCasto backend base URL from SKEW_LINE or legacy env vars.
  * Throws explicitly if missing, malformed, or using an unsupported protocol/backend.
  *
- * Both `http:` and `https:` are supported by default, including in production.
- * HTTPS enforcement is optional and explicitly requested through `options.requireHttps`.
+ * Production (`NODE_ENV === 'production'`) enforces HTTPS by default and fails closed on plaintext HTTP.
+ * Development allows `http:` and `https:` unless `options.requireHttps` is explicitly true.
  *
  * @param {Record<string, string | undefined>} [env]
  * @param {{ requireHttps?: boolean }} [options]
@@ -216,11 +216,15 @@ export function resolveBackendBaseUrl(env = process.env, options = {}) {
     );
   }
 
-  const requireHttps = Boolean(options.requireHttps);
+  const isProduction = env.NODE_ENV === 'production';
+  const requireHttps =
+    options.requireHttps !== undefined ? Boolean(options.requireHttps) : isProduction;
 
   if (requireHttps && parsed.protocol !== 'https:') {
     throw new BackendConfigurationError(
-      'HTTPS is required when requireHttps is enabled. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.',
+      isProduction
+        ? 'HTTPS is required for production backend communication. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.'
+        : 'HTTPS is required when requireHttps is enabled. Configure an https:// URL for SKEW_LINE_DOTNET_BASE_URL.',
       'INSECURE_PRODUCTION_ORIGIN'
     );
   }
@@ -331,7 +335,7 @@ export function validateServerConfiguration(env = process.env, options = {}) {
  * @param {Record<string, string | undefined>} [env]
  */
 export function getSkewLineServerConfig(env = process.env) {
-  const backendBaseUrl = resolveBackendBaseUrl(env);
+  const backendBaseUrl = resolveBackendBaseUrl(env, { requireHttps: false });
   const appDomain = (env.SKEW_LINE_APP_DOMAIN || '').trim();
   const appKey = (env.SKEW_LINE_APP_KEY || '').trim();
   return {

@@ -101,11 +101,17 @@ export async function apiFetch<T = unknown>(
 
     if (isJson && parsedData && typeof parsedData === "object") {
       const errObj = parsedData as Record<string, unknown>;
-      errorMessage =
+      const baseMessage =
         (typeof errObj.error === "string" ? errObj.error : undefined) ??
         (typeof errObj.detail === "string" ? errObj.detail : undefined) ??
-        (typeof errObj.message === "string" ? errObj.message : undefined) ??
-        errorMessage;
+        (typeof errObj.message === "string" ? errObj.message : undefined);
+      const extraErrors = Array.isArray(errObj.errors)
+        ? errObj.errors.filter((item): item is string => typeof item === "string" && item.trim().length > 0 && item !== baseMessage)
+        : [];
+      errorMessage =
+        baseMessage && extraErrors.length > 0
+          ? `${baseMessage} (${extraErrors.join("; ")})`
+          : baseMessage ?? (extraErrors.length > 0 ? extraErrors.join("; ") : errorMessage);
 
       console.error(`[API ERROR] ${res.status}:`, parsedData);
     } else {
