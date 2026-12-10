@@ -1,12 +1,21 @@
 import type { MetadataRoute } from "next";
 import { QUIZNURSE_SITE_URL } from "@/lib/seo/quiznurse-seo";
+import { getPublicQuestions } from "@/lib/content/public-questions-repository";
+import { STUDY_GUIDE_CATALOGUE } from "@/lib/content/study-guides-repository";
+import { loadCarePlansCatalogue } from "@/lib/content/care-plans-service";
+import { getPublishedLectureCatalogue } from "@/lib/lectures/nurvia-lectures-data";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+const MAX_SITEMAP_URLS = 45_000;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = QUIZNURSE_SITE_URL;
-  const lastModified = new Date();
+  const fallbackDate = new Date("2026-12-01T00:00:00.000Z");
 
   const publicRoutes = [
     "",
+    "/nursing-qbank",
+    "/questions",
     "/exams",
     "/nursing-exams",
     "/nursing-exams/rn",
@@ -17,6 +26,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/study-guides",
     "/care-plans",
     "/mark-k",
+    "/editorial-policy",
     "/community",
     "/faq",
     "/qotd",
@@ -24,19 +34,95 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/teas",
     "/privacy",
     "/terms",
-    "/sign-in",
     "/sign-up",
   ];
 
-  return publicRoutes.map((route) => ({
+  const entries: MetadataRoute.Sitemap = publicRoutes.map((route) => ({
     url: `${baseUrl}${route}`,
-    lastModified,
-    changeFrequency: route === "" || route === "/exams" ? "daily" : "weekly",
+    lastModified: fallbackDate,
+    changeFrequency:
+      route === "" || route === "/exams" || route === "/nursing-qbank"
+        ? "daily"
+        : "weekly",
     priority:
       route === ""
         ? 1.0
-        : route.startsWith("/nursing-exams/") || route === "/sign-up"
+        : route === "/nursing-qbank" ||
+            route.startsWith("/nursing-exams/") ||
+            route === "/sign-up"
           ? 0.9
           : 0.8,
   }));
+
+  // 1. Approved Public Sample Questions
+  try {
+    for (const q of getPublicQuestions()) {
+      entries.push({
+        url: `${baseUrl}/questions/${q.slug}`,
+        lastModified: new Date(q.updatedDate || q.publishedDate),
+        changeFrequency: "weekly",
+        priority: 0.85,
+      });
+    }
+  } catch {
+    // Graceful degradation on temporary question repository error
+  }
+
+  // 2. Public Study Guide Subject & Topic Hubs
+  try {
+    for (const subject of STUDY_GUIDE_CATALOGUE) {
+      entries.push({
+        url: `${baseUrl}/study-guides/${subject.slug}`,
+        lastModified: fallbackDate,
+        changeFrequency: "weekly",
+        priority: 0.8,
+      });
+      for (const topic of subject.topics) {
+        entries.push({
+          url: `${baseUrl}/study-guides/${subject.slug}/${topic.slug}`,
+          lastModified: fallbackDate,
+          changeFrequency: "weekly",
+          priority: 0.75,
+        });
+      }
+    }
+  } catch {
+    // Graceful degradation
+  }
+
+  // 3. Published Care Plans
+  try {
+    const { plans } = await loadCarePlansCatalogue();
+    for (const plan of plans) {
+      if (plan.publicationStatus === "Published" && plan.slug) {
+        entries.push({
+          url: `${baseUrl}/care-plans/${plan.slug}`,
+          lastModified: fallbackDate,
+          changeFrequency: "monthly",
+          priority: 0.75,
+        });
+      }
+    }
+  } catch {
+    // Graceful degradation
+  }
+
+  // 4. Published Mark K. Lecture Summaries
+  try {
+    const lectures = getPublishedLectureCatalogue(true);
+    for (const lec of lectures) {
+      if (lec.slug) {
+        entries.push({
+          url: `${baseUrl}/mark-k/${lec.slug}`,
+          lastModified: fallbackDate,
+          changeFrequency: "monthly",
+          priority: 0.75,
+        });
+      }
+    }
+  } catch {
+    // Graceful degradation
+  }
+
+  return entries.slice(0, MAX_SITEMAP_URLS);
 }

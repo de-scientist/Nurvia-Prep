@@ -86,12 +86,20 @@ export const AEO_FAQS: readonly AeoFaqItem[] = [
   },
 ];
 
+export function buildCanonicalUrl(path: string): string {
+  const normalizedPath = path === "/" ? "" : path.startsWith("/") ? path : `/${path}`;
+  return `${QUIZNURSE_SITE_URL}${normalizedPath}`;
+}
+
 interface BuildPageMetadataInput {
   title: string;
   description: string;
   path: string;
   keywords?: string[];
   noIndex?: boolean;
+  openGraphType?: "website" | "article";
+  publishedTime?: string;
+  modifiedTime?: string;
 }
 
 export function buildPageMetadata({
@@ -100,9 +108,11 @@ export function buildPageMetadata({
   path,
   keywords,
   noIndex = false,
+  openGraphType = "website",
+  publishedTime,
+  modifiedTime,
 }: BuildPageMetadataInput): Metadata {
-  const normalizedPath = path === "/" ? "" : path.startsWith("/") ? path : `/${path}`;
-  const canonicalUrl = `${QUIZNURSE_SITE_URL}${normalizedPath}`;
+  const canonicalUrl = buildCanonicalUrl(path);
 
   return {
     title,
@@ -128,7 +138,9 @@ export function buildPageMetadata({
         },
       ],
       locale: "en_US",
-      type: "website",
+      type: openGraphType,
+      ...(openGraphType === "article" && publishedTime ? { publishedTime } : {}),
+      ...(openGraphType === "article" && modifiedTime ? { modifiedTime } : {}),
     },
     twitter: {
       card: "summary_large_image",
@@ -248,5 +260,152 @@ export function buildFaqPageJsonLd(faqs: ReadonlyArray<AeoFaqItem>) {
         text: faq.answer,
       },
     })),
+  };
+}
+
+export function buildArticleJsonLd({
+  headline,
+  description,
+  path,
+  datePublished,
+  dateModified,
+  authorName = "QuizNurse Nursing Editorial Team",
+  about,
+}: {
+  headline: string;
+  description: string;
+  path: string;
+  datePublished?: string;
+  dateModified?: string;
+  authorName?: string;
+  about?: string[];
+}) {
+  const url = buildCanonicalUrl(path);
+  return {
+    "@context": "https://schema.org",
+    "@type": ["Article", "LearningResource"],
+    "@id": `${url}#article`,
+    headline,
+    name: headline,
+    description,
+    url,
+    mainEntityOfPage: url,
+    inLanguage: "en-US",
+    learningResourceType: "Study Guide",
+    educationalLevel: "Nursing Education (RN & LPN)",
+    author: {
+      "@type": "Organization",
+      name: authorName,
+      url: QUIZNURSE_SITE_URL,
+    },
+    publisher: {
+      "@id": `${QUIZNURSE_SITE_URL}/#organization`,
+    },
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
+    ...(about && about.length > 0 ? { keywords: about.join(", ") } : {}),
+  };
+}
+
+export function buildPublicQuestionJsonLd({
+  name,
+  stem,
+  path,
+  options,
+  correctOptionText,
+  rationale,
+  subject,
+  datePublished,
+  dateModified,
+  includeAnswer = true,
+}: {
+  name: string;
+  stem: string;
+  path: string;
+  options: ReadonlyArray<{ label: string; text: string }>;
+  correctOptionText?: string;
+  rationale?: string;
+  subject: string;
+  datePublished?: string;
+  dateModified?: string;
+  includeAnswer?: boolean;
+}) {
+  const url = buildCanonicalUrl(path);
+  const questionEntity: Record<string, unknown> = {
+    "@type": "Question",
+    name,
+    text: stem,
+    eduQuestionType: "Multiple choice",
+    learningResourceType: "Practice problem",
+    educationalAlignment: {
+      "@type": "AlignmentObject",
+      alignmentType: "educationalSubject",
+      targetName: subject,
+    },
+    suggestedAnswer: options.map((opt) => ({
+      "@type": "Answer",
+      text: `${opt.label}. ${opt.text}`,
+    })),
+  };
+
+  if (includeAnswer && correctOptionText) {
+    questionEntity.acceptedAnswer = {
+      "@type": "Answer",
+      text: rationale ? `${correctOptionText} — ${rationale}` : correctOptionText,
+    };
+  }
+
+  return {
+    "@context": "https://schema.org",
+    "@type": "LearningResource",
+    "@id": `${url}#learning-resource`,
+    name,
+    description: stem,
+    url,
+    inLanguage: "en-US",
+    learningResourceType: "Practice Question",
+    educationalLevel: "Nursing Education",
+    author: {
+      "@type": "Organization",
+      name: "QuizNurse Nursing Editorial Team",
+      url: QUIZNURSE_SITE_URL,
+    },
+    publisher: {
+      "@id": `${QUIZNURSE_SITE_URL}/#organization`,
+    },
+    ...(datePublished ? { datePublished } : {}),
+    ...(dateModified ? { dateModified } : {}),
+    mainEntity: questionEntity,
+  };
+}
+
+export function buildEditorialReviewJsonLd({
+  path,
+  headline,
+  description,
+  datePublished,
+  dateModified,
+}: {
+  path: string;
+  headline: string;
+  description: string;
+  datePublished: string;
+  dateModified: string;
+}) {
+  const url = buildCanonicalUrl(path);
+  return {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": `${url}#editorial-methodology`,
+    name: headline,
+    description,
+    url,
+    inLanguage: "en-US",
+    datePublished,
+    dateModified,
+    publisher: {
+      "@id": `${QUIZNURSE_SITE_URL}/#organization`,
+    },
+    publishingPrinciples: url,
   };
 }
