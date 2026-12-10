@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Learner Dashboard | QuizNurse",
+  title: "Learner Dashboard",
   description:
     "Track your RN and LPN exam readiness, resume recent attempts, and explore nursing study sets on QuizNurse.",
 };

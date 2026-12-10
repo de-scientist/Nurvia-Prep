@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | QuizNurse",
+  title: "Terms of Service",
   description:
     "QuizNurse Terms of Service for nursing examination preparation and clinical study resources.",
 };

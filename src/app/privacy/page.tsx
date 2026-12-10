@@ -5,7 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | QuizNurse",
+  title: "Privacy Policy",
   description:
     "QuizNurse Privacy Policy covering account, session, and academic activity data protections.",
 };
