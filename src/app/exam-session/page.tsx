@@ -77,6 +77,11 @@ import {
   resolveAuthoritativeCaseStudyId,
   getCaseStudyNavigation,
 } from "@/lib/content/case-study-normalizer";
+import {
+  computeBoundedQuestionIndex,
+  resolveArrowKeyDirection,
+  shouldIgnoreQuestionArrowKey,
+} from "@/lib/attempts/keyboard-navigation";
 
 type DeliveryMode = "Review" | "Exam" | "Tutor";
 type LayoutPolicy = "AllInOneOnly" | "SequentialOnly" | "Both" | null;
@@ -1410,6 +1415,104 @@ function ExamSessionContent() {
     if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
+  const isQuestionNavInFlightRef = React.useRef(false);
+
+  const navigateToPreviousQuestion = async () => {
+    if (isQuestionNavInFlightRef.current) return;
+    const prevIndex = computeBoundedQuestionIndex(currentIndex, questions.length, "prev");
+    if (prevIndex === currentIndex) return;
+    isQuestionNavInFlightRef.current = true;
+    try {
+      if (currentQ) await flushPendingAutosave(currentQ.id);
+      setCurrentIndex(prevIndex);
+    } finally {
+      isQuestionNavInFlightRef.current = false;
+    }
+  };
+
+  const navigateToNextQuestion = async () => {
+    if (isQuestionNavInFlightRef.current) return;
+    const nextIndex = computeBoundedQuestionIndex(currentIndex, questions.length, "next");
+    if (nextIndex === currentIndex) return;
+    if (!canAdvancePastCurrentQuestion(nextIndex)) return;
+    isQuestionNavInFlightRef.current = true;
+    try {
+      if (currentQ) await flushPendingAutosave(currentQ.id);
+      setCurrentIndex(nextIndex);
+    } finally {
+      isQuestionNavInFlightRef.current = false;
+    }
+  };
+
+  const navigateToPrevRef = React.useRef(navigateToPreviousQuestion);
+  navigateToPrevRef.current = navigateToPreviousQuestion;
+  const navigateToNextRef = React.useRef(navigateToNextQuestion);
+  navigateToNextRef.current = navigateToNextQuestion;
+
+  // Arrow-key question navigation for Exam Mode and Tutor Mode (Sequential layout only).
+  React.useEffect(() => {
+    if (
+      stage !== "assessment" ||
+      layout !== "Sequential" ||
+      (deliveryMode !== "Exam" && deliveryMode !== "Tutor") ||
+      questions.length <= 1
+    ) {
+      return;
+    }
+
+    const handleQuestionArrowKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.repeat) return;
+      if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+
+      const direction = resolveArrowKeyDirection(event.key);
+      if (!direction) return;
+
+      if (
+        isSubmitModalOpen ||
+        isQuestionGridOpen ||
+        isTrialGateOpen ||
+        Boolean(unfinishedChoiceAttemptId)
+      ) {
+        return;
+      }
+
+      if (
+        typeof document !== "undefined" &&
+        document.querySelector('[role="dialog"][aria-modal="true"]')
+      ) {
+        return;
+      }
+
+      if (
+        shouldIgnoreQuestionArrowKey(event.target) ||
+        (typeof document !== "undefined" && shouldIgnoreQuestionArrowKey(document.activeElement))
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      if (direction === "next") {
+        void navigateToNextRef.current();
+      } else {
+        void navigateToPrevRef.current();
+      }
+    };
+
+    window.addEventListener("keydown", handleQuestionArrowKey);
+    return () => {
+      window.removeEventListener("keydown", handleQuestionArrowKey);
+    };
+  }, [
+    stage,
+    layout,
+    deliveryMode,
+    questions.length,
+    isSubmitModalOpen,
+    isQuestionGridOpen,
+    isTrialGateOpen,
+    unfinishedChoiceAttemptId,
+  ]);
+
   // Post-render scroll reset when navigating between examination items (Next Item / Previous Item / Question List).
   // Resets only viewing position and focus — never answers, flags, progress, timer, or attempt state.
   React.useEffect(() => {
@@ -2084,10 +2187,8 @@ function ExamSessionContent() {
                       variant="outline"
                       size="sm"
                       disabled={currentIndex === 0}
-                      onClick={async () => {
-                        if (currentQ) await flushPendingAutosave(currentQ.id);
-                        setCurrentIndex((prev) => Math.max(0, prev - 1));
-                      }}
+                      aria-keyshortcuts="ArrowLeft ArrowUp"
+                      onClick={() => void navigateToPreviousQuestion()}
                       className="text-xs gap-1"
                     >
                       <ChevronLeft className="w-4 h-4" /> Previous Item
@@ -2096,21 +2197,16 @@ function ExamSessionContent() {
                     <Button
                       size="sm"
                       disabled={currentIndex === questions.length - 1}
-                      onClick={async () => {
-                        const nextIndex = Math.min(
-                          questions.length - 1,
-                          currentIndex + 1
-                        );
-
-                        if (!canAdvancePastCurrentQuestion(nextIndex)) return;
-
-                        if (currentQ) await flushPendingAutosave(currentQ.id);
-                        setCurrentIndex(nextIndex);
-                      }}
+                      aria-keyshortcuts="ArrowRight ArrowDown"
+                      onClick={() => void navigateToNextQuestion()}
                       className="text-xs gap-1 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal"
                     >
                       Next Item <ChevronRight className="w-4 h-4" />
                     </Button>
+
+                    <span className="hidden lg:inline-flex items-center text-[11px] text-foreground-muted ml-1">
+                      Use ← ↑ / → ↓ keys
+                    </span>
                   </div>
 
                   <div className="flex items-center gap-2">
