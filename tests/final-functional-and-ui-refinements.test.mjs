@@ -64,13 +64,18 @@ console.log("=== QUIZNURSE FINAL FUNCTIONAL & UI REFINEMENTS TEST SUITE ===");
   console.log("[PASS] 3-5. RN/LPN automatic checkout & duplicate prevention verified");
 }
 
-// 6-7. DIY creation & validation
+// 6-7. DIY creation & validation across all supported selection paths
 {
   const diyUi = read("src/app/learner/custom-practice/page.tsx");
   const diyApi = read("src/app/api/exams/diy/route.ts");
   assert.ok(diyUi.includes("selectedExamIds") && diyUi.includes("ExamIds: selectedExamIds"), "DIY UI tracks and submits ExamIds");
-  assert.ok(diyApi.includes("hasAtLeastOneSelection") && diyApi.includes("ExamIds"), "DIY API validates and forwards selection IDs");
-  console.log("[PASS] 6-7. DIY creation & validation verified");
+  assert.ok(diyUi.includes("selectedSubjectIds") && diyUi.includes("SubjectIds: selectedSubjectIds"), "DIY UI tracks and submits SubjectIds (learning level)");
+  assert.ok(diyUi.includes("selectedSectionIds") && diyUi.includes("SectionIds: selectedSectionIds"), "DIY UI tracks and submits SectionIds");
+  assert.ok(diyUi.includes("selectedQuestionIds") && diyUi.includes("QuestionIds: selectedQuestionIds"), "DIY UI tracks and submits QuestionIds");
+  assert.ok(diyUi.includes("totalSelectedCount === 0"), "DIY UI rejects empty selection configurations");
+  assert.ok(diyApi.includes("hasAtLeastOneSelection"), "DIY API validates non-empty selection");
+  assert.ok(diyApi.includes("ExamIds: examIds") && diyApi.includes("SubjectIds: subjectIds") && diyApi.includes("SectionIds: sectionIds") && diyApi.includes("QuestionIds: questionIds") && diyApi.includes("LearningLevelIds: learningLevelIds"), "DIY API forwards all supported selection identifiers");
+  console.log("[PASS] 6-7. DIY creation & validation verified for Exam, Subject, Section, and Question paths");
 }
 
 // 8-9. Profile loading, /api/profile BFF & registration date

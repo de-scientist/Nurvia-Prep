@@ -19,10 +19,44 @@ function isPracticePathway(value: string | null): value is PracticePathway {
   return value !== null && (pathways as readonly string[]).includes(value);
 }
 
+type DiySourceTab = "exams" | "subjects" | "sections" | "questions";
+
+interface DiySourceOption {
+  id: string;
+  label: string;
+  meta?: string;
+}
+
+function resolveStrataSelectorId(item: Record<string, unknown>): string {
+  const raw = item.guidId ?? item.GuidId ?? item.id ?? item.Id;
+  return typeof raw === "string" || typeof raw === "number" ? String(raw).trim() : "";
+}
+
+function resolveStrataOptionLabel(item: Record<string, unknown>, fallbackPrefix: string, index: number): string {
+  const candidates = [
+    item.title,
+    item.Title,
+    item.name,
+    item.Name,
+    item.stem,
+    item.Stem,
+    item.questionText,
+    item.prompt,
+  ];
+  for (const c of candidates) {
+    if (typeof c === "string" && c.trim()) return c.trim();
+  }
+  return `${fallbackPrefix} ${index + 1}`;
+}
+
 export default function CustomPracticePage() {
   const router = useRouter();
   const [pathway, setPathway] = React.useState<PracticePathway | null>(null);
   const [exams, setExams] = React.useState<ExamDto[]>([]);
+  const [subjectOptions, setSubjectOptions] = React.useState<DiySourceOption[]>([]);
+  const [sectionOptions, setSectionOptions] = React.useState<DiySourceOption[]>([]);
+  const [questionOptions, setQuestionOptions] = React.useState<DiySourceOption[]>([]);
+  const [activeSourceTab, setActiveSourceTab] = React.useState<DiySourceTab>("exams");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -30,6 +64,9 @@ export default function CustomPracticePage() {
   const [diyCount, setDiyCount] = React.useState(25);
   const [diyMinutes, setDiyMinutes] = React.useState(45);
   const [selectedExamIds, setSelectedExamIds] = React.useState<string[]>([]);
+  const [selectedSubjectIds, setSelectedSubjectIds] = React.useState<string[]>([]);
+  const [selectedSectionIds, setSelectedSectionIds] = React.useState<string[]>([]);
+  const [selectedQuestionIds, setSelectedQuestionIds] = React.useState<string[]>([]);
   const [diyCreating, setDiyCreating] = React.useState(false);
   const [diyError, setDiyError] = React.useState<string | null>(null);
   const [diySuccess, setDiySuccess] = React.useState<string | null>(null);
@@ -37,6 +74,51 @@ export default function CustomPracticePage() {
   React.useEffect(() => {
     const requested = new URLSearchParams(window.location.search).get("pathway");
     setPathway(isPracticePathway(requested) ? requested : "RN");
+  }, []);
+
+  React.useEffect(() => {
+    let active = true;
+    void Promise.all([
+      nurviaApi.getStrata<Record<string, unknown>>("subjects", { fetchtype: "absolute", page: 1, perPage: 50 }),
+      nurviaApi.getStrata<Record<string, unknown>>("sections", { fetchtype: "absolute", page: 1, perPage: 50 }),
+      nurviaApi.getStrata<Record<string, unknown>>("questions", { fetchtype: "absolute", page: 1, perPage: 50 }),
+    ]).then(([subjectsRes, sectionsRes, questionsRes]) => {
+      if (!active) return;
+      if (subjectsRes.success && subjectsRes.data?.items) {
+        setSubjectOptions(
+          subjectsRes.data.items
+            .map((item, idx) => ({
+              id: resolveStrataSelectorId(item),
+              label: resolveStrataOptionLabel(item, "Subject", idx),
+              meta: typeof item.code === "string" ? item.code : undefined,
+            }))
+            .filter((o) => Boolean(o.id))
+        );
+      }
+      if (sectionsRes.success && sectionsRes.data?.items) {
+        setSectionOptions(
+          sectionsRes.data.items
+            .map((item, idx) => ({
+              id: resolveStrataSelectorId(item),
+              label: resolveStrataOptionLabel(item, "Section", idx),
+              meta: typeof item.category === "string" ? item.category : undefined,
+            }))
+            .filter((o) => Boolean(o.id))
+        );
+      }
+      if (questionsRes.success && questionsRes.data?.items) {
+        setQuestionOptions(
+          questionsRes.data.items
+            .map((item, idx) => ({
+              id: resolveStrataSelectorId(item),
+              label: resolveStrataOptionLabel(item, "Question", idx),
+              meta: typeof item.questionType === "string" ? item.questionType : undefined,
+            }))
+            .filter((o) => Boolean(o.id))
+        );
+      }
+    });
+    return () => { active = false; };
   }, []);
 
   React.useEffect(() => {
@@ -62,13 +144,22 @@ export default function CustomPracticePage() {
     return String(raw || "").trim();
   };
 
-  const toggleExamSelection = (selectorId: string) => {
+  const toggleSelection = (
+    setter: React.Dispatch<React.SetStateAction<string[]>>,
+    selectorId: string
+  ) => {
     if (!selectorId) return;
     setDiyError(null);
-    setSelectedExamIds((prev) =>
+    setter((prev) =>
       prev.includes(selectorId) ? prev.filter((id) => id !== selectorId) : [...prev, selectorId]
     );
   };
+
+  const totalSelectedCount =
+    selectedExamIds.length +
+    selectedSubjectIds.length +
+    selectedSectionIds.length +
+    selectedQuestionIds.length;
 
   const handleCreateDiy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -76,7 +167,7 @@ export default function CustomPracticePage() {
       setDiyError("Please enter a title for your custom DIY practice exam.");
       return;
     }
-    if (selectedExamIds.length === 0) {
+    if (totalSelectedCount === 0) {
       setDiyError("Select at least one learning level, Exam, Section or Question from the list below.");
       return;
     }
@@ -95,7 +186,10 @@ export default function CustomPracticePage() {
       Segment: segment,
       Module: "DIY",
       Tag: "DIY-EXAM",
-      ExamIds: selectedExamIds,
+      ...(selectedSubjectIds.length > 0 ? { SubjectIds: selectedSubjectIds } : {}),
+      ...(selectedExamIds.length > 0 ? { ExamIds: selectedExamIds } : {}),
+      ...(selectedSectionIds.length > 0 ? { SectionIds: selectedSectionIds } : {}),
+      ...(selectedQuestionIds.length > 0 ? { QuestionIds: selectedQuestionIds } : {}),
     });
     if (res.success && res.data) {
       const createdId =
@@ -176,66 +270,179 @@ export default function CustomPracticePage() {
                 required
               />
             </div>
-            <div className="sm:col-span-4 space-y-2">
+            <div className="sm:col-span-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <Label className="text-xs font-semibold">
-                  Source Exams ({selectedExamIds.length} selected) *
+                  Source Pool ({totalSelectedCount} selected) *
                 </Label>
-                {exams.length > 0 && (
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="DIY source selection level">
+                  {(
+                    [
+                      { id: "exams", label: "Exams", count: selectedExamIds.length },
+                      { id: "subjects", label: "Subjects", count: selectedSubjectIds.length },
+                      { id: "sections", label: "Sections", count: selectedSectionIds.length },
+                      { id: "questions", label: "Questions", count: selectedQuestionIds.length },
+                    ] as const
+                  ).map((tab) => (
                     <Button
+                      key={tab.id}
                       type="button"
-                      variant="ghost"
+                      role="tab"
+                      aria-selected={activeSourceTab === tab.id}
+                      variant={activeSourceTab === tab.id ? "primary" : "outline"}
                       size="sm"
-                      className="h-7 px-2 text-xs"
-                      onClick={() => setSelectedExamIds(exams.map(resolveExamSelectorId).filter(Boolean))}
+                      className="h-7 px-2.5 text-xs"
+                      onClick={() => setActiveSourceTab(tab.id)}
                     >
-                      Select All
+                      {tab.label}
+                      {tab.count > 0 ? ` (${tab.count})` : ""}
                     </Button>
-                    {selectedExamIds.length > 0 && (
+                  ))}
+                </div>
+              </div>
+
+              {activeSourceTab === "exams" && (
+                <>
+                  {exams.length > 0 && (
+                    <div className="flex items-center justify-end gap-2">
                       <Button
                         type="button"
                         variant="ghost"
                         size="sm"
-                        className="h-7 px-2 text-xs text-foreground-secondary"
-                        onClick={() => setSelectedExamIds([])}
+                        className="h-7 px-2 text-xs"
+                        onClick={() => setSelectedExamIds(exams.map(resolveExamSelectorId).filter(Boolean))}
                       >
-                        Clear
+                        Select All Exams
                       </Button>
-                    )}
-                  </div>
-                )}
-              </div>
-              {loading ? (
-                <p className="text-xs text-foreground-secondary">Loading source exams...</p>
-              ) : exams.length === 0 ? (
-                <p className="text-xs text-foreground-secondary">No published exams found for this pathway.</p>
-              ) : (
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
-                  {exams.map((exam) => {
-                    const selectorId = resolveExamSelectorId(exam);
-                    const checked = selectedExamIds.includes(selectorId);
-                    return (
-                      <label
-                        key={exam.id}
-                        className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleExamSelection(selectorId)}
-                          className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
-                        />
-                        <span className="min-w-0 flex-1">
-                          <span className="font-semibold text-foreground block truncate">{exam.title}</span>
-                          <span className="text-[11px] text-foreground-muted">
-                            {exam.totalQuestions} questions · {exam.category}
+                      {selectedExamIds.length > 0 && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 px-2 text-xs text-foreground-secondary"
+                          onClick={() => setSelectedExamIds([])}
+                        >
+                          Clear
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {loading ? (
+                    <p className="text-xs text-foreground-secondary">Loading source exams...</p>
+                  ) : exams.length === 0 ? (
+                    <p className="text-xs text-foreground-secondary">No published exams found for this pathway.</p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
+                      {exams.map((exam) => {
+                        const selectorId = resolveExamSelectorId(exam);
+                        const checked = selectedExamIds.includes(selectorId);
+                        return (
+                          <label
+                            key={exam.id}
+                            className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
+                          >
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleSelection(setSelectedExamIds, selectorId)}
+                              className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
+                            />
+                            <span className="min-w-0 flex-1">
+                              <span className="font-semibold text-foreground block truncate">{exam.title}</span>
+                              <span className="text-[11px] text-foreground-muted">
+                                {exam.totalQuestions} questions · {exam.category}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeSourceTab === "subjects" && (
+                <>
+                  {subjectOptions.length === 0 ? (
+                    <p className="text-xs text-foreground-secondary">No curriculum subjects available.</p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
+                      {subjectOptions.map((opt) => (
+                        <label
+                          key={opt.id}
+                          className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedSubjectIds.includes(opt.id)}
+                            onChange={() => toggleSelection(setSelectedSubjectIds, opt.id)}
+                            className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="font-semibold text-foreground block truncate">{opt.label}</span>
+                            {opt.meta && <span className="text-[11px] text-foreground-muted">{opt.meta}</span>}
                           </span>
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeSourceTab === "sections" && (
+                <>
+                  {sectionOptions.length === 0 ? (
+                    <p className="text-xs text-foreground-secondary">No assessment sections available.</p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
+                      {sectionOptions.map((opt) => (
+                        <label
+                          key={opt.id}
+                          className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedSectionIds.includes(opt.id)}
+                            onChange={() => toggleSelection(setSelectedSectionIds, opt.id)}
+                            className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="font-semibold text-foreground block truncate">{opt.label}</span>
+                            {opt.meta && <span className="text-[11px] text-foreground-muted">{opt.meta}</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeSourceTab === "questions" && (
+                <>
+                  {questionOptions.length === 0 ? (
+                    <p className="text-xs text-foreground-secondary">No individual questions available.</p>
+                  ) : (
+                    <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
+                      {questionOptions.map((opt) => (
+                        <label
+                          key={opt.id}
+                          className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={selectedQuestionIds.includes(opt.id)}
+                            onChange={() => toggleSelection(setSelectedQuestionIds, opt.id)}
+                            className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="font-semibold text-foreground block truncate">{opt.label}</span>
+                            {opt.meta && <span className="text-[11px] text-foreground-muted">{opt.meta}</span>}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </>
               )}
             </div>
             <div className="sm:col-span-4 flex justify-end">
