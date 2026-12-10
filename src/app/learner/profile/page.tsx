@@ -11,11 +11,25 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { nurviaApi } from "@/lib/api-client";
 import { UserProfileDto } from "@/lib/api-types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2 } from "lucide-react";
+import { Loader2, RefreshCw } from "lucide-react";
 import { DetailSkeleton } from "@/components/shared/feedback";
 
+function formatRegistrationDate(rawTimestamp?: string | null): string {
+  if (!rawTimestamp || typeof rawTimestamp !== "string") return "Unavailable";
+  const trimmed = rawTimestamp.trim();
+  if (!trimmed) return "Unavailable";
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return "Unavailable";
+  return new Intl.DateTimeFormat("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    timeZone: "UTC",
+  }).format(parsed);
+}
+
 export default function ProfilePage() {
-  const { user, refresh } = useAuth();
+  const { user, status: authStatus, refresh } = useAuth();
   const [profile, setProfile] = React.useState<UserProfileDto | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [isUpdating, setIsUpdating] = React.useState(false);
@@ -37,40 +51,61 @@ export default function ProfilePage() {
   const [avatarPreview, setAvatarPreview] = React.useState<string | null>(null);
   const [avatarFile, setAvatarFile] = React.useState<File | null>(null);
   const [isUploading, setIsUploading] = React.useState(false);
+  const loadedForUserRef = React.useRef<string | null>(null);
+
+  const loadProfile = React.useCallback(async (force = false) => {
+    if (authStatus === "loading") return;
+    if (authStatus !== "authenticated" || !user) {
+      setIsLoading(false);
+      if (authStatus === "unauthenticated") {
+        setError("Please sign in to view your profile.");
+      }
+      return;
+    }
+
+    const userKey = user.guidId || user.id || user.email;
+    if (!force && loadedForUserRef.current === userKey && profile) {
+      setIsLoading(false);
+      return;
+    }
+
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await nurviaApi.getProfile();
+      if (response.success && response.data) {
+        loadedForUserRef.current = userKey;
+        setProfile(response.data);
+        setFormData({
+          firstName: response.data.firstName || "",
+          middleName: response.data.middleName || "",
+          lastName: response.data.lastName || "",
+          displayName: response.data.displayName || "",
+          biography: response.data.biography || "",
+          phoneNumber: response.data.phoneNumber || "",
+          country: response.data.country || "",
+          city: response.data.city || "",
+          professionalTitle: response.data.professionalTitle || "",
+          organization: response.data.organization || "",
+          pathway: response.data.pathway || ""
+        });
+      } else if (response.statusCode === 401) {
+        loadedForUserRef.current = null;
+        await refresh();
+        setError("Your session expired or needs to be refreshed. Please retry or sign in again.");
+      } else {
+        setError(response.message || "Failed to load profile data");
+      }
+    } catch {
+      setError("Failed to load profile data");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [authStatus, user, profile, refresh]);
 
   React.useEffect(() => {
-    const loadProfile = async () => {
-      if (!user) return;
-
-      try {
-        const response = await nurviaApi.getProfile();
-        if (response.success && response.data) {
-          setProfile(response.data);
-          setFormData({
-            firstName: response.data.firstName || "",
-            middleName: response.data.middleName || "",
-            lastName: response.data.lastName || "",
-            displayName: response.data.displayName || "",
-            biography: response.data.biography || "",
-            phoneNumber: response.data.phoneNumber || "",
-            country: response.data.country || "",
-            city: response.data.city || "",
-            professionalTitle: response.data.professionalTitle || "",
-            organization: response.data.organization || "",
-            pathway: response.data.pathway || ""
-          });
-        } else {
-          setError("Failed to load profile data");
-        }
-      } catch {
-        setError("Failed to load profile data");
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    loadProfile();
-  }, [user]);
+    void loadProfile();
+  }, [loadProfile]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -242,8 +277,20 @@ export default function ProfilePage() {
         )}
 
         {error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" className="flex flex-wrap items-center justify-between gap-3">
             <AlertDescription>{error}</AlertDescription>
+            {authStatus === "authenticated" && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void loadProfile(true)}
+                className="shrink-0 gap-1.5"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </Button>
+            )}
           </Alert>
         )}
 
@@ -495,7 +542,7 @@ export default function ProfilePage() {
 
                 <div>
                   <p className="text-sm text-foreground-secondary">Member Since</p>
-                  <p className="font-medium">January 2024</p>
+                  <p className="font-medium">{formatRegistrationDate(profile?.createdAtUtc)}</p>
                 </div>
               </div>
             </section>

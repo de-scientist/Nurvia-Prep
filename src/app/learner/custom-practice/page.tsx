@@ -29,6 +29,7 @@ export default function CustomPracticePage() {
   const [diyTitle, setDiyTitle] = React.useState("");
   const [diyCount, setDiyCount] = React.useState(25);
   const [diyMinutes, setDiyMinutes] = React.useState(45);
+  const [selectedExamIds, setSelectedExamIds] = React.useState<string[]>([]);
   const [diyCreating, setDiyCreating] = React.useState(false);
   const [diyError, setDiyError] = React.useState<string | null>(null);
   const [diySuccess, setDiySuccess] = React.useState<string | null>(null);
@@ -43,6 +44,7 @@ export default function CustomPracticePage() {
     let active = true;
     setLoading(true);
     setError(null);
+    setSelectedExamIds([]);
     void nurviaApi.getExams({ status: "Published", pathway, pageSize: 50 }).then((response) => {
       if (!active) return;
       if (response.success) {
@@ -55,17 +57,45 @@ export default function CustomPracticePage() {
     return () => { active = false; };
   }, [pathway]);
 
+  const resolveExamSelectorId = (exam: ExamDto): string => {
+    const raw = (exam as unknown as { guidId?: string }).guidId || exam.id;
+    return String(raw || "").trim();
+  };
+
+  const toggleExamSelection = (selectorId: string) => {
+    if (!selectorId) return;
+    setDiyError(null);
+    setSelectedExamIds((prev) =>
+      prev.includes(selectorId) ? prev.filter((id) => id !== selectorId) : [...prev, selectorId]
+    );
+  };
+
   const handleCreateDiy = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!diyTitle.trim()) return;
+    if (!diyTitle.trim()) {
+      setDiyError("Please enter a title for your custom DIY practice exam.");
+      return;
+    }
+    if (selectedExamIds.length === 0) {
+      setDiyError("Select at least one learning level, Exam, Section or Question from the list below.");
+      return;
+    }
     setDiyCreating(true);
     setDiyError(null);
     setDiySuccess(null);
+    const segment = pathway === "PN_LPN" || pathway === "PN_Exit" ? "LPN" : "RN";
     const res = await nurviaApi.createDiyExam({
       title: diyTitle.trim(),
+      Title: diyTitle.trim(),
       totalQuestions: Number(diyCount) || 25,
+      TotalQuestions: Number(diyCount) || 25,
       timeLimitMinutes: Number(diyMinutes) || 45,
+      Duration: Number(diyMinutes) || 45,
       pathway: pathway || "RN",
+      Segment: segment,
+      Module: "DIY",
+      Tag: "DIY-EXAM",
+      ExamIds: selectedExamIds,
     });
     if (res.success && res.data) {
       const createdId =
@@ -145,6 +175,68 @@ export default function CustomPracticePage() {
                 onChange={(e) => setDiyMinutes(Number(e.target.value))}
                 required
               />
+            </div>
+            <div className="sm:col-span-4 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Label className="text-xs font-semibold">
+                  Source Exams ({selectedExamIds.length} selected) *
+                </Label>
+                {exams.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 px-2 text-xs"
+                      onClick={() => setSelectedExamIds(exams.map(resolveExamSelectorId).filter(Boolean))}
+                    >
+                      Select All
+                    </Button>
+                    {selectedExamIds.length > 0 && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-foreground-secondary"
+                        onClick={() => setSelectedExamIds([])}
+                      >
+                        Clear
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
+              {loading ? (
+                <p className="text-xs text-foreground-secondary">Loading source exams...</p>
+              ) : exams.length === 0 ? (
+                <p className="text-xs text-foreground-secondary">No published exams found for this pathway.</p>
+              ) : (
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-background p-2 grid gap-1.5 sm:grid-cols-2">
+                  {exams.map((exam) => {
+                    const selectorId = resolveExamSelectorId(exam);
+                    const checked = selectedExamIds.includes(selectorId);
+                    return (
+                      <label
+                        key={exam.id}
+                        className="flex items-start gap-2 rounded-md border border-border/60 px-2.5 py-2 text-xs cursor-pointer hover:bg-surface-muted/60"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleExamSelection(selectorId)}
+                          className="mt-0.5 h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="font-semibold text-foreground block truncate">{exam.title}</span>
+                          <span className="text-[11px] text-foreground-muted">
+                            {exam.totalQuestions} questions · {exam.category}
+                          </span>
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <div className="sm:col-span-4 flex justify-end">
               <Button type="submit" disabled={diyCreating}>

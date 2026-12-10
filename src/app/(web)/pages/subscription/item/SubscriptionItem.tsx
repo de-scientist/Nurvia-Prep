@@ -288,6 +288,7 @@ export default function SubscriptionItem({
         window.location.assign(redirectUrl);
         return;
       }
+      window.location.assign(`/pages/subscription/package?${returnParams.toString()}`);
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : "Unable to initiate subscription checkout.");
     } finally {

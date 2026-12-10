@@ -148,7 +148,11 @@ function SubscriptionContent() {
   // Phase 2: Single authoritative RN/LPN pathway toggle
   // The selectedPathwayFilter is the single source of truth for subscription pathway.
   // Removed redundant filter tabs - the RN/LPN toggle below is the authoritative selector.
-  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<"RN" | "PN_LPN">("RN");
+  const [selectedPathwayFilter, setSelectedPathwayFilter] = React.useState<"RN" | "PN_LPN">(() => {
+    const raw = (urlPathway || "").toUpperCase();
+    return raw.includes("PN") || raw.includes("LPN") ? "PN_LPN" : "RN";
+  });
+  const isCheckoutInFlightRef = React.useRef(false);
 
   const isRnActive = React.useMemo(() => {
     return activeSubSummaries.some(
@@ -512,8 +516,9 @@ function SubscriptionContent() {
     }
   };
 
-  // Phase C: Add / Replace package in subscriptionCart
+  // Phase C: Add / Replace package in subscriptionCart and automatically proceed to checkout
   const handleAddToCart = async (pkg: NormalizedCataloguePackage) => {
+    if (isCheckoutInFlightRef.current) return;
     setError(null);
     setMessage(null);
 
@@ -594,29 +599,22 @@ function SubscriptionContent() {
 
     setCartItem(addResult.item);
 
-    if (addResult.status === "rejected") {
+    if (addResult.status === "rejected" || !addResult.item) {
       setError(addResult.error || "This package is not eligible for purchase.");
       feedback.error(addResult.error || "This package is not eligible for purchase.", "Cannot Add to Cart");
       return;
     }
 
-    if (addResult.status === "duplicate") {
-      feedback.info(
-        `'${pkg.name}' is already in your subscription cart. Review your cart above to complete checkout.`,
-        "Already in Cart"
-      );
-      return;
-    }
-
     if (addResult.status === "replaced" && addResult.previousItem) {
       feedback.success(
-        `Replaced '${addResult.previousItem.name}' with '${pkg.name}' in your subscription cart.`,
+        `Selected '${pkg.name}'. Proceeding to checkout…`,
         "Cart Updated"
       );
-      return;
+    } else if (addResult.status !== "duplicate") {
+      feedback.success(`Selected '${pkg.name}'. Proceeding to checkout…`, "Proceeding to Checkout");
     }
 
-    feedback.success(`Added '${pkg.name}' to your subscription cart.`, "Added to Cart");
+    await handleProceedCheckout(addResult.item);
   };
 
   const handleRemoveFromCart = () => {
@@ -626,34 +624,37 @@ function SubscriptionContent() {
   };
 
   // Phase D: Complete checkout execution via authoritative backend
-  const handleProceedCheckout = async () => {
-    if (!cartItem) return;
-    setBusyPlanId(cartItem.id);
+  const handleProceedCheckout = async (itemOverride?: SubscriptionCartItem | null) => {
+    const activeItem = itemOverride ?? cartItem;
+    if (!activeItem || isCheckoutInFlightRef.current) return;
+    isCheckoutInFlightRef.current = true;
+    setBusyPlanId(activeItem.id);
     setMessage(null);
     setError(null);
 
     // Re-check active subscription eligibility prior to payment initiation
     const hasActive = await checkActiveSubscriptionToast({
-      id: cartItem.id,
-      guidId: cartItem.guidId,
-      name: cartItem.name,
-      amount: cartItem.amount,
-      programCode: cartItem.programCode || (cartItem.pathway.toUpperCase().includes("PN") ? "PN_LPN" : "RN"),
-      programDisplayName: cartItem.program,
-      applicablePathways: cartItem.entitlements?.pathways || [cartItem.pathway],
+      id: activeItem.id,
+      guidId: activeItem.guidId,
+      name: activeItem.name,
+      amount: activeItem.amount,
+      programCode: activeItem.programCode || (activeItem.pathway.toUpperCase().includes("PN") ? "PN_LPN" : "RN"),
+      programDisplayName: activeItem.program,
+      applicablePathways: activeItem.entitlements?.pathways || [activeItem.pathway],
       entitlements: {
-        examMode: cartItem.entitlements?.examMode ?? true,
-        tutorMode: cartItem.entitlements?.tutorMode ?? true,
-        pathways: cartItem.entitlements?.pathways || [cartItem.pathway],
+        examMode: activeItem.entitlements?.examMode ?? true,
+        tutorMode: activeItem.entitlements?.tutorMode ?? true,
+        pathways: activeItem.entitlements?.pathways || [activeItem.pathway],
       },
     });
     if (hasActive) {
+      isCheckoutInFlightRef.current = false;
       setBusyPlanId(null);
       return;
     }
 
     // Free plan activation path when backend configures a $0 starter tier
-    if (cartItem.amount === 0 && cartItem.packageSource === "plan") {
+    if (activeItem.amount === 0 && activeItem.packageSource === "plan") {
       const res = await nurviaApi.activateFreeTier();
       if (res.success && res.data) {
         setActiveSub(res.data);
@@ -674,6 +675,7 @@ function SubscriptionContent() {
             const authData = await authCheck.json().catch(() => ({}));
             if (authCheck.ok && authData.allowed) {
               router.push(safeReturnTo);
+              return;
             }
           } catch {
             // Stay on subscription page if revalidation fails
@@ -682,16 +684,18 @@ function SubscriptionContent() {
       } else {
         setError(res.errors?.[0] || res.message || "Unable to activate Free Starter plan.");
       }
+      isCheckoutInFlightRef.current = false;
       setBusyPlanId(null);
       return;
     }
 
     // Authoritative backend checkout initiation (price determined strictly by backend)
-    const dashboardName = cartItem.pathway.toUpperCase().includes("PN") ? "lpn-nursing" : "rn-nursing";
+    const effectivePathway = activeItem.pathway || pathway;
+    const dashboardName = effectivePathway.toUpperCase().includes("PN") ? "lpn-nursing" : "rn-nursing";
     const returnParams = new URLSearchParams({
       dashboard: dashboardName,
       requiredMode,
-      pathway,
+      pathway: effectivePathway,
     });
     if (examId) returnParams.set("examId", examId);
     if (subject) returnParams.set("subject", subject);
@@ -703,27 +707,25 @@ function SubscriptionContent() {
 
     try {
       const result = await dominionService<{ redirectUrl?: string | null }>("SubscriptionPackage", "Store", {
-        subscriptionItemId: cartItem.id,
-        ...(cartItem.guidId ? { subscriptionItemGuidId: cartItem.guidId } : {}),
+        subscriptionItemId: activeItem.id,
+        ...(activeItem.guidId ? { subscriptionItemGuidId: activeItem.guidId } : {}),
         returnUrl,
       });
 
       // Backward compatibility call for existing client contract tests
-      await nurviaApi.requestCheckout(String(cartItem.id)).catch(() => ({}));
+      await nurviaApi.requestCheckout(String(activeItem.id)).catch(() => ({}));
 
       if (result?.error) {
         if (
           result.error.toLowerCase().includes("active subscription") ||
           (result as { errorCode?: string }).errorCode === "ACTIVE_SUBSCRIPTION_EXISTS"
         ) {
-          showActiveSubscriptionToast(cartItem);
-          setBusyPlanId(null);
+          showActiveSubscriptionToast(activeItem);
           return;
         }
         const errMsg = typeof result.error === "string" ? result.error : "Subscription checkout could not be started.";
         setError(errMsg);
         feedback.error(errMsg, "Checkout Failed");
-        setBusyPlanId(null);
         return;
       }
 
@@ -739,7 +741,6 @@ function SubscriptionContent() {
           return;
         }
         setError("Received an untrusted payment redirect URL from the provider.");
-        setBusyPlanId(null);
         return;
       }
 
@@ -750,6 +751,7 @@ function SubscriptionContent() {
       setError(msg);
       feedback.error(msg, "Checkout Error");
     } finally {
+      isCheckoutInFlightRef.current = false;
       setBusyPlanId(null);
     }
   };

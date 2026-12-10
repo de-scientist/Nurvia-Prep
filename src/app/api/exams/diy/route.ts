@@ -71,14 +71,72 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const pickStringList = (...candidates: unknown[]): string[] => {
+    const out: string[] = [];
+    for (const c of candidates) {
+      if (Array.isArray(c)) {
+        for (const item of c) {
+          if (typeof item === 'string' && item.trim()) out.push(item.trim());
+          else if (typeof item === 'number' && Number.isFinite(item)) out.push(String(item));
+        }
+      } else if (typeof c === 'string' && c.trim()) {
+        out.push(c.trim());
+      }
+    }
+    return Array.from(new Set(out));
+  };
+
+  const examIds = pickStringList(body.ExamIds, body.examIds, body.examId);
+  const subjectIds = pickStringList(body.SubjectIds, body.subjectIds, body.subjectId);
+  const courseIds = pickStringList(body.CourseIds, body.courseIds, body.courseId);
+  const sectionIds = pickStringList(body.SectionIds, body.sectionIds, body.sectionId);
+  const questionIds = pickStringList(body.QuestionIds, body.questionIds, body.questionId);
+  const programIds = pickStringList(body.ProgramIds, body.programIds, body.programId);
+  const learningLevelIds = pickStringList(body.LearningLevelIds, body.learningLevelIds);
+
+  const hasAtLeastOneSelection =
+    examIds.length > 0 ||
+    subjectIds.length > 0 ||
+    courseIds.length > 0 ||
+    sectionIds.length > 0 ||
+    questionIds.length > 0 ||
+    programIds.length > 0 ||
+    learningLevelIds.length > 0;
+
+  if (!hasAtLeastOneSelection) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Select at least one learning level, Exam, Section or Question',
+        errorCode: 'VALIDATION_ERROR',
+      },
+      { status: 400, headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const duration = Number(body.Duration ?? body.timeLimitMinutes ?? 45);
+  const forwardPayload: Record<string, unknown> = {
+    ...body,
+    title,
+    Title: typeof body.Title === 'string' && body.Title.trim() ? body.Title.trim() : title,
+    totalQuestions,
+    TotalQuestions: totalQuestions,
+    Duration: Number.isFinite(duration) && duration > 0 ? duration : 45,
+    Module: typeof body.Module === 'string' && body.Module.trim() ? body.Module.trim() : 'DIY',
+    Tag: typeof body.Tag === 'string' && body.Tag.trim() ? body.Tag.trim() : 'DIY-EXAM',
+    ...(examIds.length > 0 ? { ExamIds: examIds } : {}),
+    ...(subjectIds.length > 0 ? { SubjectIds: subjectIds } : {}),
+    ...(courseIds.length > 0 ? { CourseIds: courseIds } : {}),
+    ...(sectionIds.length > 0 ? { SectionIds: sectionIds } : {}),
+    ...(questionIds.length > 0 ? { QuestionIds: questionIds } : {}),
+    ...(programIds.length > 0 ? { ProgramIds: programIds } : {}),
+    ...(learningLevelIds.length > 0 ? { LearningLevelIds: learningLevelIds } : {}),
+  };
+
   const siteMeta = extractSiteMetadataFromRequestHeaders(request.headers, '/api/exams/diy');
   const result = await lexmaCastoRequest(LEXMACASTO_EXTRA_ENDPOINTS.DIY_EXAM_STORE, {
     method: 'POST',
-    body: {
-      ...body,
-      title,
-      totalQuestions,
-    },
+    body: forwardPayload,
     session,
     siteMeta,
   });
