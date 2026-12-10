@@ -393,7 +393,11 @@ function StudyGuidesContent() {
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-4">
                         <div>
-                          <h2 className="text-xl font-bold text-slate-900">{subject.title}</h2>
+                          <h2 className="text-xl font-bold text-slate-900">
+                            <Link href={`/study-guides/${subject.slug}`} className="hover:text-teal-700 transition-colors">
+                              {subject.title}
+                            </Link>
+                          </h2>
                           <p className="text-xs text-slate-500 mt-0.5">{subject.description}</p>
                         </div>
                         <Badge className="bg-slate-100 text-slate-700 font-semibold text-xs self-start sm:self-auto">
@@ -403,10 +407,10 @@ function StudyGuidesContent() {
 
                       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                         {subject.topics.map((t) => (
-                          <div
+                          <Link
                             key={t.id}
-                            onClick={() => handleSelectTopic(t.subjectSlug, t.slug)}
-                            className="group cursor-pointer rounded-2xl border border-slate-200 bg-slate-50/50 p-4 transition-all hover:border-teal-400 hover:bg-white hover:shadow-md flex flex-col justify-between"
+                            href={`/study-guides/${t.subjectSlug}/${t.slug}`}
+                            className="group rounded-2xl border border-slate-200 bg-slate-50/50 p-4 transition-all hover:border-teal-400 hover:bg-white hover:shadow-md flex flex-col justify-between"
                           >
                             <div>
                               <div className="flex items-center justify-between mb-2">
@@ -429,7 +433,7 @@ function StudyGuidesContent() {
                               <span>Read Study Guide</span>
                               <ChevronRight className="h-4 w-4" />
                             </div>
-                          </div>
+                          </Link>
                         ))}
                       </div>
                     </Card>
