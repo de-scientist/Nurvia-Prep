@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { nurviaApi } from "@/lib/api-client";
+import { useAuth } from "@/components/auth/auth-provider";
 import { Bell, CheckCircle2, Mail, Send } from "lucide-react";
 
 interface SupportMessageItem {
@@ -36,14 +37,23 @@ function extractMessages(raw: unknown): SupportMessageItem[] {
 }
 
 export default function LearnerNotificationsPage() {
+  const { user } = useAuth();
   const [messages, setMessages] = React.useState<SupportMessageItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [statusFilter, setStatusFilter] = React.useState<string>("");
+  const [email, setEmail] = React.useState("");
   const [subject, setSubject] = React.useState("");
   const [body, setBody] = React.useState("");
+  const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; message?: string }>({});
   const [sending, setSending] = React.useState(false);
   const [sendNotice, setSendNotice] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (user?.email && !email) {
+      setEmail(user.email);
+    }
+  }, [user?.email, email]);
 
   const loadMessages = React.useCallback(async (filter?: string) => {
     setLoading(true);
@@ -79,13 +89,35 @@ export default function LearnerNotificationsPage() {
 
   const handleSendSupport = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject.trim() || !body.trim()) return;
+    const trimmedEmail = email.trim();
+    const trimmedMessage = body.trim();
+    const nextFieldErrors: { email?: string; message?: string } = {};
+
+    if (!trimmedEmail) {
+      nextFieldErrors.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      nextFieldErrors.email = "Please enter a valid email address.";
+    }
+
+    if (!trimmedMessage) {
+      nextFieldErrors.message = "Message is required and cannot be empty.";
+    }
+
+    if (nextFieldErrors.email || nextFieldErrors.message) {
+      setFieldErrors(nextFieldErrors);
+      return;
+    }
+
+    setFieldErrors({});
     setSending(true);
     setSendNotice(null);
     setError(null);
     const res = await nurviaApi.sendSupportMessage({
-      subject: subject.trim(),
-      message: body.trim(),
+      email: trimmedEmail,
+      subject: subject.trim() || "Support Request",
+      title: subject.trim() || "Support Request",
+      message: trimmedMessage,
+      ...(user?.guidId ? { userGuidId: user.guidId } : {}),
     });
     if (res.success) {
       setSendNotice("Support message sent.");
@@ -181,9 +213,32 @@ export default function LearnerNotificationsPage() {
           )}
         </Card>
 
-        <Card className="p-5 space-y-4">
+        <Card className="p-4 sm:p-5 space-y-4">
           <h2 className="font-brand text-base font-bold text-foreground">New Support Message</h2>
-          <form onSubmit={handleSendSupport} className="space-y-4">
+          <form onSubmit={handleSendSupport} noValidate className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="support-email">
+                Email <span className="text-rose-600" aria-hidden="true">*</span>
+              </Label>
+              <Input
+                id="support-email"
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
+                }}
+                placeholder="you@example.com"
+                aria-invalid={Boolean(fieldErrors.email)}
+                aria-describedby={fieldErrors.email ? "support-email-error" : undefined}
+                required
+              />
+              {fieldErrors.email && (
+                <p id="support-email-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.email}
+                </p>
+              )}
+            </div>
             <div className="space-y-1.5">
               <Label htmlFor="support-subject">Subject</Label>
               <Input
@@ -191,22 +246,33 @@ export default function LearnerNotificationsPage() {
                 value={subject}
                 onChange={(e) => setSubject(e.target.value)}
                 placeholder="Brief summary of your question or issue"
-                required
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="support-body">Message</Label>
+              <Label htmlFor="support-body">
+                Message <span className="text-rose-600" aria-hidden="true">*</span>
+              </Label>
               <Textarea
                 id="support-body"
                 value={body}
-                onChange={(e) => setBody(e.target.value)}
+                onChange={(e) => {
+                  setBody(e.target.value);
+                  if (fieldErrors.message) setFieldErrors((prev) => ({ ...prev, message: undefined }));
+                }}
                 placeholder="Describe how we can help..."
                 rows={4}
+                aria-invalid={Boolean(fieldErrors.message)}
+                aria-describedby={fieldErrors.message ? "support-body-error" : undefined}
                 required
               />
+              {fieldErrors.message && (
+                <p id="support-body-error" role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  {fieldErrors.message}
+                </p>
+              )}
             </div>
             <div className="flex justify-end">
-              <Button type="submit" disabled={sending} className="gap-1.5">
+              <Button type="submit" disabled={sending} className="w-full sm:w-auto gap-1.5">
                 <Send className="w-3.5 h-3.5" />
                 {sending ? "Sending..." : "Send Message"}
               </Button>

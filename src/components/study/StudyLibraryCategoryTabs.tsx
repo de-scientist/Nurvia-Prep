@@ -198,9 +198,13 @@ export function StudyLibraryCategoryTabs({
 
   return (
     <div className="space-y-2.5 w-full min-w-0" role="group" aria-label="Study library filters">
-      {/* 1. Visible Pathway Filters — Displayed as visible filter chips or segmented tabs (NOT a dropdown) */}
+      {/* 1. Visible Pathway Filters — Single-row horizontal strip (never wraps on mobile) */}
       {!isExamView && (
-        <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Pathway filter tabs">
+        <div
+          className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5"
+          role="tablist"
+          aria-label="Pathway filter tabs"
+        >
           {pathwayOptions.map((pathOption) => {
             const isActive = selectedPathway === pathOption;
             const label = PATHWAY_LABELS[pathOption] ?? pathOption.replace("_", " ");
@@ -212,7 +216,7 @@ export function StudyLibraryCategoryTabs({
                 aria-selected={isActive}
                 onClick={() => onSelectPathway(pathOption)}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-all shadow-2xs border",
+                  "whitespace-nowrap shrink-0 rounded-md px-2.5 py-1.5 min-h-[36px] sm:min-h-0 sm:py-1 text-xs font-semibold transition-all shadow-2xs border",
                   isActive
                     ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                     : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"

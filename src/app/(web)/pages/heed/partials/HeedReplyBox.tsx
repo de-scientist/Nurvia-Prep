@@ -16,6 +16,19 @@ const CATEGORIES = [
   "Something Else",
 ];
 
+const ISSUE_TEMPLATES: Record<string, string> = {
+  "Unable To Access Account":
+    "Issue: Unable To Access Account\nDetails: I am having trouble signing in or accessing my QuizNurse account. ",
+  "Account Recovery Problem":
+    "Issue: Account Recovery Problem\nDetails: I need help recovering my QuizNurse account or resetting my credentials. ",
+  "Payment / Billing Issue":
+    "Issue: Payment / Billing Issue\nDetails: I need assistance with a subscription payment or billing inquiry. ",
+  "Exam or Technical Issue":
+    "Issue: Exam or Technical Issue\nDetails: I encountered a technical or examination issue while studying. ",
+  "Something Else":
+    "Issue: General Support Inquiry\nDetails: ",
+};
+
 const MIN_LENGTH = 10;
 
 export default function HeedReplyBox({
@@ -34,6 +47,31 @@ export default function HeedReplyBox({
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const areaRef = useRef<HTMLTextAreaElement>(null);
+  const lastAutofilledRef = useRef<string>("");
+
+  const selectIssueCategory = (nextCategory: string) => {
+    setCategory(nextCategory);
+    setOpen(true);
+    setError("");
+    const template = ISSUE_TEMPLATES[nextCategory] ?? `Issue: ${nextCategory}\nDetails: `;
+    const trimmed = text.trim();
+    const prevAutofill = lastAutofilledRef.current.trim();
+    if (!trimmed || trimmed === prevAutofill || Object.values(ISSUE_TEMPLATES).some((t) => t.trim() === trimmed)) {
+      setText(template);
+      lastAutofilledRef.current = template;
+    }
+  };
+
+  useEffect(() => {
+    if (parent || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const requested = params.get("issue") || params.get("category");
+    if (requested) {
+      const matched = CATEGORIES.find((c) => c.toLowerCase() === requested.trim().toLowerCase()) || requested.trim();
+      selectIssueCategory(matched);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parent]);
 
   // Auto-grow the textarea
   useEffect(() => {
@@ -112,7 +150,7 @@ export default function HeedReplyBox({
   if (!open) {
     return (
       <button
-        onClick={() => setOpen(true)}
+        onClick={() => selectIssueCategory(category)}
         className="group flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed px-4 py-3 text-sm font-bold opacity-80 transition hover:opacity-100 hover:border-blue-500 hover:bg-blue-500/5"
       >
         <MessageSquarePlus className="h-4 w-4 transition group-hover:scale-110" />
@@ -176,7 +214,8 @@ export default function HeedReplyBox({
         {CATEGORIES.map((c) => (
           <button
             key={c}
-            onClick={() => setCategory(c)}
+            type="button"
+            onClick={() => selectIssueCategory(c)}
             className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
               category === c ? "border-blue-600 bg-blue-600 text-white" : "hover:bg-[var(--text-color)]/10"
             }`}

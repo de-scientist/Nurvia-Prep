@@ -1,9 +1,16 @@
 'use client';
 
+import { usePathname } from 'next/navigation';
+
 const WHATSAPP_NUMBER = '16822415179'; // country code + number, digits only
 const WHATSAPP_MESSAGE = 'Hello, I need help with my exam preparation.';
 
 export default function Whastapp() {
+  const pathname = usePathname();
+  if (pathname?.startsWith('/pages/heed/relative')) {
+    return null;
+  }
+
   const href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MESSAGE)}`;
 
   return (

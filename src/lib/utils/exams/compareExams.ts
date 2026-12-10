@@ -325,16 +325,21 @@ export function isHesiBody(item: ExamBodyItem): boolean {
 }
 
 /**
- * Resolves a concise, canonical examination-body badge label (e.g. ATI, HESI, Examplify, Kaplan)
- * from structured examination metadata without fabricating missing providers.
+ * Resolves a concise, canonical examination-body badge label (e.g. ATI, HESI, ATI EXIT, HESI EXIT,
+ * Examplify, Kaplan, General, EXIT) from structured examination metadata without fabricating missing providers.
  */
 export function resolveExamBodyLabel(item: ExamBodyItem): string | null {
-  if (isAtiBody(item) && !isHesiBody(item)) return "ATI";
-  if (isHesiBody(item) && !isAtiBody(item)) return "HESI";
+  const exit = isExitExam(item);
+  if (isAtiBody(item) && !isHesiBody(item)) return exit ? "ATI EXIT" : "ATI";
+  if (isHesiBody(item) && !isAtiBody(item)) return exit ? "HESI EXIT" : "HESI";
 
   const text = `${item.provider ?? ""} ${item.examBody ?? ""} ${item.courseSeries ?? ""} ${item.category ?? ""} ${item.courseName ?? ""} ${item.title ?? ""} ${item.name ?? ""}`;
-  if (/\b(rhemplify|examplify)\b/i.test(text)) return "Examplify";
-  if (/\bkap-?lan\b/i.test(text)) return "Kaplan";
+  if (/\b(rhemplify|examplify)\b/i.test(text)) return exit ? "Examplify EXIT" : "Examplify";
+  if (/\bkap-?lan\b/i.test(text)) return exit ? "Kaplan EXIT" : "Kaplan";
+  if (exit) return "EXIT";
+
+  const explicitCategory = `${item.provider ?? ""} ${item.examBody ?? ""} ${item.courseSeries ?? ""} ${item.category ?? ""}`;
+  if (/\bgeneral\b/i.test(explicitCategory)) return "General";
   return null;
 }
 

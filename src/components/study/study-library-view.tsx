@@ -842,8 +842,12 @@ export function StudyLibraryView({
       {/* ============================================================== */}
       {!isExamView && (
         <div className="space-y-3.5">
-          {/* A. Pathway Filters — Directly below Subject Library Heading (Visible Chips, Not a Dropdown) */}
-          <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Available pathway filters">
+          {/* A. Pathway Filters — Single-row horizontal strip (never wraps on mobile) */}
+          <div
+            className="flex w-full min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden whitespace-nowrap no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-0.5"
+            role="tablist"
+            aria-label="Available pathway filters"
+          >
             {pathwayOptions.map((pathOption) => {
               const isActive = pathway === pathOption;
               const label = PATHWAY_LABELS[pathOption] ?? pathOption.replace("_", " ");
@@ -855,7 +859,7 @@ export function StudyLibraryView({
                   aria-selected={isActive}
                   onClick={() => handleSelectPathway(pathOption)}
                   className={cn(
-                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all border shadow-2xs",
+                    "whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 min-h-[36px] text-xs font-semibold transition-all border shadow-2xs",
                     isActive
                       ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
                       : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
@@ -999,7 +1003,7 @@ export function StudyLibraryView({
                   </p>
                 </div>
                 <div
-                  className="flex flex-nowrap items-center gap-1.5 shrink-0"
+                  className="flex flex-nowrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full shrink-0"
                   role="group"
                   aria-label="Exit examination provider filters"
                 >
@@ -1051,6 +1055,24 @@ export function StudyLibraryView({
                   >
                     HESI
                   </button>
+                  {exitSubjects.some((s) => /\b(examplify|rhemplify)\b/i.test(`${s.name ?? ""} ${s.courseName ?? ""}`)) && (
+                    <button
+                      type="button"
+                      aria-pressed={exitFilter === ("Examplify" as typeof exitFilter)}
+                      onClick={() => {
+                        setExitFilter((prev) => (prev === ("Examplify" as typeof exitFilter) ? "All" : ("Examplify" as typeof exitFilter)));
+                        setPageNumber(1);
+                      }}
+                      className={cn(
+                        "rounded-lg px-2.5 py-1.5 sm:py-1 text-xs font-semibold transition-colors border shrink-0 whitespace-nowrap shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                        exitFilter === ("Examplify" as typeof exitFilter)
+                          ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
+                          : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
+                      )}
+                    >
+                      Examplify
+                    </button>
+                  )}
                 </div>
               </div>
 

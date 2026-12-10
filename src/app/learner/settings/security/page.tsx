@@ -172,28 +172,28 @@ export default function SecuritySettingsPage() {
 
   return (
     <LearnerShell>
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="mx-auto max-w-2xl space-y-5 min-w-0">
         <div className="space-y-1">
           <h1 className="font-brand text-2xl font-bold text-foreground sm:text-3xl">Security Settings</h1>
           <p className="text-sm text-foreground-secondary">Manage your password, two-factor authentication, and active sessions.</p>
         </div>
 
         {message && (
-          <Alert variant="default">
+          <Alert variant="default" role="status">
             <AlertDescription>{message}</AlertDescription>
           </Alert>
         )}
 
         {error && (
-          <Alert variant="destructive">
+          <Alert variant="destructive" role="alert">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
 
-        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
-          <h2 className="text-lg font-semibold text-foreground mb-4">Change Password</h2>
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-6 min-w-0">
+          <h2 className="text-base sm:text-lg font-semibold text-foreground mb-4">Change Password</h2>
 
-          <form onSubmit={handlePasswordSubmit} className="space-y-5">
+          <form onSubmit={handlePasswordSubmit} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="current-password">Current Password</Label>
               <Input
@@ -201,6 +201,7 @@ export default function SecuritySettingsPage() {
                 type="password"
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
+                className="min-h-[44px] sm:min-h-[38px]"
                 required
               />
             </div>
@@ -212,6 +213,7 @@ export default function SecuritySettingsPage() {
                 type="password"
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
+                className="min-h-[44px] sm:min-h-[38px]"
                 required
               />
               <p className="text-xs text-foreground-muted">Minimum 12 characters</p>
@@ -224,36 +226,37 @@ export default function SecuritySettingsPage() {
                 type="password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
+                className="min-h-[44px] sm:min-h-[38px]"
                 required
               />
             </div>
 
-            <div className="flex justify-end">
-              <Button type="submit" isLoading={isUpdating} disabled={isUpdating}>
+            <div className="flex justify-end pt-1">
+              <Button type="submit" isLoading={isUpdating} disabled={isUpdating} className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px]">
                 {isUpdating ? "Changing..." : "Change Password"}
               </Button>
             </div>
           </form>
         </section>
 
-        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-brand-teal" /> Two-Factor Authentication
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-semibold text-foreground flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-brand-teal shrink-0" /> Two-Factor Authentication
               </h2>
-              <p className="text-xs text-foreground-secondary">
+              <p className="text-xs text-foreground-secondary mt-0.5">
                 {twoFaEnabled === true
                   ? "Two-factor authentication is currently enabled."
                   : "Protect your account with an authenticator app."}
               </p>
             </div>
             {twoFaEnabled ? (
-              <Button variant="outline" size="sm" onClick={handleDisableTwoFactor} disabled={twoFaLoading}>
+              <Button variant="outline" size="sm" onClick={handleDisableTwoFactor} disabled={twoFaLoading} className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] shrink-0">
                 Disable 2FA
               </Button>
             ) : (
-              <Button variant="outline" size="sm" onClick={handleSetupTwoFactor} disabled={twoFaLoading}>
+              <Button variant="outline" size="sm" onClick={handleSetupTwoFactor} disabled={twoFaLoading} className="w-full sm:w-auto min-h-[44px] sm:min-h-[36px] shrink-0">
                 Setup 2FA
               </Button>
             )}
@@ -261,17 +264,27 @@ export default function SecuritySettingsPage() {
 
           {(twoFaSecret || twoFaQr) && (
             <form onSubmit={handleConfirmTwoFactor} className="space-y-3 border-t border-border pt-4">
-              {twoFaSecret && (
-                <p className="text-xs font-mono bg-surface-muted p-2 rounded">Secret: {twoFaSecret}</p>
+              {twoFaQr && (
+                <div className="flex justify-center sm:justify-start">
+                  <img
+                    src={twoFaQr}
+                    alt="Two-factor authentication QR code"
+                    className="h-40 w-40 rounded-lg border border-border bg-white p-2 object-contain"
+                  />
+                </div>
               )}
-              <div className="flex gap-2">
+              {twoFaSecret && (
+                <p className="text-xs font-mono bg-surface-muted p-2.5 rounded-lg break-all">Secret: {twoFaSecret}</p>
+              )}
+              <div className="flex flex-col sm:flex-row gap-2">
                 <Input
                   value={twoFaCode}
                   onChange={(e) => setTwoFaCode(e.target.value)}
                   placeholder="Enter 6-digit authenticator code"
+                  className="min-h-[44px] sm:min-h-[38px]"
                   required
                 />
-                <Button type="submit" size="sm" disabled={twoFaLoading}>
+                <Button type="submit" size="sm" disabled={twoFaLoading} className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] shrink-0">
                   Verify
                 </Button>
               </div>
@@ -279,18 +292,18 @@ export default function SecuritySettingsPage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8 space-y-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <h2 className="text-lg font-semibold text-foreground">Session Management</h2>
-              <p className="text-xs text-foreground-secondary">
+        <section className="rounded-xl border border-border bg-surface p-4 sm:p-6 space-y-4 min-w-0">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base sm:text-lg font-semibold text-foreground">Session Management</h2>
+              <p className="text-xs text-foreground-secondary mt-0.5">
                 Sign out from all active devices and invalidate remote sessions.
               </p>
             </div>
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5"
+              className="gap-1.5 w-full sm:w-auto min-h-[44px] sm:min-h-[36px] shrink-0"
               onClick={handleSignOutAll}
               disabled={isSigningOutAll}
             >

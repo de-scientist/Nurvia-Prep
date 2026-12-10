@@ -3371,7 +3371,10 @@ export const nurviaApi = {
   async sendSupportMessage(payload: {
     subject: string;
     message: string;
+    email?: string;
+    title?: string;
     category?: string;
+    userGuidId?: string;
   }): Promise<ApiResponse<Record<string, unknown>>> {
     return request('/api/auth/support/message', {
       method: 'POST',

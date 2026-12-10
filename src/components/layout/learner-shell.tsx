@@ -51,6 +51,7 @@ import { SuperadminSwitcher } from "@/components/layout/superadmin-switcher";
 import { NavbarSubscriptionButton } from "@/components/layout/NavbarSubscriptionButton";
 import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
 import { FloatingAiTutorButton } from "@/components/ai-tutor/FloatingAiTutorButton";
+import { SeekModal } from "@/components/common/modals/seek/SeekModal";
 import {
   LearnerVerificationModal,
   VerificationStatusRecoveryCard,
@@ -239,6 +240,19 @@ export function LearnerShell({
   React.useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  const [seekOpen, setSeekOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSeekOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   const handleGlobalSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -621,9 +635,16 @@ export function LearnerShell({
         {/* Compact Top Learner Navbar (Mobile-first hybrid; desktop controls preserved) */}
         <header className="sticky top-0 z-40 flex h-14 pt-safe items-center justify-between gap-2 border-b border-border bg-surface/95 backdrop-blur-md px-3 sm:px-6">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
-            {/* Compact QuizNurse Brand Monogram on Mobile (<lg) */}
-            <div className="flex lg:hidden items-center shrink-0">
+            {/* QuizNurse Logo + Brand Text on Mobile/Tablet (<lg) */}
+            <div className="flex lg:hidden items-center gap-1.5 shrink-0">
               <Logo size="sm" variant="symbol" href="/" />
+              <Link
+                href="/"
+                className="font-brand text-sm sm:text-base font-extrabold tracking-tight leading-none whitespace-nowrap"
+              >
+                <span className="text-[#193B42] dark:text-white">Quiz</span>
+                <span className="text-[#0A6265] dark:text-teal-400">Nurse</span>
+              </Link>
             </div>
 
             {/* Global Search Bar (sm+ in header; <sm in More drawer) */}
@@ -644,6 +665,16 @@ export function LearnerShell({
             <div className="hidden sm:flex items-center">
               <NavbarSubscriptionButton />
             </div>
+            <button
+              type="button"
+              onClick={() => setSeekOpen(true)}
+              aria-label="Global Search (Ctrl+K)"
+              title="Global Search (Ctrl+K)"
+              data-testid="navbar-global-search-trigger"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal shrink-0"
+            >
+              <Search className="h-4 w-4" aria-hidden="true" />
+            </button>
             <NavbarSupportMessaging />
             {user && (
               <div className="hidden xl:flex items-center">
@@ -731,6 +762,7 @@ export function LearnerShell({
         disabled={isVerificationBlocked}
       />
       {!isVerificationBlocked && <FloatingAiTutorButton />}
+      <SeekModal isOpen={seekOpen} onClose={() => setSeekOpen(false)} />
     </div>
   );
 }

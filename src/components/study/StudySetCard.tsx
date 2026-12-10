@@ -18,12 +18,22 @@ function getExamBodyBadgeClasses(examBody: string): string {
   switch (examBody) {
     case "ATI":
       return "border-rose-500/35 bg-rose-50 text-rose-800 dark:border-rose-400/40 dark:bg-rose-950/40 dark:text-rose-200";
+    case "ATI EXIT":
+      return "border-rose-600/45 bg-rose-100 text-rose-900 dark:border-rose-400/50 dark:bg-rose-950/60 dark:text-rose-100";
     case "HESI":
       return "border-amber-500/35 bg-amber-50 text-amber-800 dark:border-amber-400/40 dark:bg-amber-950/40 dark:text-amber-200";
+    case "HESI EXIT":
+      return "border-amber-600/45 bg-amber-100 text-amber-900 dark:border-amber-400/50 dark:bg-amber-950/60 dark:text-amber-100";
     case "Examplify":
+    case "Examplify EXIT":
       return "border-blue-500/35 bg-blue-50 text-blue-800 dark:border-blue-400/40 dark:bg-blue-950/40 dark:text-blue-200";
     case "Kaplan":
+    case "Kaplan EXIT":
       return "border-indigo-400/35 bg-indigo-50 text-indigo-700 dark:border-indigo-400/40 dark:bg-indigo-950/40 dark:text-indigo-200";
+    case "EXIT":
+      return "border-teal-600/40 bg-teal-50 text-teal-800 dark:border-teal-400/45 dark:bg-teal-950/45 dark:text-teal-200";
+    case "General":
+      return "border-emerald-600/35 bg-emerald-50 text-emerald-800 dark:border-emerald-400/40 dark:bg-emerald-950/40 dark:text-emerald-200";
     default:
       return "border-border bg-surface-muted text-foreground-secondary";
   }
@@ -43,7 +53,7 @@ export function StudySetCard({
       : isExamNew(studySet.createdAt);
 
   const hasQuestions =
-    typeof studySet.totalQuestions === "number" && studySet.totalQuestions > 0;
+    typeof studySet.totalQuestions === "number" && studySet.totalQuestions >= 0;
   const questionCount = hasQuestions ? studySet.totalQuestions : null;
   const season =
     typeof studySet.season === "string" && studySet.season.trim() !== ""
@@ -72,10 +82,10 @@ export function StudySetCard({
       {(questionCount !== null || examBody !== null || season !== null || academicYear !== null || showNewBadge) && (
         <div
           data-testid="exam-card-metadata-row"
-          className="flex flex-wrap items-center justify-between gap-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center border-b border-border/50 pb-2"
+          className="grid grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:items-center border-b border-border/50 pb-2"
           aria-label="Examination metadata"
         >
-          <div className="flex items-center gap-1.5 min-w-0 sm:justify-self-start">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0 sm:justify-self-start">
             {questionCount !== null && (
               <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
