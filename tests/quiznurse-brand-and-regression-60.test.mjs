@@ -144,11 +144,12 @@ runTest(18, 'No redirect loops are introduced', () => {
   assert.ok(!middleware.includes('redirect(req.nextUrl)'), 'No unconditional self-redirects');
 });
 
-runTest(19, 'Sitemap and Robots specify official production domain', () => {
-  const robots = fs.readFileSync('public/robots.txt', 'utf8');
-  assert.ok(robots.includes('Sitemap: https://www.quiznurse.com/sitemap.xml'), 'Robots must specify official sitemap URL');
+runTest(19, 'Sitemap and Robots specify official production domain without conflicting static file', () => {
+  assert.ok(!fs.existsSync('public/robots.txt'), 'Static public/robots.txt must not exist alongside src/app/robots.ts');
+  const robotsTs = fs.readFileSync('src/app/robots.ts', 'utf8');
   const sitemap = fs.readFileSync('src/app/sitemap.ts', 'utf8');
   const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
+  assert.ok(robotsTs.includes('QUIZNURSE_SITE_URL') && robotsTs.includes('/sitemap.xml'), 'Robots must specify official sitemap URL');
   assert.ok(sitemap.includes('QUIZNURSE_SITE_URL') && seo.includes('https://www.quiznurse.com'), 'Sitemap must specify official baseUrl');
 });
 

@@ -32,7 +32,6 @@ const rootLayout = read("src", "app", "layout.tsx");
 const seoLib = read("src", "lib", "seo", "quiznurse-seo.ts");
 const sitemapSrc = read("src", "app", "sitemap.ts");
 const robotsTsSrc = read("src", "app", "robots.ts");
-const robotsTxt = read("public", "robots.txt");
 const llmsTxt = read("public", "llms.txt");
 const faqPage = read("src", "app", "faq", "page.tsx");
 const faqLayout = read("src", "app", "faq", "layout.tsx");
@@ -203,7 +202,9 @@ test("8. GEO/AEO, sitemap, robots, and llms.txt are valid and consistent", () =>
       robotsTsSrc.includes('"/admin/"') &&
       robotsTsSrc.includes('"/learner/account/"') &&
       robotsTsSrc.includes('"/exam-session/"') &&
-      robotsTxt.includes("Sitemap: https://www.quiznurse.com/sitemap.xml"),
+      robotsTsSrc.includes("QUIZNURSE_SITE_URL") &&
+      robotsTsSrc.includes("/sitemap.xml") &&
+      !fs.existsSync(path.join(process.cwd(), "public", "robots.txt")),
     "Robots config must protect private routes and point to canonical sitemap"
   );
   assert(
