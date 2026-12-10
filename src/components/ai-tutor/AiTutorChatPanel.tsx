@@ -13,6 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAiTutor } from "./AiTutorContext";
+import { SafeMarkdown } from "./SafeMarkdown";
 
 export const AI_TUTOR_STARTER_PROMPTS = [
   "How does QuizNurse work?",
@@ -57,14 +58,17 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
   return (
     <div
       className={cn(
-        "flex flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground",
-        compact ? "h-[460px] sm:h-[520px]" : "h-[540px] sm:h-[620px]",
+        "flex flex-col overflow-hidden rounded-2xl border border-border bg-surface text-foreground min-w-0",
+        compact ? "h-[min(76dvh,500px)] sm:h-[520px]" : "h-[calc(100dvh-11rem)] min-h-[420px] max-h-[680px]",
         className
       )}
       data-testid="ai-tutor-chat-panel"
     >
       {/* Header */}
-      <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/50 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-4 py-3 shrink-0">
+      <div className={cn(
+        "flex items-center justify-between border-b border-border bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/50 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-3.5 sm:px-4 py-2.5 sm:py-3 shrink-0",
+        compact && "pr-20"
+      )}>
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-brand-teal/15 text-brand-teal">
             <BotMessageSquare className="h-4 w-4" aria-hidden="true" />
@@ -72,7 +76,7 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-foreground truncate">
-                QuizNurse AI Tutor
+                QuizNurse AI
               </h2>
               {providerStatus === "loading" && (
                 <span className="inline-flex items-center rounded-full border border-border bg-background px-2 py-0.5 text-[10px] font-medium text-foreground-muted shrink-0">
@@ -113,7 +117,7 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
       </div>
 
       {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-background/40">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-3 sm:p-4 space-y-3 bg-background/40">
         {messages.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center text-center px-2 space-y-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-teal/10 text-brand-teal">
@@ -121,7 +125,7 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
             </div>
             <div className="space-y-1 max-w-md">
               <h3 className="font-brand text-base font-bold text-foreground">
-                Ask QuizNurse AI Tutor anything
+                Ask QuizNurse AI anything
               </h3>
               <p className="text-xs text-foreground-secondary leading-relaxed">
                 Get help navigating RN &amp; LPN tracks, preparing for ATI, HESI, and Examplify, reviewing nursing concepts, or planning your study schedule.
@@ -146,22 +150,26 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
             <div
               key={msg.id}
               className={cn(
-                "flex flex-col max-w-[88%] space-y-1",
+                "flex flex-col max-w-[92%] sm:max-w-[88%] space-y-1 min-w-0",
                 msg.role === "user" ? "ml-auto items-end" : "mr-auto items-start"
               )}
             >
               <div
                 className={cn(
-                  "rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap break-words",
+                  "rounded-2xl px-3 sm:px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm leading-relaxed break-words max-w-full overflow-hidden",
                   msg.role === "user"
-                    ? "bg-brand-teal text-white rounded-br-sm"
+                    ? "bg-brand-teal text-white rounded-br-sm whitespace-pre-wrap"
                     : "bg-surface border border-border text-foreground rounded-bl-sm shadow-2xs"
                 )}
               >
-                {msg.content}
+                {msg.role === "assistant" ? (
+                  <SafeMarkdown content={msg.content} />
+                ) : (
+                  msg.content
+                )}
               </div>
               <span className="text-[10px] text-foreground-muted px-1">
-                {msg.role === "user" ? "You" : "QuizNurse AI Tutor"} ·{" "}
+                {msg.role === "user" ? "You" : "QuizNurse AI"} ·{" "}
                 {new Date(msg.createdAt).toLocaleTimeString([], {
                   hour: "2-digit",
                   minute: "2-digit",
@@ -206,24 +214,24 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
       {/* Input Form */}
       <form
         onSubmit={handleSubmit}
-        className="flex items-center gap-2 border-t border-border bg-surface p-3 shrink-0"
+        className="flex items-center gap-2 border-t border-border bg-surface p-2.5 sm:p-3 pb-[max(0.625rem,env(safe-area-inset-bottom))] shrink-0"
       >
         <input
           type="text"
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           placeholder="Ask about QuizNurse, ATI, HESI, or a nursing topic..."
-          aria-label="Message QuizNurse AI Tutor"
+          aria-label="Message QuizNurse AI"
           disabled={isLoading}
           maxLength={4000}
-          className="flex-1 h-10 rounded-xl border border-border bg-background px-3.5 text-xs sm:text-sm text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal disabled:opacity-60"
+          className="flex-1 min-w-0 h-11 sm:h-10 rounded-xl border border-border bg-background px-3 sm:px-3.5 text-sm text-foreground placeholder:text-foreground-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal disabled:opacity-60"
         />
         <Button
           type="submit"
           size="sm"
           disabled={!inputValue.trim() || isLoading}
-          aria-label="Send message to AI Tutor"
-          className="h-10 w-10 p-0 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white shrink-0"
+          aria-label="Send message to QuizNurse AI"
+          className="h-11 w-11 sm:h-10 sm:w-10 p-0 rounded-xl bg-brand-teal hover:bg-brand-tealDark text-white shrink-0"
         >
           <Send className="h-4 w-4" aria-hidden="true" />
         </Button>

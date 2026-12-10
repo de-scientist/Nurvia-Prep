@@ -239,26 +239,26 @@ assert.ok(
   "study-library-view root container must NOT set horizontal overflow on page layout"
 );
 
-// Pathway filters container remains flex-wrap, not horizontally scrollable
+// Pathway filters container uses single-row horizontal scroll, never wrapping on mobile
 const pathwayRowMatch = studyViewSrc.match(
   /<div[^>]*role="tablist"[^>]*aria-label="Available pathway filters"[^>]*>/
 );
 assert.ok(pathwayRowMatch, "Pathway filters row must exist");
 assert.ok(
-  pathwayRowMatch[0].includes("flex-wrap"),
-  "Pathway filters row must remain flex-wrap"
+  pathwayRowMatch[0].includes("flex-nowrap"),
+  "Pathway filters row must use flex-nowrap to stay on one line"
 );
 assert.ok(
-  !pathwayRowMatch[0].includes("overflow-x-auto"),
-  "Pathway filters row must not have horizontal scrolling"
+  pathwayRowMatch[0].includes("overflow-x-auto"),
+  "Pathway filters row must use contained horizontal scrolling"
 );
 
-// Only the dedicated subject filter strip in study-library-view has overflow-x-auto
+// Only the dedicated filter strips (pathway, subject, exit) in study-library-view have overflow-x-auto
 const allOverflowOccurrences = [...studyViewSrc.matchAll(/overflow-x-auto/g)];
 assert.strictEqual(
   allOverflowOccurrences.length,
-  1,
-  "study-library-view must have exactly one isolated scroller for the subject filters"
+  3,
+  "study-library-view must have isolated scrollers only for pathway, subject, and exit filter strips"
 );
 
 console.log("[PASS] 4. Dedicated scroller isolation and global overflow protection confirmed.");
