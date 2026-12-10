@@ -82,7 +82,7 @@ await test('4. ValidateClient enforces duplicate-submission guard, error sanitiz
   assert.match(clientSrc, /inFlightRef/);
   assert.match(clientSrc, /if \(inFlightRef\.current \|\| phase === "checking"\) return;/);
   assert.match(clientSrc, /sanitizeVerificationErrorMessage\(resolved\.error\)/);
-  assert.match(clientSrc, /Sign in to continue to your destination\./);
+  assert.match(clientSrc, /Log in to continue to your destination\./);
   assert.match(clientSrc, /confirmEmailVerificationCode\(/);
 });
 

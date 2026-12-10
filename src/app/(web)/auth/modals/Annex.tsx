@@ -108,7 +108,7 @@ export default function Annex({ isOpen, onClose, redirectPath }: AnnexProps) {
             <h1 className="text-xl md:text-2xl font-extrabold text-[#142B4A] dark:text-white">{APP_NAME}</h1>
             <FiCheckCircle className="text-[#0D9488] text-lg" title="Verified" />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to continue</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Log in to continue</p>
         </div>
 
         {error && (
@@ -183,7 +183,7 @@ export default function Annex({ isOpen, onClose, redirectPath }: AnnexProps) {
             disabled={isLoading}
             className="w-full bg-[#142B4A] hover:bg-[#1E3A5F] text-white py-3 rounded-xl text-sm font-semibold transition disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Signing in…" : "Sign In"}
+            {isLoading ? "Logging in…" : "Log In"}
           </button>
 
           {/* Camouflaged toggle — preserved */}

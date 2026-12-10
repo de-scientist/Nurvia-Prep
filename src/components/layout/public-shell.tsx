@@ -108,7 +108,7 @@ export function PublicShell({ children }: PublicShellProps) {
           scrolled ? "border-b border-border shadow-xs" : "border-b border-border/70"
         )}
       >
-        <div className="mx-auto flex h-14 sm:h-15 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-14 sm:h-15 max-w-7xl items-center justify-between gap-1 sm:gap-2 px-2 sm:px-6 lg:px-8">
           {/* Brand Logo & Wordmark */}
           <div className="min-w-0 shrink-0">
             <Logo size="md" variant="full" />
@@ -144,16 +144,7 @@ export function PublicShell({ children }: PublicShellProps) {
           </nav>
 
           {/* Right Header Controls */}
-          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setSeekOpen(true)}
-              aria-label="Search exams and study resources (Ctrl+K)"
-              title="Search (Ctrl+K)"
-              className="hidden sm:inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-            >
-              <Search className="h-4 w-4" />
-            </button>
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
             <div className="flex items-center">
               <NavbarSupportMessaging listenForOpenEvent />
             </div>
@@ -169,12 +160,12 @@ export function PublicShell({ children }: PublicShellProps) {
                 <Link
                   href={ROUTES.signIn}
                   className={buttonVariants({
-                    variant: "outline",
                     size: "sm",
-                    className: "inline-flex whitespace-nowrap shrink-0 text-xs h-9 px-3",
+                    className:
+                      "inline-flex whitespace-nowrap shrink-0 text-xs h-9 px-2 sm:px-3.5 bg-[#C58B43] hover:bg-[#A67232] active:bg-[#8E6129] text-[#10262B] font-semibold border border-[#C58B43] hover:border-[#A67232] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2",
                   })}
                 >
-                  Sign In
+                  Log In
                 </Link>
                 <Link
                   href={ROUTES.signUp}
@@ -183,10 +174,19 @@ export function PublicShell({ children }: PublicShellProps) {
                     className: "hidden sm:inline-flex whitespace-nowrap shrink-0 text-xs h-9 px-3",
                   })}
                 >
-                  Sign Up
+                  Register
                 </Link>
               </>
             )}
+            <button
+              type="button"
+              onClick={() => setSeekOpen(true)}
+              aria-label="Search exams and study resources (Ctrl+K)"
+              title="Search (Ctrl+K)"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-border bg-surface text-foreground-secondary transition-colors hover:bg-surface-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal shrink-0"
+            >
+              <Search className="h-4 w-4" />
+            </button>
             <Link
               href="/exams"
               className={buttonVariants({
@@ -202,7 +202,7 @@ export function PublicShell({ children }: PublicShellProps) {
             <Button
               variant="ghost"
               size="icon"
-              className="xl:hidden h-11 w-11 sm:h-9 sm:w-9 text-foreground shrink-0"
+              className="xl:hidden h-9 w-9 text-foreground shrink-0"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
@@ -234,19 +234,6 @@ export function PublicShell({ children }: PublicShellProps) {
               <X className="w-5 h-5" />
             </button>
           </div>
-
-          {/* Mobile Search Trigger */}
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setSeekOpen(true);
-            }}
-            className="flex w-full min-h-[44px] items-center gap-2.5 rounded-xl border border-border bg-background px-3.5 py-2.5 text-left text-xs font-medium text-foreground-muted hover:border-brand-teal/60 hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-          >
-            <Search className="h-4 w-4 text-brand-teal shrink-0" />
-            <span className="truncate">Search exams, subjects &amp; guides…</span>
-          </button>
 
           {/* 9 Mobile Items in Exact Approved Order */}
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
@@ -340,11 +327,11 @@ export function PublicShell({ children }: PublicShellProps) {
                   href={ROUTES.signIn}
                   onClick={() => setMobileMenuOpen(false)}
                   className={buttonVariants({
-                    variant: "outline",
-                    className: "w-full min-h-[44px] text-xs whitespace-nowrap",
+                    className:
+                      "w-full min-h-[44px] text-xs whitespace-nowrap bg-[#C58B43] hover:bg-[#A67232] active:bg-[#8E6129] text-[#10262B] font-semibold border border-[#C58B43] hover:border-[#A67232]",
                   })}
                 >
-                  Sign In
+                  Log In
                 </Link>
                 <Link
                   href={ROUTES.signUp}
@@ -353,7 +340,7 @@ export function PublicShell({ children }: PublicShellProps) {
                     className: "w-full min-h-[44px] text-xs whitespace-nowrap",
                   })}
                 >
-                  Sign Up
+                  Register
                 </Link>
               </div>
               <Link

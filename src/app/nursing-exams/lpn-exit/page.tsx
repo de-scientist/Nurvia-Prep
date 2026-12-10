@@ -235,7 +235,7 @@ export default function LpnExitExamsPage() {
                 href="/sign-up"
                 className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-brand-teal hover:underline"
               >
-                Sign Up <ArrowRight className="h-3.5 w-3.5" />
+                Register <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </Card>
           </section>

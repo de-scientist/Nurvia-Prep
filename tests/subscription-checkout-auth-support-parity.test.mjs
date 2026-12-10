@@ -1126,7 +1126,7 @@ await runCase('support', '6.3 Support panel & full inbox enforce guest isolation
   assert.ok(supportSrc.includes('Start A New Conversation'));
   assert.ok(supportSrc.includes('Open Full Inbox Page'));
   assert.ok(supportSrc.includes('enabled: isAuthenticated'), 'Guests must not trigger unauthenticated RelativeFetch 401s');
-  assert.ok(supportSrc.includes('Sign In to View Past Conversations'), 'Guests must receive safe sign-in continuation');
+  assert.ok(supportSrc.includes('Log In to View Past Conversations'), 'Guests must receive safe sign-in continuation');
   assert.ok(fullInboxSrc.includes('Sign In to Access Your Support Inbox'), 'Full inbox must protect conversations for guests');
   assert.ok(threadSrc.includes('HeedReplyBox'), 'Full thread page must support replies');
 });

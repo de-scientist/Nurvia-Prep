@@ -228,7 +228,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
             const resolvedStatus = await recheckVerification({ force: true });
             if (resolvedStatus !== "verified") {
               fail(
-                "Your verification code was accepted, but we couldn't confirm the updated account status yet. Please sign in or retry."
+                "Your verification code was accepted, but we couldn't confirm the updated account status yet. Please log in or retry."
               );
               return;
             }
@@ -239,10 +239,10 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
             );
           } else {
             setMessage(
-              res.message ?? "Your email has been verified successfully. Please sign in to continue."
+              res.message ?? "Your email has been verified successfully. Please log in to continue."
             );
             feedback.showSuccess(
-              "Your email address is verified. Sign in to continue to your destination.",
+              "Your email address is verified. Log in to continue to your destination.",
               "Email Verified"
             );
           }
@@ -465,7 +465,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
                 href={signInContinuationHref}
                 className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-clinical-teal px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-clinical-tealHover"
               >
-                <span>Sign In to Continue</span>
+                <span>Log In to Continue</span>
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             )}
@@ -732,7 +732,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
           href={signInContinuationHref}
           className="font-semibold text-clinical-teal underline-offset-4 hover:underline"
         >
-          Sign In
+          Log In
         </Link>{" "}
         or{" "}
         <Link href="/faq" className="font-semibold text-clinical-teal underline-offset-4 hover:underline">

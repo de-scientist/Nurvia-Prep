@@ -332,15 +332,15 @@ export default function Navbar() {
               <div className="hidden sm:flex items-center gap-2">
                 <Link
                   href="/auth/login"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 text-xs font-semibold text-slate-800 dark:text-slate-200 transition-colors hover:border-[#0D9488]/60 hover:bg-slate-50 dark:hover:bg-slate-800 whitespace-nowrap shrink-0"
+                  className="inline-flex h-9 items-center justify-center rounded-lg border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] hover:border-[#A67232] active:bg-[#8E6129] px-3.5 text-xs font-semibold text-[#10262B] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
-                  Sign In
+                  Log In
                 </Link>
                 <Link
                   href="/auth/register"
                   className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0D9488] hover:bg-[#0F766E] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors whitespace-nowrap shrink-0"
                 >
-                  Sign Up
+                  Register
                 </Link>
                 <Link
                   href="/pages/entrance"
@@ -556,16 +556,16 @@ export default function Navbar() {
                   <Link
                     href="/auth/login"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold text-slate-800 dark:text-slate-100"
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] text-xs font-semibold text-[#10262B]"
                   >
-                    <LogIn className="w-3.5 h-3.5" /> Sign In
+                    <LogIn className="w-3.5 h-3.5" /> Log In
                   </Link>
                   <Link
                     href="/auth/register"
                     onClick={() => setMobileMenuOpen(false)}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0D9488] text-xs font-semibold text-white"
                   >
-                    <UserPlus className="w-3.5 h-3.5" /> Sign Up
+                    <UserPlus className="w-3.5 h-3.5" /> Register
                   </Link>
                 </div>
               ) : (

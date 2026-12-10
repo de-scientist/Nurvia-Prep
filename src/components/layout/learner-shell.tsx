@@ -306,7 +306,7 @@ export function LearnerShell({
               onClick={() => router.replace("/sign-in")}
               className="text-xs"
             >
-              Sign In
+              Log In
             </Button>
           </div>
         </div>
@@ -546,7 +546,7 @@ export function LearnerShell({
                     className: "w-full min-h-[44px] text-xs",
                   })}
                 >
-                  Sign In to Save Progress
+                  Log In to Save Progress
                 </Link>
               )}
             </div>
@@ -599,7 +599,7 @@ export function LearnerShell({
                   href={`/sign-in?returnTo=${encodeURIComponent(currentReturnTo)}`}
                   className={buttonVariants({ size: "sm", className: "w-full text-xs h-8" })}
                 >
-                  Sign In to Save Progress
+                  Log In to Save Progress
                 </Link>
               )}
             </div>
@@ -665,7 +665,7 @@ export function LearnerShell({
                     className: "text-xs whitespace-nowrap shrink-0 h-9 px-2.5",
                   })}
                 >
-                  Sign In
+                  Log In
                 </Link>
                 <Link
                   href={`/sign-up?returnTo=${encodeURIComponent(currentReturnTo)}`}

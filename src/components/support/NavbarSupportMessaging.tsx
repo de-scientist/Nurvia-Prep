@@ -869,7 +869,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
                         Need assistance from our team?
                       </p>
                       <p className="text-[11px] text-foreground-secondary leading-relaxed max-w-xs mx-auto">
-                        Click <strong>Start A New Conversation</strong> above to reach support right away, or sign in to view your saved support inbox and replies.
+                        Click <strong>Start A New Conversation</strong> above to reach support right away, or log in to view your saved support inbox and replies.
                       </p>
                     </div>
                     <Link
@@ -878,7 +878,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
                       className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-4 py-2 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
                     >
                       <LogIn className="h-3.5 w-3.5" />
-                      <span>Sign In to View Past Conversations</span>
+                      <span>Log In to View Past Conversations</span>
                     </Link>
                   </div>
                 ) : isLoading && allMessages.length === 0 ? (

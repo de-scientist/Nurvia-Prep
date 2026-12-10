@@ -52,7 +52,7 @@ export default function StudyPlannerPage() {
     } else if (tasksRes.statusCode === 401 || tasksRes.errorCode === 'UNAUTHORIZED') {
       setTasks([]);
       setApiState('unauthorized');
-      setError("Please sign in to access your study planner.");
+      setError("Please log in to access your study planner.");
     } else if (tasksRes.statusCode && tasksRes.statusCode >= 502) {
       setTasks([]);
       setApiState('unavailable');

@@ -356,7 +356,7 @@ export default function RecoveryPasswordPage() {
             isLoading={isLoading}
             className="h-11 w-full rounded-xl bg-clinical-teal text-white font-semibold shadow-md transition-all hover:bg-clinical-tealHover hover:shadow-lg active:scale-[0.99]"
           >
-            <span>Reset Password & Sign In</span>
+            <span>Reset Password & Log In</span>
             <ArrowRight className="ml-2 h-4 w-4" />
           </Button>
         </form>
@@ -367,7 +367,7 @@ export default function RecoveryPasswordPage() {
           <FiCheckCircle className="mx-auto h-11 w-11 text-emerald-600" />
           <h2 className="text-base font-bold text-emerald-950">Password Successfully Reset!</h2>
           <p className="text-xs text-emerald-800">
-            Redirecting to sign in with your updated credentials...
+            Redirecting to log in with your updated credentials...
           </p>
         </div>
       )}
@@ -375,7 +375,7 @@ export default function RecoveryPasswordPage() {
       <p className="mt-4 border-t border-border pt-3.5 text-center text-sm text-foreground-secondary">
         Remembered your password?{" "}
         <Link href="/auth/login" className="font-semibold text-clinical-teal underline-offset-4 hover:underline">
-          Return to sign in
+          Return to log in
         </Link>
       </p>
     </AuthShell>

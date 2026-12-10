@@ -148,7 +148,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               onClick={() => router.replace("/sign-in")}
               className="text-xs"
             >
-              Sign In
+              Log In
             </Button>
           </div>
         </div>

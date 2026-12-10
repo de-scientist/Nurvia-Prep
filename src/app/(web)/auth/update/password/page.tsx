@@ -192,18 +192,18 @@ export default function ChangePasswordPage() {
             <FiLock className="h-6 w-6 text-[#0D9488]" />
           </div>
           <h2 className="text-xl font-bold text-[#0F172A] dark:text-white">
-            Sign In Required
+            Log In Required
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             You must be logged in to access your security settings.
-            Please sign in to update your password or PIN.
+            Please log in to update your password or PIN.
           </p>
           <Link
             href="/auth/login"
             className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] px-6 py-3 text-sm font-semibold text-white shadow-sm transition"
           >
             <FiLogIn className="h-4 w-4" />
-            Sign In to Continue
+            Log In to Continue
           </Link>
           <p className="mt-4 text-[11px] text-slate-400">
             Password and PIN settings are available only to signed-in users.

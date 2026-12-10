@@ -28,7 +28,7 @@ export default function PrivacyPage() {
           <section className="space-y-2">
             <h2 className="font-brand text-lg font-bold text-foreground">1. Account &amp; Session Information</h2>
             <p>
-              When you register or sign in, QuizNurse collects the account details you submit (such as username, email address, and optional phone number) and stores authentication session credentials in server-managed HttpOnly cookies to keep you signed in securely across requests.
+              When you register or log in, QuizNurse collects the account details you submit (such as username, email address, and optional phone number) and stores authentication session credentials in server-managed HttpOnly cookies to keep you logged in securely across requests.
             </p>
           </section>
 
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
               View Terms of Service (Draft)
             </Link>
             <Link href="/sign-up" className="font-semibold text-foreground-secondary hover:underline">
-              Return to Sign Up
+              Return to Register
             </Link>
           </div>
         </Card>

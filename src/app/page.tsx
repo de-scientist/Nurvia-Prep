@@ -422,7 +422,7 @@ export default function HomePage() {
               href={ROUTES.signUp}
               className="rounded-full border border-brand-teal/40 bg-brand-teal/10 px-4 py-1.5 text-xs font-semibold text-brand-teal transition-colors hover:bg-brand-teal/20"
             >
-              Sign Up
+              Register
             </Link>
           </nav>
         </div>
@@ -723,6 +723,29 @@ export default function HomePage() {
               </Button>
             </Link>
           </div>
+          <nav
+            aria-label="Public Nursing Study Resources"
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 pt-4 text-xs font-semibold text-foreground-secondary"
+          >
+            <Link href="/nursing-qbank" className="hover:text-brand-teal hover:underline">
+              Nursing Q-Bank
+            </Link>
+            <Link href="/questions" className="hover:text-brand-teal hover:underline">
+              Public Practice Questions
+            </Link>
+            <Link href="/study-guides" className="hover:text-brand-teal hover:underline">
+              Study Guides &amp; Topic Hubs
+            </Link>
+            <Link href="/study-guides/pharmacology" className="hover:text-brand-teal hover:underline">
+              Pharmacology Hub
+            </Link>
+            <Link href="/study-guides/medical-surgical" className="hover:text-brand-teal hover:underline">
+              Medical-Surgical Hub
+            </Link>
+            <Link href="/editorial-policy" className="hover:text-brand-teal hover:underline">
+              Editorial Methodology
+            </Link>
+          </nav>
         </div>
       </section>
     </PublicShell>

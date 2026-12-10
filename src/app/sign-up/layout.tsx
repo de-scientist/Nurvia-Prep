@@ -5,7 +5,7 @@ import {
   buildWebPageJsonLd,
 } from "@/lib/seo/quiznurse-seo";
 
-const title = "Sign Up for QuizNurse";
+const title = "Register for QuizNurse";
 const description =
   "Create a QuizNurse account to access RN and LPN practice exams, ATI and HESI study sets, exit predictor preparation, care plans, and personalized review tools.";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = buildPageMetadata({
   description,
   path: "/sign-up",
   keywords: [
-    "QuizNurse sign up",
+    "QuizNurse register",
     "create QuizNurse account",
     "nursing exam prep account",
   ],
@@ -33,7 +33,7 @@ export default function SignUpLayout({
     }),
     buildBreadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: "Sign Up", path: "/sign-up" },
+      { name: "Register", path: "/sign-up" },
     ]),
   ];
 

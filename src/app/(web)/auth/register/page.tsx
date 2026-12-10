@@ -388,7 +388,7 @@ export default function RegisterPage() {
       <p className="mt-4 border-t border-border pt-3.5 text-center text-sm text-foreground-secondary">
         Already have a profile?{" "}
         <Link href={LOGIN_PATH} className="font-semibold text-clinical-teal underline-offset-4 hover:underline">
-          Sign In
+          Log In
         </Link>
       </p>
     </AuthShell>

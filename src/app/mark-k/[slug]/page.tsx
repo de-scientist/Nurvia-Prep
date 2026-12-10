@@ -273,7 +273,7 @@ export default function MarkKLectureReaderPage() {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Link href={`/sign-in?returnTo=${encodeURIComponent(`/mark-k/${slug}`)}`}>
                 <Button size="sm" className="text-xs bg-brand-navy text-white hover:bg-brand-navyDeep dark:bg-brand-teal">
-                  Sign In to Read Lecture
+                  Log In to Read Lecture
                 </Button>
               </Link>
               <Link href="/mark-k">

@@ -62,7 +62,7 @@ export default function FlashcardsPage() {
     if (authStatus === "loading") return;
     if (!userKey) {
       setCards([]);
-      setError("Sign in to access your learner-specific flashcards.");
+      setError("Log in to access your learner-specific flashcards.");
       setLoading(false);
       return;
     }
@@ -160,7 +160,7 @@ export default function FlashcardsPage() {
     setError(null);
     setNotice(null);
     if (!userKey) {
-      setError("Sign in to create learner-specific flashcards.");
+      setError("Log in to create learner-specific flashcards.");
       setCreating(false);
       return;
     }

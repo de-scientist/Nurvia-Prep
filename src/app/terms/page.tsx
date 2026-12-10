@@ -58,7 +58,7 @@ export default function TermsPage() {
               View Privacy Policy (Draft)
             </Link>
             <Link href="/sign-up" className="font-semibold text-foreground-secondary hover:underline">
-              Return to Sign Up
+              Return to Register
             </Link>
           </div>
         </Card>

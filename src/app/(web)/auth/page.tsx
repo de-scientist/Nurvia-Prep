@@ -233,7 +233,7 @@ function AuthForm() {
                 setRegError(response.error);
             } else {
                 setLoginForm((prev) => ({ ...prev, email: regForm.email, password: "" }));
-                setLoginSuccess(`Account created successfully! You can now sign in as ${regForm.email}`);
+                setLoginSuccess(`Account created successfully! You can now log in as ${regForm.email}`);
                 setLoginError("");
                 setTab("login");
             }
@@ -259,7 +259,7 @@ function AuthForm() {
                 </h1>
                 <p className="text-sm text-foreground-secondary leading-relaxed">
                     {isLogin
-                        ? "Sign in to resume timed simulations, study sets, and performance analytics."
+                        ? "Log in to resume timed simulations, study sets, and performance analytics."
                         : "Create your learner profile to access evidence-based nursing question banks."}
                 </p>
             </div>
@@ -280,7 +280,7 @@ function AuthForm() {
                             : "text-foreground-secondary hover:text-foreground"
                     }`}
                 >
-                    Sign In
+                    Log In
                 </button>
                 <button
                     type="button"
@@ -305,13 +305,13 @@ function AuthForm() {
                 disabled={loginLoading || regLoading}
             >
                 <FcGoogle className="text-xl" />
-                <span>{isLogin ? "Continue with Google" : "Sign up with Google"}</span>
+                <span>{isLogin ? "Continue with Google" : "Register with Google"}</span>
             </button>
 
             <div className="relative my-3 flex items-center justify-center">
                 <div className="w-full border-t border-border" />
                 <span className="bg-surface-elevated px-3 text-xs sm:text-[13px] font-medium text-foreground-muted whitespace-nowrap">
-                    {isLogin ? "or sign in with email" : "or create account with email"}
+                    {isLogin ? "or log in with email" : "or create account with email"}
                 </span>
                 <div className="w-full border-t border-border" />
             </div>
@@ -412,7 +412,7 @@ function AuthForm() {
                             isLoading={loginLoading}
                             className="h-12 w-full rounded-xl bg-clinical-teal text-white font-semibold shadow-md transition-all hover:bg-clinical-tealHover hover:shadow-lg active:scale-[0.99]"
                         >
-                            <span>Sign In to Study Sanctuary</span>
+                            <span>Log In to Study Sanctuary</span>
                             <ArrowRight className="ml-2 h-4 w-4" />
                         </Button>
                     </form>

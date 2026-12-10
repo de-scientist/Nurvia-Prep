@@ -95,7 +95,7 @@ export default function WebLogoutPage() {
               className="flex-1 inline-flex items-center justify-center gap-2 bg-[#142B4A] text-white text-xs font-semibold py-2.5 px-4 rounded-xl hover:bg-[#1E3A5F] transition"
             >
               <FiLogIn />
-              Sign In Again
+              Log In Again
             </Link>
           </div>
 

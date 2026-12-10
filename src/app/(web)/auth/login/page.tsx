@@ -141,7 +141,7 @@ export default function WebLoginPage() {
       window.location.assign(targetDest)
     } catch (err: unknown) {
       console.error("Login failed:", err)
-      setError(err instanceof Error ? err.message : "Unable to sign in. Please verify your details.")
+      setError(err instanceof Error ? err.message : "Unable to log in. Please verify your details.")
     } finally {
       setIsLoading(false)
     }
@@ -304,7 +304,7 @@ export default function WebLoginPage() {
               isLoading={isLoading}
               disabled={isLoading}
             >
-              <span>Sign In to Learner Sanctuary</span>
+              <span>Log In to Learner Sanctuary</span>
               <ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </form>

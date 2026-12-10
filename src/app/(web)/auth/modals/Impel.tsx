@@ -42,7 +42,7 @@ export default function ImpelModal({
           Welcome to {APP_NAME}
         </h2>
         <p className="text-sm text-slate-600 dark:text-slate-300 mb-6">
-          Sign in to your existing learner account or create a new one to continue.
+          Log in to your existing learner account or create a new one to continue.
         </p>
 
         <div className="flex flex-col gap-3">
@@ -51,7 +51,7 @@ export default function ImpelModal({
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] text-white py-3 text-sm font-semibold transition"
           >
             <FiLogIn className="w-4 h-4" />
-            I already have an account — Sign In
+            I already have an account — Log In
           </button>
 
           <button

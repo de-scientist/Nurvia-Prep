@@ -87,7 +87,7 @@ export default function ForgotPasswordPage() {
               className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-clinical-teal px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-clinical-tealHover"
             >
               <ArrowLeft className="mr-2 h-4 w-4" />
-              <span>Return to Sign In</span>
+              <span>Return to Log In</span>
             </Link>
           </div>
         </div>
@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
           <p className="pt-1.5 text-center text-xs text-foreground-muted">
             Remembered your credentials?{" "}
             <Link href="/sign-in" className="font-semibold text-clinical-teal underline-offset-4 hover:underline">
-              Return to sign in
+              Return to log in
             </Link>
           </p>
         </form>

@@ -284,7 +284,7 @@ export default function AuthModal({
             <FiCheckCircle className="text-[#0D9488] text-lg" title="Verified" />
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            {isLogin ? "Sign in to continue to your programme" : "Create your learner account"}
+            {isLogin ? "Log in to continue to your programme" : "Create your learner account"}
           </p>
         </div>
 
@@ -335,7 +335,7 @@ export default function AuthModal({
         <div className="relative my-3 flex items-center justify-center">
           <div className="w-full border-t border-slate-200 dark:border-slate-800" />
           <span className="bg-white dark:bg-[#111C2E] px-3 text-xs text-slate-400 whitespace-nowrap">
-            {isLogin ? "or sign in with email" : "or create account with email"}
+            {isLogin ? "or log in with email" : "or create account with email"}
           </span>
           <div className="w-full border-t border-slate-200 dark:border-slate-800" />
         </div>
@@ -412,7 +412,7 @@ export default function AuthModal({
                   disabled={loginLoading}
                   className="w-full bg-[#142B4A] hover:bg-[#1E3A5F] text-white py-3 rounded-xl text-sm font-semibold transition disabled:opacity-70 disabled:cursor-not-allowed"
                 >
-                  {loginLoading ? "Signing in…" : "Sign In"}
+                  {loginLoading ? "Logging in…" : "Log In"}
                 </button>
 
                 <div className="flex flex-row gap-3 pt-2">

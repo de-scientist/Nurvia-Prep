@@ -214,7 +214,7 @@ export default function CommunityPage() {
                           className="w-full justify-between text-xs font-semibold h-9 group-hover:bg-brand-navy group-hover:text-white dark:group-hover:bg-brand-teal"
                         >
                           <span className="flex items-center gap-1.5">
-                            <Lock className="w-3.5 h-3.5" /> Sign in to Join Channel
+                            <Lock className="w-3.5 h-3.5" /> Log in to Join Channel
                           </span>
                           <ArrowRight className="w-3.5 h-3.5" />
                         </Button>

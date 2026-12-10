@@ -335,7 +335,7 @@ export default function SignUpPage() {
               href={signInHref}
               className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-clinical-teal/40 bg-white dark:bg-surface px-5 text-sm font-semibold text-clinical-teal transition-all hover:bg-clinical-mist"
             >
-              <span>Continue to Sign In</span>
+              <span>Continue to Log In</span>
             </Link>
           </div>
         </div>
@@ -606,11 +606,11 @@ export default function SignUpPage() {
         </div>
       )}
 
-      {/* Switch to Sign In */}
+      {/* Switch to Log In */}
       <p className="mt-4 border-t border-border pt-3.5 text-center text-sm text-foreground-secondary">
         Already have a learner profile?{" "}
         <Link href={signInHref} className="font-semibold text-clinical-teal dark:text-teal-300 underline-offset-4 hover:underline">
-          Sign In
+          Log In
         </Link>
       </p>
     </AuthShell>

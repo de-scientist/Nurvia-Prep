@@ -53,7 +53,7 @@ function ResetPasswordForm() {
         return;
       }
       setSuccessMessage(
-        response.message || "Your password has been successfully updated. You may now sign in."
+        response.message || "Your password has been successfully updated. You may now log in."
       );
     } catch {
       setError("Unable to communicate with the authentication service. Please check your connection.");
@@ -99,7 +99,7 @@ function ResetPasswordForm() {
               href="/sign-in"
               className="inline-flex h-11 w-full items-center justify-center rounded-xl bg-clinical-teal px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-clinical-tealHover"
             >
-              <span>Continue to Sign In</span>
+              <span>Continue to Log In</span>
               <ArrowRight className="ml-2 h-4 w-4" />
             </Link>
           </div>
@@ -204,7 +204,7 @@ function ResetPasswordForm() {
           <p className="pt-2 text-center text-xs text-foreground-muted">
             Remembered your previous password?{" "}
             <Link href="/sign-in" className="font-semibold text-clinical-teal underline-offset-4 hover:underline">
-              Sign in directly
+              Log in directly
             </Link>
           </p>
         </form>

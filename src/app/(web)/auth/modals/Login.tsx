@@ -170,7 +170,7 @@ export default function LoginModal({
             <h1 className="text-xl md:text-2xl font-extrabold text-[#142B4A] dark:text-white">{APP_NAME}</h1>
             <FiCheckCircle className="text-[#0D9488] text-lg" title="Verified" />
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Sign in to continue</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Log in to continue</p>
         </div>
 
         <button
@@ -182,7 +182,7 @@ export default function LoginModal({
           Continue with Google
         </button>
 
-        <div className="text-center text-xs text-slate-400 my-3">or sign in with email</div>
+        <div className="text-center text-xs text-slate-400 my-3">or log in with email</div>
 
         {error && (
           <div role="alert" className="mb-3 relative bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 px-4 py-3 rounded-xl text-sm flex items-center gap-3">
@@ -242,7 +242,7 @@ export default function LoginModal({
             disabled={isLoading}
             className="w-full bg-[#142B4A] hover:bg-[#1E3A5F] text-white py-3 rounded-xl text-sm font-semibold transition disabled:opacity-70 disabled:cursor-not-allowed"
           >
-            {isLoading ? "Signing in…" : "Sign In"}
+            {isLoading ? "Logging in…" : "Log In"}
           </button>
 
           <div className="flex flex-row gap-3 pt-2">

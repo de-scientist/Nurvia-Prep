@@ -79,7 +79,7 @@ function formatServerLoginError(errorCode?: string, message?: string, errors?: s
     case "TIMEOUT":
       return formattedMessage || "Our authentication service is momentarily unreachable. Please take a breath and try again shortly.";
     default:
-      return formattedMessage || "Unable to sign in. Please check your credentials and try again.";
+      return formattedMessage || "Unable to log in. Please check your credentials and try again.";
   }
 }
 
@@ -417,7 +417,7 @@ export default function SignInPage() {
           isLoading={submitting}
           disabled={submitting || socialLoading}
         >
-          <span>Sign In to Study Workspace</span>
+          <span>Log In to Study Workspace</span>
           <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
       </form>

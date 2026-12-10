@@ -87,9 +87,9 @@ assert.ok(
   "PublicShell Mark K. nav item must prevent awkward wrapping"
 );
 assert.ok(
-  publicShellSrc.includes("Sign In") &&
+  publicShellSrc.includes("Log In") &&
     publicShellSrc.includes("inline-flex whitespace-nowrap shrink-0"),
-  "PublicShell Sign In button must remain single-line and non-shrinking"
+  "PublicShell Log In button must remain single-line and non-shrinking"
 );
 const globalsCss = readRel("src/app/globals.css");
 for (const hex of ["#0A6265", "#193B42", "#F1F6F4", "#F5EDE2", "#D6E9E3", "#C58B43"]) {

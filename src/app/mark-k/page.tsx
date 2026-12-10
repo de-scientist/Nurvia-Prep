@@ -221,7 +221,7 @@ export default function MarkKIndexPage() {
                           ) : isLockedForVisitor ? (
                             <div className="p-3 rounded-xl bg-surface-muted/70 border border-border/70 text-[11px] text-foreground-muted flex items-center gap-2">
                               <Lock className="w-3.5 h-3.5 shrink-0 text-amber-600" />
-                              <span>Sign in with a QuizNurse learner account to unlock full notes and high-yield takeaways.</span>
+                              <span>Log in with a QuizNurse learner account to unlock full notes and high-yield takeaways.</span>
                             </div>
                           ) : null}
                         </div>
@@ -239,7 +239,7 @@ export default function MarkKIndexPage() {
                             >
                               <span className="flex items-center gap-1.5">
                                 {isLockedForVisitor ? <Lock className="w-3.5 h-3.5" /> : <BookOpen className="w-3.5 h-3.5" />}
-                                {isLockedForVisitor ? "Sign In to Read Notes" : "Read Full Lecture Notes"}
+                                {isLockedForVisitor ? "Log In to Read Notes" : "Read Full Lecture Notes"}
                               </span>
                               <ArrowRight className="w-3.5 h-3.5" />
                             </Button>
