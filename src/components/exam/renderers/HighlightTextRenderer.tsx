@@ -77,12 +77,14 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2.5 rounded-xl border border-border bg-background p-3 sm:p-4">
+      <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-background p-3">
         {question.options.map((opt) => {
           const active = selectedIds.includes(opt.id) || opt.wasSelected === true;
-          let cls = "border-border bg-surface-muted text-foreground-secondary hover:bg-surface";
+          let cls =
+            "border-yellow-300/90 bg-yellow-100/80 text-slate-900 hover:bg-yellow-200/80 dark:border-yellow-700/60 dark:bg-yellow-950/35 dark:text-yellow-100 dark:hover:bg-yellow-900/50";
           if (active) {
-            cls = "border-brand-teal bg-amber-200/80 dark:bg-amber-900/50 text-foreground ring-2 ring-brand-teal";
+            cls =
+              "border-yellow-600 bg-yellow-300 text-slate-950 ring-2 ring-yellow-600/70 font-semibold dark:border-yellow-400 dark:bg-yellow-700/80 dark:text-yellow-50 dark:ring-yellow-400/70";
           }
           if (isReview) {
             if (opt.isCorrect) {

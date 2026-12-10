@@ -43,6 +43,7 @@ interface TutorModePanelProps {
   onEvaluated: (result: TutorEvaluateResponseDto) => void;
   onTrialExhausted?: () => void;
   onTrialStatusUpdate?: (remaining: number) => void;
+  hideSupplemental?: boolean;
 }
 
 export function TutorModePanel({
@@ -58,8 +59,11 @@ export function TutorModePanel({
   onEvaluated,
   onTrialExhausted,
   onTrialStatusUpdate,
+  hideSupplemental = false,
 }: TutorModePanelProps) {
   const [hints, setHints] = React.useState<TutorHintResponseDto[]>(initialHints ?? []);
+  const [isRequestingHint, setIsRequestingHint] = React.useState<boolean>(false);
+  const [hintError, setHintError] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
   const [isEvaluating, setIsEvaluating] = React.useState<boolean>(false);
   const [lastEvaluatedAnswer, setLastEvaluatedAnswer] = React.useState<string | null>(
@@ -75,6 +79,8 @@ export function TutorModePanel({
   // Reset question-specific state when the active question changes.
   React.useEffect(() => {
     setHints(initialHints ?? []);
+    setHintError(null);
+    setIsRequestingHint(false);
     setError(null);
     setLastEvaluatedAnswer(responseJson || null);
     evaluationRequestRef.current = null;
@@ -97,6 +103,43 @@ export function TutorModePanel({
 
   const handleLockedGuidanceClick = () => {
     feedback.warn("Select your answer before viewing the learning guidance.");
+  };
+
+  const handleShowHint = async () => {
+    if (isRequestingHint) return;
+    const nextStage = hints.length === 0 ? "FirstHint" : "GuidedReasoning";
+    setIsRequestingHint(true);
+    setHintError(null);
+    try {
+      const res = await nurviaApi.requestTutorHint(attemptId, {
+        questionId,
+        stage: nextStage,
+      });
+      if (res.success && res.data) {
+        const receivedHint = res.data;
+        setHints((prev) =>
+          prev.some((h) => h.stage === receivedHint.stage)
+            ? prev
+            : [...prev, receivedHint]
+        );
+        onHintReceived?.(receivedHint, questionId);
+      } else {
+        const resRecord = res as unknown as Record<string, unknown>;
+        const isTrialExhausted =
+          resRecord?.errorCode === "TRIAL_EXHAUSTED" ||
+          resRecord?.freeTrialExhausted === true ||
+          (res.statusCode === 403 && (res.message || "").toLowerCase().includes("trial"));
+        if (isTrialExhausted) {
+          onTrialStatusUpdate?.(0);
+          onTrialExhausted?.();
+        }
+        setHintError(res.message || "Unable to load hint for this question.");
+      }
+    } catch {
+      setHintError("Unable to load hint for this question. Please try again.");
+    } finally {
+      setIsRequestingHint(false);
+    }
   };
 
   // Tutor evaluation is triggered by a valid answer selection.
@@ -232,22 +275,53 @@ export function TutorModePanel({
       <div className="space-y-3.5">
         {/* SECTION 1: HINT */}
         <div className="rounded-xl border border-clinical-sage/80 dark:border-border bg-white/95 dark:bg-surface p-3.5 sm:p-4 space-y-2.5 shadow-2xs">
-          <h4 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-clinical-slate dark:text-foreground">
-            <Lightbulb className="h-4 w-4 text-clinical-amber dark:text-amber-400 shrink-0" aria-hidden="true" />
-            <span>1. Hint</span>
-          </h4>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-clinical-slate dark:text-foreground">
+              <Lightbulb className="h-4 w-4 text-clinical-amber dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <span>1. Hint</span>
+            </h4>
+            {hints.length < 2 && (
+              <button
+                type="button"
+                onClick={() => void handleShowHint()}
+                disabled={isRequestingHint}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-clinical-amber/50 bg-clinical-sand/80 px-3 py-1.5 text-xs font-semibold text-clinical-slate transition-colors hover:bg-clinical-amber/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal disabled:opacity-50 dark:border-amber-700/60 dark:bg-amber-950/35 dark:text-amber-200 dark:hover:bg-amber-900/50"
+              >
+                <Lightbulb className="h-3.5 w-3.5 text-clinical-amber dark:text-amber-400 shrink-0" aria-hidden="true" />
+                <span>{isRequestingHint ? "Loading Hint..." : hints.length === 0 ? "Show Hint" : "Show Next Hint"}</span>
+              </button>
+            )}
+          </div>
 
-          {!isCurrentAnswerEvaluated ? (
-            /* Protected State: Content selectively blurred; section heading remains readable and unblurred */
+          {hintError && (
+            <p role="alert" className="rounded-lg border border-rose-300/80 bg-rose-50/80 px-3 py-2 text-xs font-medium text-rose-700 dark:border-rose-700/60 dark:bg-rose-950/35 dark:text-rose-300">
+              {hintError}
+            </p>
+          )}
+
+          {hints.length > 0 ? (
+            /* Revealed State: Render actual backend-supplied hint content */
+            <div className="space-y-2.5 max-w-[72ch] animate-in fade-in duration-300">
+              {hints.map((hint) => (
+                <div
+                  key={hint.stage}
+                  className="rounded-lg border border-clinical-amber/35 dark:border-amber-700/50 bg-clinical-sand/75 dark:bg-amber-950/25 p-3 sm:p-3.5 text-sm text-clinical-slate dark:text-slate-200 space-y-1"
+                >
+                  <p className="text-xs sm:text-sm font-bold text-clinical-slate dark:text-amber-200">{hint.title}</p>
+                  <RichQuestionContent content={hint.content} className="leading-relaxed text-slate-700 dark:text-slate-200" />
+                </div>
+              ))}
+            </div>
+          ) : (
             <div
               role="button"
               tabIndex={0}
               aria-label="Hint locked. Select an answer to unlock."
-              onClick={handleLockedGuidanceClick}
+              onClick={() => void handleShowHint()}
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") {
                   e.preventDefault();
-                  handleLockedGuidanceClick();
+                  void handleShowHint();
                 }
               }}
               className="relative min-h-[48px] cursor-pointer select-none rounded-lg border border-dashed border-clinical-sage dark:border-border/80 bg-clinical-mist/40 dark:bg-surface-muted/30 p-3 transition-colors hover:bg-clinical-mist/70 dark:hover:bg-surface-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal dark:focus-visible:ring-brand-teal"
@@ -255,40 +329,15 @@ export function TutorModePanel({
               <div className="filter blur-[5px] select-none pointer-events-none opacity-50 space-y-1">
                 <p className="font-semibold text-foreground">Clinical Guidance &amp; Diagnostic Hint</p>
                 <p className="text-xs text-foreground-secondary leading-relaxed">
-                  Focus on airway, breathing, circulation (ABCs) and differentiating acute physiological compromise from expected clinical findings.
+                  Click Show Hint to reveal a clinical clue for this question without exposing the answer.
                 </p>
-                <div className="rounded-md border border-amber-500/20 bg-amber-500/5 p-2 text-xs">
-                  <span className="font-semibold text-amber-800 dark:text-amber-300">Protected Pedagogical Hint</span>
-                </div>
               </div>
               <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-background/50 backdrop-blur-[2px]">
                 <div className="inline-flex items-center gap-1.5 rounded-full border border-clinical-sage dark:border-border bg-white dark:bg-surface px-3 py-1.5 text-xs font-semibold text-clinical-slate dark:text-foreground shadow-xs">
                   <Lock className="h-3.5 w-3.5 text-clinical-teal dark:text-brand-teal shrink-0" aria-hidden="true" />
-                  <span>Hint Locked</span>
+                  <span>Click Show Hint to Reveal</span>
                 </div>
               </div>
-            </div>
-          ) : (
-            /* Revealed State: Render actual hint content normally */
-            <div className="space-y-2.5 max-w-[72ch] animate-in fade-in duration-300">
-              {hints.length > 0 ? (
-                hints.map((hint) => (
-                  <div
-                    key={hint.stage}
-                    className="rounded-lg border border-clinical-amber/35 dark:border-amber-700/50 bg-clinical-sand/75 dark:bg-amber-950/25 p-3 sm:p-3.5 text-sm text-clinical-slate dark:text-slate-200 space-y-1"
-                  >
-                    <p className="text-xs sm:text-sm font-bold text-clinical-slate dark:text-amber-200">{hint.title}</p>
-                    <RichQuestionContent content={hint.content} className="leading-relaxed text-slate-700 dark:text-slate-200" />
-                  </div>
-                ))
-              ) : (
-                <div className="rounded-lg border border-clinical-amber/35 dark:border-amber-700/50 bg-clinical-sand/75 dark:bg-amber-950/25 p-3 sm:p-3.5 text-sm text-clinical-slate dark:text-slate-200">
-                  <p className="text-xs sm:text-sm font-bold text-clinical-slate dark:text-amber-200">Clinical Guidance</p>
-                  <p className="leading-relaxed mt-1 text-slate-700 dark:text-slate-200">
-                    Focus on airway, breathing, circulation (ABCs) and differentiating acute physiological compromise from expected clinical findings.
-                  </p>
-                </div>
-              )}
             </div>
           )}
         </div>
@@ -581,7 +630,7 @@ export function TutorModePanel({
                 )}
 
                 {/* Supplementary Takeaway */}
-                {evaluation.takeaway && (
+                {!hideSupplemental && evaluation.takeaway && (
                   <div className="rounded-lg border border-clinical-teal/30 dark:border-brand-teal/35 bg-clinical-mist dark:bg-brand-teal/10 p-3.5 text-clinical-slate dark:text-foreground space-y-1.5 max-w-[72ch]">
                     <h5 className="text-xs font-bold uppercase tracking-wider text-clinical-teal dark:text-brand-teal">
                       Supplementary Study Takeaway{evaluation.clinicalConcept ? ` · ${evaluation.clinicalConcept}` : ""}

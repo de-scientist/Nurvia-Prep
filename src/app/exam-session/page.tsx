@@ -1693,8 +1693,8 @@ function ExamSessionContent() {
         }}
         className="scroll-mt-28"
       >
-        <Card className="p-4 sm:p-5 space-y-4">
-          <div className="space-y-2.5">
+        <Card className="p-3.5 sm:p-4 space-y-3">
+          <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-foreground-muted">
               <span className="font-semibold text-brand-teal">
                 Item {index + 1}
@@ -1776,10 +1776,23 @@ function ExamSessionContent() {
               </div>
             </div>
 
+            {q.metaStem &&
+              q.metaStem.trim() !== "" &&
+              q.metaStem.trim() !== q.stem?.trim() &&
+              !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
+                q.metaStem.replace(/<[^>]+>/g, "").trim()
+              ) && (
+                <RichQuestionContent
+                  content={q.metaStem}
+                  as="div"
+                  className="text-sm italic font-medium text-blue-700 dark:text-blue-300 leading-relaxed"
+                />
+              )}
+
             <RichQuestionContent
               content={q.stem}
               as="h2"
-              className="font-brand text-base sm:text-lg font-bold text-foreground leading-relaxed"
+              className="font-brand text-[15px] sm:text-base font-bold text-foreground leading-snug"
             />
 
             {q.exhibits &&
@@ -1810,7 +1823,7 @@ function ExamSessionContent() {
               )}
           </div>
 
-          <div className="pt-2">
+          <div className="pt-1">
             <QuestionRendererRegistry
               question={q}
               value={answers[q.id] ?? null}
@@ -1858,6 +1871,7 @@ function ExamSessionContent() {
                   setIsTrialSession(true);
                   setTrialQuestionsRemaining(remaining);
                 }}
+                hideSupplemental={true}
               />
             )}
 
@@ -2140,7 +2154,7 @@ function ExamSessionContent() {
             returnLabel={
               isSubmitted || isReviewContent
                 ? `Return to Question #${returnContext?.questionId ? (reviewQuestionsList.findIndex((q) => q.questionId === returnContext.questionId) + 1 || activeTutorEntry.questionNumber) : activeTutorEntry.questionNumber} in Review`
-                : `Return to Question #${activeTutorEntry.questionNumber}`
+                : "Back to Assessment"
             }
             onReturnToReview={handleReturnFromTutor}
             onBackToResults={submittedResult ? () => transitionToStage("results") : undefined}
@@ -2181,15 +2195,15 @@ function ExamSessionContent() {
                   </div>
                 )}
 
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/60">
-                  <div className="flex items-center gap-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-border/60">
+                  <div className="flex items-center justify-between sm:justify-start gap-2 w-full sm:w-auto">
                     <Button
                       variant="outline"
                       size="sm"
                       disabled={currentIndex === 0}
                       aria-keyshortcuts="ArrowLeft ArrowUp"
                       onClick={() => void navigateToPreviousQuestion()}
-                      className="text-xs gap-1"
+                      className="text-xs gap-1 min-h-[40px] sm:min-h-0 bg-[#C58B43] hover:bg-[#A67232] text-[#193B42] border-[#B07834] font-semibold shadow-xs focus-visible:ring-2 focus-visible:ring-[#C58B43]/60 disabled:opacity-45 disabled:bg-[#C58B43]/60 dark:bg-[#C58B43] dark:hover:bg-[#A67232] dark:text-[#10262B] dark:border-[#C58B43]"
                     >
                       <ChevronLeft className="w-4 h-4" /> Previous Item
                     </Button>
@@ -2199,7 +2213,7 @@ function ExamSessionContent() {
                       disabled={currentIndex === questions.length - 1}
                       aria-keyshortcuts="ArrowRight ArrowDown"
                       onClick={() => void navigateToNextQuestion()}
-                      className="text-xs gap-1 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal"
+                      className="text-xs gap-1 min-h-[40px] sm:min-h-0 ml-auto sm:ml-0 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal"
                     >
                       Next Item <ChevronRight className="w-4 h-4" />
                     </Button>

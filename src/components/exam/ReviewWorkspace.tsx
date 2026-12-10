@@ -195,9 +195,22 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
         </div>
       </div>
 
+      {question.metaStem &&
+        question.metaStem.trim() !== "" &&
+        question.metaStem.trim() !== question.stem?.trim() &&
+        !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
+          question.metaStem.replace(/<[^>]+>/g, "").trim()
+        ) && (
+          <RichQuestionContent
+            content={question.metaStem}
+            as="div"
+            className="text-sm italic font-medium text-blue-700 dark:text-blue-300 leading-relaxed"
+          />
+        )}
+
       <RichQuestionContent
         content={question.stem}
-        className="text-base sm:text-lg font-medium leading-relaxed text-foreground"
+        className="text-[15px] sm:text-base font-medium leading-snug text-foreground"
       />
 
       {question.instructions && (

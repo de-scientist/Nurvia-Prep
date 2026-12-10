@@ -13,6 +13,7 @@ import {
   normalizeSelectedOptionIds,
   validateSataSelection,
 } from "@/lib/attempts/sata-validation";
+import { resolveNormalizedQuestionType } from "@/lib/attempts/strata-answer-adapter";
 
 export function MultipleResponseRenderer({
   question,
@@ -23,6 +24,11 @@ export function MultipleResponseRenderer({
   hideSataCount = false,
   hideRationaleBox = false,
 }: QuestionRendererProps) {
+  const { isCaseBased } = React.useMemo(
+    () => resolveNormalizedQuestionType(question.questionType),
+    [question.questionType]
+  );
+
   const selectedIds = React.useMemo<string[]>(() => {
     return normalizeSelectedOptionIds(value, question.options);
   }, [value, question.options]);
@@ -38,17 +44,15 @@ export function MultipleResponseRenderer({
     const deduplicated = Array.from(new Set(updated));
     const nextValue = JSON.stringify({ SelectedOptionIds: deduplicated });
 
-    if (isSataQuestion(question.questionType)) {
+    if (!hideSataCount && isSataQuestion(question.questionType)) {
       const nextValidation = validateSataSelection(question, nextValue);
 
       if (!nextValidation.isValid && nextValidation.selectedCount > 0) {
         feedback.warn(
-          hideSataCount
-            ? "Please select the required number of answers."
-            : nextValidation.message ||
-                (nextValidation.requiredCount !== null
-                  ? `Select exactly ${nextValidation.requiredCount} answers.`
-                  : "The required number of answers could not be verified.")
+          nextValidation.message ||
+            (nextValidation.requiredCount !== null
+              ? `Select exactly ${nextValidation.requiredCount} answers.`
+              : "The required number of answers could not be verified.")
         );
       }
     }
@@ -75,11 +79,14 @@ export function MultipleResponseRenderer({
     );
   }
 
+  const showSataGuidanceBanner = !hideSataCount || isReview;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
+      {showSataGuidanceBanner && (
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs font-medium transition-colors",
+          "flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors",
           validation.requiredCount !== null
             ? validation.isValid
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
@@ -122,8 +129,122 @@ export function MultipleResponseRenderer({
           )}
         </div>
       </div>
+      )}
 
-      <div className="space-y-3">
+      {isCaseBased ? (
+        <div className="space-y-2">
+          {isReview &&
+            !question.options.some(
+              (opt) =>
+                selectedIds.includes(opt.id) ||
+                (opt.numericId !== undefined && selectedIds.includes(String(opt.numericId))) ||
+                opt.wasSelected === true
+            ) && (
+              <div className="rounded-lg border border-border bg-surface-muted/70 px-3 py-2 text-xs font-medium text-foreground-secondary">
+                Your Submitted Answer: <span className="font-semibold italic">Unanswered</span> — Authoritative Correct Answers are highlighted in green below.
+              </div>
+            )}
+          <div className="w-full overflow-x-auto rounded-lg border border-border bg-background">
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-border bg-surface-muted/80 text-xs font-semibold text-foreground-secondary">
+                  <th scope="col" className="w-16 px-3 py-2.5 text-center">
+                    Select
+                  </th>
+                  <th scope="col" className="px-3 py-2.5">
+                    Clinical Option
+                  </th>
+                  {isReview && (
+                    <th scope="col" className="px-3 py-2.5 text-right whitespace-nowrap">
+                      Status
+                    </th>
+                  )}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {question.options.map((opt) => {
+                  const correctIds = question.correctAnswerMeta?.correctOptionIds ?? [];
+                  const isSelected =
+                    selectedIds.includes(opt.id) ||
+                    (opt.numericId !== undefined && selectedIds.includes(String(opt.numericId))) ||
+                    opt.wasSelected === true;
+                  const isOptCorrect =
+                    opt.isCorrect === true ||
+                    correctIds.includes(opt.id) ||
+                    (opt.numericId !== undefined && correctIds.includes(String(opt.numericId)));
+                  let rowClass = "bg-background hover:bg-surface-muted/60";
+                  if (isSelected) {
+                    rowClass = "bg-brand-teal/10 font-medium";
+                  }
+                  if (isReview) {
+                    if (isOptCorrect) {
+                      rowClass = "bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-950 dark:text-emerald-100 font-medium";
+                    } else if (isSelected) {
+                      rowClass = "bg-rose-50/80 dark:bg-rose-950/30 text-rose-950 dark:text-rose-100 font-medium";
+                    }
+                  }
+                  const checkboxId = `case-cb-${question.id}-${opt.id}`;
+
+                  return (
+                    <tr
+                      key={opt.id}
+                      onClick={() => {
+                        if (!disabled) handleToggle(opt.id);
+                      }}
+                      className={cn(
+                        "transition-colors",
+                        !disabled && "cursor-pointer",
+                        rowClass
+                      )}
+                    >
+                      <td className="px-3 py-2.5 text-center align-middle">
+                        <input
+                          id={checkboxId}
+                          type="checkbox"
+                          checked={isSelected}
+                          disabled={disabled}
+                          aria-label={opt.optionText.replace(/<[^>]+>/g, "").trim() || "Select option"}
+                          onChange={() => handleToggle(opt.id)}
+                          onClick={(e) => e.stopPropagation()}
+                          className="h-4 w-4 rounded border-border text-brand-teal focus:ring-brand-teal cursor-pointer disabled:cursor-default"
+                        />
+                      </td>
+                      <td className="px-3 py-2.5 align-middle">
+                        <label
+                          htmlFor={checkboxId}
+                          onClick={(e) => e.stopPropagation()}
+                          className={cn(
+                            "block text-sm leading-snug break-words",
+                            !disabled && "cursor-pointer"
+                          )}
+                        >
+                          <RichQuestionContent content={opt.optionText} as="span" />
+                        </label>
+                      </td>
+                      {isReview && (
+                        <td className="px-3 py-2.5 text-right align-middle whitespace-nowrap text-[11px] font-semibold">
+                          {isOptCorrect ? (
+                            <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-300">
+                              <CheckCircle2 className="w-4 h-4 shrink-0" />
+                              <span>{isSelected ? "Your Answer · Correct" : "Correct Answer"}</span>
+                            </span>
+                          ) : isSelected ? (
+                            <span className="inline-flex items-center gap-1 text-rose-700 dark:text-rose-300">
+                              <XCircle className="w-4 h-4 shrink-0" />
+                              <span>Your Answer · Incorrect</span>
+                            </span>
+                          ) : null}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : (
+      <div className="space-y-2">
         {isReview &&
           !question.options.some(
             (opt) =>
@@ -131,7 +252,7 @@ export function MultipleResponseRenderer({
               (opt.numericId !== undefined && selectedIds.includes(String(opt.numericId))) ||
               opt.wasSelected === true
           ) && (
-            <div className="rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2.5 text-xs font-medium text-foreground-secondary">
+            <div className="rounded-lg border border-border bg-surface-muted/70 px-3 py-2 text-xs font-medium text-foreground-secondary">
               Your Submitted Answer: <span className="font-semibold italic">Unanswered</span> — Authoritative Correct Answers are highlighted in green below.
             </div>
           )}
@@ -162,7 +283,7 @@ export function MultipleResponseRenderer({
           }
 
           return (
-            <div key={opt.id} className="space-y-1.5">
+            <div key={opt.id} className="space-y-1">
               <button
                 type="button"
                 disabled={disabled}
@@ -175,7 +296,7 @@ export function MultipleResponseRenderer({
                   }
                 }}
                 className={cn(
-                  "w-full min-h-[48px] text-left p-3.5 sm:p-4 rounded-xl border text-sm transition-all flex items-start gap-3 sm:gap-3.5",
+                  "w-full min-h-[48px] text-left p-2.5 sm:p-3 rounded-lg border text-sm transition-all flex items-start gap-3",
                   disabled && "cursor-default",
                   borderClass
                 )}
@@ -188,7 +309,7 @@ export function MultipleResponseRenderer({
                   )}
                 </span>
                 <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2">
-                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words leading-relaxed" />
+                  <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words leading-snug" />
                   {isReview && (
                     <span className="shrink-0 pt-0.5 flex items-center gap-1.5 font-semibold text-[11px]">
                       {isOptCorrect ? (
@@ -210,6 +331,7 @@ export function MultipleResponseRenderer({
           );
         })}
       </div>
+      )}
 
       {isReview && !hideRationaleBox && (
         <ReviewRationaleBox question={question} value={value} />

@@ -58,9 +58,9 @@ export function SingleChoiceRenderer({
   );
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {isReview && !hasAnySelection && (
-        <div className="rounded-xl border border-border bg-surface-muted/70 px-3.5 py-2.5 text-xs font-medium text-foreground-secondary">
+        <div className="rounded-lg border border-border bg-surface-muted/70 px-3 py-2 text-xs font-medium text-foreground-secondary">
           Your Submitted Answer: <span className="font-semibold italic">Unanswered</span> — Authoritative Correct Answer is highlighted in green below.
         </div>
       )}
@@ -90,14 +90,14 @@ export function SingleChoiceRenderer({
         }
 
         return (
-          <div key={opt.id} className="space-y-1.5">
+          <div key={opt.id} className="space-y-1">
             <button
               type="button"
               disabled={disabled}
               aria-pressed={isSelected}
               onClick={() => handleSelect(opt.id)}
               className={cn(
-                "w-full min-h-[48px] text-left p-3.5 sm:p-4 rounded-xl border text-sm transition-all flex items-start gap-3 sm:gap-3.5",
+                "w-full min-h-[48px] text-left p-2.5 sm:p-3 rounded-lg border text-sm transition-all flex items-start gap-3",
                 disabled && "cursor-default",
                 borderClass
               )}

@@ -2,8 +2,12 @@
 
 import * as React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
+import parse, { DOMNode, Element, Text } from "html-react-parser";
 import type { QuestionRendererProps } from "./types";
+
+const BLANK_PLACEHOLDER_PATTERN = /(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\}|_{3,})/gi;
 import { cn } from "@/lib/utils";
+import { cleanWordHtml, containsHtmlTags } from "@/lib/content/html-normalizer";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ContentIntegrityAlert } from "./ContentIntegrityAlert";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
@@ -46,6 +50,30 @@ export function BlankSelectRenderer({
     return Array.from(groups.entries()).sort((a, b) => Number(a[0]) - Number(b[0]) || a[0].localeCompare(b[0]));
   }, [question.options]);
 
+  const passageSource = question.blankSelectPassage || question.stem || "";
+  const blankMap = React.useMemo(() => new Map(blankGroups), [blankGroups]);
+
+  const { hasInlinePlaceholders, placedBlankKeys } = React.useMemo(() => {
+    const keys = new Set<string>();
+    if (!passageSource) return { hasInlinePlaceholders: false, placedBlankKeys: keys };
+    const plain = passageSource.replace(/<[^>]+>/g, " ");
+    let match: RegExpExecArray | null;
+    let underscoreIdx = 0;
+    const re = new RegExp(BLANK_PLACEHOLDER_PATTERN.source, "gi");
+    while ((match = re.exec(plain)) !== null) {
+      const token = match[0];
+      const numMatch = token.match(/\d+/);
+      const key = numMatch
+        ? numMatch[0]
+        : blankGroups[underscoreIdx]?.[0] ?? String(underscoreIdx + 1);
+      if (!numMatch) underscoreIdx += 1;
+      if (blankMap.has(key)) {
+        keys.add(key);
+      }
+    }
+    return { hasInlinePlaceholders: keys.size > 0, placedBlankKeys: keys };
+  }, [passageSource, blankGroups, blankMap]);
+
   const handleSelect = (blankKey: string, optionId: string) => {
     if (disabled) return;
     const updated = { ...selections, [blankKey]: optionId };
@@ -62,16 +90,112 @@ export function BlankSelectRenderer({
     );
   }
 
+  const placeholderRegex = BLANK_PLACEHOLDER_PATTERN;
+
+  const renderInlineSelect = (blankKey: string, instanceKey: string) => {
+    const opts = blankMap.get(blankKey);
+    if (!opts) return null;
+    const selectedOptId = selections[blankKey] || "";
+    const selectedOpt = opts.find((o) => o.id === selectedOptId || o.wasSelected);
+    const correctOpt = opts.find((o) => o.isCorrect);
+    const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
+
+    return (
+      <span key={instanceKey} className="inline-flex flex-wrap items-center gap-1.5 align-middle mx-1 my-0.5">
+        <select
+          id={`blank-${question.id}-${blankKey}`}
+          aria-label={`Blank ${blankKey} completion choice`}
+          disabled={disabled}
+          value={selectedOptId || (selectedOpt?.id ?? "")}
+          onChange={(e) => handleSelect(blankKey, e.target.value)}
+          className={cn(
+            "min-h-[38px] max-w-full rounded-lg border px-2.5 py-1 text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
+            isReview
+              ? isBlankCorrect
+                ? "border-emerald-500 text-emerald-900 dark:text-emerald-100 bg-emerald-50/70 dark:bg-emerald-950/30"
+                : selectedOpt
+                  ? "border-rose-500 text-rose-900 dark:text-rose-100 bg-rose-50/70 dark:bg-rose-950/30"
+                  : "border-border"
+              : "border-brand-teal/50"
+          )}
+        >
+          <option value="">-- Select Blank {blankKey} --</option>
+          {opts.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {opt.optionText}
+            </option>
+          ))}
+        </select>
+        {isReview && !isBlankCorrect && correctOpt && (
+          <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            (Correct: {correctOpt.optionText})
+          </span>
+        )}
+      </span>
+    );
+  };
+
+  const renderInlineTextWithBlanks = (text: string, state: { underscoreIdx: number }, keyPrefix: string) => {
+    const parts = text.split(placeholderRegex);
+    return parts.map((part, idx) => {
+      if (!part) return null;
+      const isPlaceholder = /^(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\}|_{3,})$/i.test(part);
+      if (!isPlaceholder) {
+        return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
+      }
+      const numMatch = part.match(/\d+/);
+      const key = numMatch
+        ? numMatch[0]
+        : blankGroups[state.underscoreIdx]?.[0] ?? String(state.underscoreIdx + 1);
+      if (!numMatch) state.underscoreIdx += 1;
+      return renderInlineSelect(key, `${keyPrefix}-s-${idx}`) ?? <React.Fragment key={`${keyPrefix}-f-${idx}`}>{part}</React.Fragment>;
+    });
+  };
+
+  const renderInlinePassage = () => {
+    const state = { underscoreIdx: 0 };
+    if (!containsHtmlTags(passageSource)) {
+      return <span>{renderInlineTextWithBlanks(passageSource, state, "plain")}</span>;
+    }
+    const cleaned = cleanWordHtml(passageSource);
+    return parse(cleaned, {
+      replace: (domNode: DOMNode) => {
+        if (domNode instanceof Text && placeholderRegex.test(domNode.data)) {
+          return <>{renderInlineTextWithBlanks(domNode.data, state, `txt-${state.underscoreIdx}`)}</>;
+        }
+        if (domNode instanceof Element && domNode.name === "script") {
+          return <></>;
+        }
+        if (domNode instanceof Element && domNode.children?.length) {
+          return undefined;
+        }
+        return undefined;
+      },
+    });
+  };
+
+  const unplacedBlankGroups = hasInlinePlaceholders
+    ? blankGroups.filter(([blankKey]) => !placedBlankKeys.has(blankKey))
+    : blankGroups;
+
   return (
-    <div className="space-y-4">
-      {question.blankSelectPassage && question.blankSelectPassage !== question.stem && (
-        <div className="rounded-xl border border-border bg-surface-muted/50 p-4 text-sm text-foreground leading-relaxed">
-          <RichQuestionContent content={question.blankSelectPassage} />
+    <div className="space-y-3">
+      {hasInlinePlaceholders ? (
+        <div className="rounded-lg border border-border bg-surface-muted/40 p-3.5 text-sm text-foreground leading-relaxed">
+          {renderInlinePassage()}
         </div>
+      ) : (
+        question.blankSelectPassage &&
+        question.blankSelectPassage !== question.stem && (
+          <div className="rounded-lg border border-border bg-surface-muted/50 p-3.5 text-sm text-foreground leading-relaxed">
+            <RichQuestionContent content={question.blankSelectPassage} />
+          </div>
+        )
       )}
 
-      <div className="space-y-3">
-        {blankGroups.map(([blankKey, opts]) => {
+      {unplacedBlankGroups.length > 0 && (
+      <div className="space-y-2.5">
+        {unplacedBlankGroups.map(([blankKey, opts]) => {
           const selectedOptId = selections[blankKey] || "";
           const selectedOpt = opts.find((o) => o.id === selectedOptId || o.wasSelected);
           const correctOpt = opts.find((o) => o.isCorrect);
@@ -154,6 +278,7 @@ export function BlankSelectRenderer({
           );
         })}
       </div>
+      )}
 
       {isReview && !hideRationaleBox && (
         <ReviewRationaleBox question={question} value={value} includeOptionRationales />

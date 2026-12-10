@@ -77,12 +77,12 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
   );
 
   return (
-    <div className="space-y-6">
-      <div className={cn("grid grid-cols-1 gap-6 min-w-0", hasCaseContext && "lg:grid-cols-12")}>
+    <div className="space-y-4">
+      <div className={cn("grid grid-cols-1 gap-4 min-w-0", hasCaseContext && "lg:grid-cols-12")}>
         {hasCaseContext && (
-          <div className="lg:col-span-5 min-w-0 space-y-3">
-            <div className="rounded-xl border border-border bg-surface overflow-hidden shadow-xs">
-              <div className="bg-surface-muted border-b border-border px-3.5 sm:px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div className="lg:col-span-5 min-w-0 space-y-2.5">
+            <div className="rounded-lg border border-border bg-surface overflow-hidden shadow-xs">
+              <div className="bg-surface-muted border-b border-border px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
                   <ClipboardList className="w-4 h-4 shrink-0 text-brand-teal" /> Clinical Case Exhibits
                 </span>
