@@ -1332,7 +1332,7 @@ export interface GlobalSearchFacetDto {
 
 export interface GlobalSearchResultItemDto {
   id: string;
-  type: 'exam' | 'study_set' | 'care_plan' | 'lecture' | 'study_guide' | 'community_post' | 'group' | 'mentor';
+  type: 'exam' | 'study_set' | 'care_plan' | 'lecture' | 'study_guide' | 'community_post' | 'group' | 'mentor' | 'public_question' | 'subject' | 'topic' | 'pathway';
   title: string;
   excerpt: string;
   category: string;
