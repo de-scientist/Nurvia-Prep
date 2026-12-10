@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { LEXMACASTO_EXTRA_ENDPOINTS } from '@/lib/lexmacasto/contracts';
 import { extractSiteMetadataFromRequestHeaders, lexmaCastoRequest } from '@/lib/lexmacasto/client';
 import { getServerCastoSession, validateSameOriginRequest } from '@/lib/lexmacasto/session';
+import { getAuthorizedStudyLibraryIndex } from '@/lib/lexmacasto/study-library-index';
+import { matchesNormalizedQuery, normalizeSearchText, type NormalizedSeekItem } from '@/lib/search/search-normalization';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -94,6 +96,66 @@ export async function GET(request: NextRequest) {
       },
       { status: result.status, headers: NO_STORE_HEADERS }
     );
+  }
+
+  const rawQuery = params.get('query') || '';
+  const reqScope = (params.get('scope') || '').trim().toLowerCase();
+  const shouldSupplementCatalog =
+    (segment === 'absolute' || segment === 'distinct') &&
+    normalizeSearchText(rawQuery).length > 0 &&
+    reqScope !== 'question';
+
+  if (shouldSupplementCatalog && result.data && typeof result.data === 'object') {
+    try {
+      const index = await getAuthorizedStudyLibraryIndex(siteMeta, session);
+      const matchedExams: NormalizedSeekItem[] = [];
+      if (!reqScope || reqScope === 'all' || reqScope === 'exam') {
+        for (const ex of index.allAuthorizedExams) {
+          const title = String(ex.title ?? ex.name ?? '').trim();
+          const code = String(ex.code ?? ex.examCode ?? '').trim();
+          const guidId = String(ex.guidId ?? ex.id ?? '').trim();
+          const desc = typeof ex.description === 'string' ? ex.description : null;
+          const subjectName = typeof ex.subjectName === 'string' ? ex.subjectName : typeof ex.subject === 'string' ? ex.subject : null;
+          const courseName = typeof ex.courseName === 'string' ? ex.courseName : typeof ex.course === 'string' ? ex.course : null;
+          const programName = typeof ex.programName === 'string' ? ex.programName : typeof ex.program === 'string' ? ex.program : null;
+
+          if (matchesNormalizedQuery([title, code, guidId, desc, subjectName, courseName, programName], rawQuery)) {
+            matchedExams.push({
+              guidId: guidId || title,
+              name: title || code || guidId,
+              code: code || null,
+              description: desc,
+              scope: 'exam',
+              programName,
+              courseName,
+              subjectName,
+            });
+          }
+        }
+      }
+
+      if (matchedExams.length > 0) {
+        const payload = result.data as Record<string, unknown>;
+        const target =
+          payload.data && typeof payload.data === 'object' && !Array.isArray(payload.data)
+            ? (payload.data as Record<string, unknown>)
+            : payload;
+        const existingExams = Array.isArray(target.exams) ? (target.exams as Array<Record<string, unknown>>) : [];
+        const seenIds = new Set(
+          existingExams.map((e) => String(e.guidId ?? e.id ?? '').trim().toLowerCase()).filter(Boolean)
+        );
+        const mergedExams = [...existingExams];
+        for (const m of matchedExams) {
+          if (!seenIds.has(m.guidId.toLowerCase())) {
+            seenIds.add(m.guidId.toLowerCase());
+            mergedExams.push(m as unknown as Record<string, unknown>);
+          }
+        }
+        target.exams = mergedExams;
+      }
+    } catch {
+      // Preserve backend /seek response if catalog supplement is unavailable
+    }
   }
 
   return NextResponse.json(result.data ?? { success: true, data: [] }, {

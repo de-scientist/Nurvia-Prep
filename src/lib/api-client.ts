@@ -2068,13 +2068,17 @@ export const nurviaApi = {
         }
 
         if (search) {
-          const itemTitle = String(item.title ?? '').toLowerCase();
-          const itemDesc = String(item.description ?? '').toLowerCase();
-          const itemSubject = String(item.subjectName ?? item.subject ?? '').toLowerCase();
-          const itemSchool = String(item.schoolName ?? item.school ?? '').toLowerCase();
-          const itemCourse = String(item.courseName ?? item.course ?? '').toLowerCase();
-          const text = `${itemTitle} ${itemDesc} ${itemSubject} ${itemSchool} ${itemCourse}`;
-          if (!text.includes(search)) return false;
+          const normSearch = search.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+          const itemTitle = String(item.title ?? item.name ?? '').normalize('NFKC').toLowerCase();
+          const itemCode = String(item.code ?? item.examCode ?? '').normalize('NFKC').toLowerCase();
+          const itemId = String(item.guidId ?? item.id ?? '').normalize('NFKC').toLowerCase();
+          const itemDesc = String(item.description ?? '').normalize('NFKC').toLowerCase();
+          const itemSubject = String(item.subjectName ?? item.subject ?? '').normalize('NFKC').toLowerCase();
+          const itemSchool = String(item.schoolName ?? item.school ?? '').normalize('NFKC').toLowerCase();
+          const itemCourse = String(item.courseName ?? item.course ?? '').normalize('NFKC').toLowerCase();
+          const itemProgram = String(item.programName ?? item.program ?? '').normalize('NFKC').toLowerCase();
+          const text = `${itemCode} ${itemTitle} ${itemId} ${itemDesc} ${itemSubject} ${itemSchool} ${itemCourse} ${itemProgram}`;
+          if (!text.includes(normSearch)) return false;
         }
 
         return true;

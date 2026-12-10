@@ -4,14 +4,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { Search, X, Loader2, AlertTriangle, ExternalLink } from 'lucide-react';
+import { extractSeekItems, normalizeSearchText, type NormalizedSeekItem } from '@/lib/search/search-normalization';
 
-export interface SeekItem {
-  guidId: string;
-  name: string;
-  description?: string;
-  scope?: string;
-  examGuidId?: string;
-}
+export type SeekItem = NormalizedSeekItem;
 
 interface SeekModalProps {
   isOpen?: boolean;
@@ -20,7 +15,7 @@ interface SeekModalProps {
   defaultScope?: string;
 }
 
-export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'exam' }: SeekModalProps) {
+export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'all' }: SeekModalProps) {
   const isOpen = Boolean(isOpenProp ?? open);
   const router = useRouter();
   const [query, setQuery] = useState('');
@@ -29,6 +24,8 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const abortRef = useRef<AbortController | null>(null);
+  const requestSeqRef = useRef(0);
 
   useEffect(() => {
     if (isOpen) {
@@ -47,38 +44,67 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
 
   const runSearch = useCallback(async (q: string, s: string) => {
     const trimmed = q.trim();
-    if (!trimmed) {
+    const normalized = normalizeSearchText(trimmed);
+    if (!normalized) {
+      abortRef.current?.abort();
       setItems([]);
       setError(null);
+      setLoading(false);
       return;
     }
+
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const seq = ++requestSeqRef.current;
+
     setLoading(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ q: trimmed, scope: s, perPage: '15' });
-      const res = await fetch(`/api/seek?${params.toString()}`, { credentials: 'include' });
+      const params = new URLSearchParams({
+        fetchtype: s === 'all' ? 'absolute' : 'distinct',
+        query: trimmed,
+        perPage: '25',
+      });
+      if (s !== 'all') {
+        params.set('scope', s);
+      }
+      const res = await fetch(`/api/seek?${params.toString()}`, {
+        credentials: 'include',
+        signal: controller.signal,
+      });
       const data = await res.json();
+      if (seq !== requestSeqRef.current) return;
       if (!res.ok) {
         setError(data?.message || 'Search failed.');
         setItems([]);
       } else {
-        const list = data?.data?.items ?? data?.items ?? [];
-        setItems(Array.isArray(list) ? list : []);
+        setItems(extractSeekItems(data, s, trimmed));
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      if (seq !== requestSeqRef.current) return;
       setError('Unable to reach search service.');
       setItems([]);
     } finally {
-      setLoading(false);
+      if (seq === requestSeqRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      abortRef.current?.abort();
+      return;
+    }
     const timer = setTimeout(() => {
       void runSearch(query, scope);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      abortRef.current?.abort();
+    };
   }, [isOpen, query, scope, runSearch]);
 
   if (!isOpen || typeof document === 'undefined') return null;
@@ -117,7 +143,7 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
         </div>
 
         <div className="flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-border bg-surface-muted/70 px-3.5 py-2 sm:px-4 text-xs">
-          {['program', 'course', 'subject', 'exam', 'question'].map((sc) => (
+          {['all', 'exam', 'question', 'subject', 'course', 'program'].map((sc) => (
             <button
               key={sc}
               type="button"
@@ -157,26 +183,44 @@ export function SeekModal({ isOpen: isOpenProp, open, onClose, defaultScope = 'e
 
           {!loading && items.length > 0 && (
             <ul className="space-y-2">
-              {items.map((item) => (
-                <li key={item.guidId}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      router.push(`/exams?q=${encodeURIComponent(item.name)}`);
-                    }}
-                    className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-[#0A6265] hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
-                  >
-                    <div className="min-w-0 pr-3">
-                      <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
-                      {item.description && (
-                        <p className="truncate text-xs text-foreground-secondary">{item.description}</p>
-                      )}
-                    </div>
-                    <ExternalLink className="h-4 w-4 shrink-0 text-[#0A6265] dark:text-teal-400" />
-                  </button>
-                </li>
-              ))}
+              {items.map((item) => {
+                const targetHref =
+                  item.scope === 'subject'
+                    ? `/exams?subject=${encodeURIComponent(item.name)}`
+                    : item.scope === 'question' && item.examGuidId
+                      ? `/exams?examId=${encodeURIComponent(item.examGuidId)}&q=${encodeURIComponent(item.examTitle || item.name)}`
+                      : `/exams?q=${encodeURIComponent(item.code || item.name)}`;
+
+                return (
+                  <li key={`${item.scope || 'item'}-${item.guidId}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        router.push(targetHref);
+                      }}
+                      className="flex w-full min-h-[44px] items-center justify-between rounded-xl border border-border bg-background p-3 text-left transition-colors hover:border-[#0A6265] hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+                    >
+                      <div className="min-w-0 pr-3">
+                        <div className="flex items-center gap-2">
+                          {item.code && (
+                            <span className="shrink-0 rounded bg-[#0A6265]/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0A6265] dark:text-teal-300">
+                              {item.code}
+                            </span>
+                          )}
+                          <p className="truncate text-sm font-semibold text-foreground">{item.name}</p>
+                        </div>
+                        {(item.description || item.subjectName || item.programName) && (
+                          <p className="truncate text-xs text-foreground-secondary">
+                            {[item.programName, item.subjectName, item.description].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
+                      </div>
+                      <ExternalLink className="h-4 w-4 shrink-0 text-[#0A6265] dark:text-teal-400" />
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
