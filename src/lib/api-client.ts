@@ -76,8 +76,8 @@ function unprovisionedResponse<T>(featureName: string, context?: unknown): ApiRe
     statusCode: 501,
     errorCode: 'NOT_PROVISIONED',
     message: detail
-      ? `${featureName} (${detail}) is not yet provisioned on the LexmaCasto backend for NURVIA.`
-      : `${featureName} is not yet provisioned on the LexmaCasto backend for NURVIA.`,
+      ? `${featureName} (${detail}) is not yet available on the QuizNurse backend.`
+      : `${featureName} is not yet available on the QuizNurse backend.`,
   };
 }
 
