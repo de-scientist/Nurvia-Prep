@@ -309,9 +309,6 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
         setResendCooldown(60);
         setResendFeedback(`Verification link sent to ${targetEmail}. Check your inbox and spam folder.`);
       } else {
-        if (res.status === 429) {
-          setResendCooldown((prev) => (prev > 0 ? prev : 60));
-        }
         setResendFeedback(
           sanitizeVerificationErrorMessage(data.message || data.error, res.status, "resend")
         );
@@ -568,52 +565,73 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
           </div>
 
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <label className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary">
-                Verification Code
-              </label>
-              {EMAIL_REASONS.includes(reason) && (
-                <button
-                  type="button"
-                  disabled={resending || resendCooldown > 0}
-                  onClick={() => void handleResendVerification()}
-                  className="text-xs font-semibold text-clinical-teal hover:underline disabled:opacity-50"
-                >
-                  {resending
-                    ? "Sending code…"
-                    : resendCooldown > 0
-                      ? `Resend in ${resendCooldown}s`
-                      : "Resend code"}
-                </button>
-              )}
-            </div>
+            <label
+              htmlFor="validate-verification-code"
+              className="text-xs font-semibold uppercase tracking-wider text-foreground-secondary block"
+            >
+              Verification Code (Digits Only)
+            </label>
             <div className="relative">
               <input
+                id="validate-verification-code"
                 required
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
-                inputMode="text"
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+                inputMode="numeric"
+                pattern="[0-9]*"
                 autoComplete="one-time-code"
-                placeholder="Paste numerical or alpha code"
+                aria-describedby="validate-code-hint"
+                placeholder="Enter digits-only verification code"
                 className={`${inputClass} font-mono tracking-widest pl-10`}
               />
               <KeyRound className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-foreground-muted" />
             </div>
-            <p className="text-[11px] text-foreground-muted">
-              Check the confirmation message sent to your registered inbox.
+            <p id="validate-code-hint" className="text-[11px] text-foreground-muted">
+              Accepts digits only (0–9). Check the confirmation message sent to your registered inbox.
             </p>
             {resendFeedback && (
-              <p className="text-xs font-medium text-clinical-teal pt-0.5">{resendFeedback}</p>
+              <p role="status" aria-live="polite" className="text-xs font-medium text-clinical-teal pt-0.5">
+                {resendFeedback}
+              </p>
+            )}
+          </div>
+
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            <Button
+              type="submit"
+              size="lg"
+              className="h-11 flex-1 rounded-xl bg-clinical-teal text-white font-semibold shadow-md transition-all hover:bg-clinical-tealHover hover:shadow-lg active:scale-[0.99]"
+            >
+              <span>Submit and Confirm Code</span>
+              <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+
+            {EMAIL_REASONS.includes(reason) && (
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                disabled={resending || resendCooldown > 0}
+                onClick={() => void handleResendVerification()}
+                aria-live="polite"
+                className="h-11 sm:min-w-[140px] rounded-xl border-clinical-teal/40 font-semibold text-clinical-teal hover:bg-clinical-mist/60 disabled:opacity-60"
+              >
+                {resending
+                  ? "Sending…"
+                  : resendCooldown > 0
+                    ? `Resend (${resendCooldown}s)`
+                    : "Resend"}
+              </Button>
             )}
           </div>
 
           <Button
-            type="submit"
-            size="lg"
-            className="h-11 w-full rounded-xl bg-clinical-teal text-white font-semibold shadow-md transition-all hover:bg-clinical-tealHover hover:shadow-lg active:scale-[0.99]"
+            type="button"
+            variant="ghost"
+            onClick={() => router.back()}
+            className="h-10 w-full rounded-xl text-xs font-semibold text-foreground-secondary hover:bg-surface-muted"
           >
-            <span>Confirm Verification Code</span>
-            <ArrowRight className="ml-2 h-4 w-4" />
+            Back
           </Button>
         </form>
       )}

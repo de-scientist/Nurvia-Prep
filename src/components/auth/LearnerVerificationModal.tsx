@@ -225,9 +225,6 @@ export function LearnerVerificationModal({
         );
       } else {
         setResendStatus("error");
-        if (res.status === 429) {
-          setResendCooldown((prev) => (prev > 0 ? prev : RESEND_COOLDOWN_SECONDS));
-        }
         const safeErr = sanitizeVerificationErrorMessage(
           data.message || data.error,
           res.status,

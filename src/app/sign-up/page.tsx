@@ -91,9 +91,33 @@ export default function SignUpPage() {
   const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<FieldKey, string>>>({});
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [success, setSuccess] = React.useState(false);
+  const [registeredUserGuidId, setRegisteredUserGuidId] = React.useState<string | undefined>(undefined);
+  const [verificationCode, setVerificationCode] = React.useState("");
+  const [verifyingCode, setVerifyingCode] = React.useState(false);
+  const [verifyCodeError, setVerifyCodeError] = React.useState<string | null>(null);
+  const [verifyCodeSuccess, setVerifyCodeSuccess] = React.useState<string | null>(null);
+  const [resending, setResending] = React.useState(false);
+  const [resendCooldown, setResendCooldown] = React.useState(0);
+  const [resendMessage, setResendMessage] = React.useState<string | null>(null);
+  const resendInFlightRef = React.useRef(false);
+  const codeInputRef = React.useRef<HTMLInputElement | null>(null);
   const [signInHref, setSignInHref] = React.useState("/sign-in");
   const [verifyHref, setVerifyHref] = React.useState("/auth/validate?reason=verification");
   const [resolvedReturnTarget, setResolvedReturnTarget] = React.useState<string>("/learner");
+
+  React.useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setResendCooldown((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [resendCooldown]);
+
+  React.useEffect(() => {
+    if (success && codeInputRef.current) {
+      codeInputRef.current.focus();
+    }
+  }, [success]);
 
   React.useEffect(() => {
     if (typeof document !== "undefined") {
@@ -252,18 +276,25 @@ export default function SignUpPage() {
       setVerifyHref(`/auth/validate?reason=verification&email=${encodeURIComponent(cleanEmail)}`);
     }
 
+    const registeredData = response.data as Record<string, unknown> | undefined;
+    const userGuidId =
+      registeredData && typeof registeredData === "object"
+        ? String(registeredData.guidId || registeredData.id || "").trim() || undefined
+        : undefined;
+    setRegisteredUserGuidId(userGuidId);
+
     // If registration established an authenticated session directly, sync AuthProvider
     // so the background email-verification check runs automatically.
-    const registeredData = response.data as Record<string, unknown> | undefined;
     if (registeredData && typeof registeredData === "object" && (registeredData.id || registeredData.guidId)) {
       void refresh();
     }
 
-    // Automatically initiate email-verification process for new learner
+    setSuccess(true);
+
+    // Automatically initiate email-verification process for new learner;
+    // start 60s resend countdown ONLY after backend confirms dispatch succeeded.
     try {
-      const userObj = response.data as Record<string, unknown> | undefined;
-      const userGuidId = userObj && typeof userObj === "object" ? String(userObj.guidId || userObj.id || "") || undefined : undefined;
-      void fetch("/api/auth/support/email", {
+      const emailRes = await fetch("/api/auth/support/email", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -274,11 +305,89 @@ export default function SignUpPage() {
           returnTo: resolvedReturnTarget !== "/learner" ? resolvedReturnTarget : undefined,
         }),
       });
+      const emailData = await emailRes.json().catch(() => ({}));
+      if (emailRes.ok && emailData.success !== false) {
+        setResendCooldown(60);
+      }
     } catch {
-      // Non-blocking dispatch
+      // Non-blocking dispatch; do not start countdown when dispatch fails
+    }
+  }
+
+  async function handleConfirmVerificationCode(e: React.FormEvent) {
+    e.preventDefault();
+    setVerifyCodeError(null);
+    setVerifyCodeSuccess(null);
+
+    const cleanedCode = verificationCode.replace(/\D/g, "").trim();
+    if (!cleanedCode) {
+      setVerifyCodeError("Please enter the digits-only verification code from your email.");
+      return;
     }
 
-    setSuccess(true);
+    setVerifyingCode(true);
+    try {
+      const res = await fetch("/api/auth/support/email", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userGuidId: registeredUserGuidId || undefined,
+          email: email.trim(),
+          code: cleanedCode,
+          context: "verification",
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
+        setVerifyCodeSuccess("Your email has been verified! Redirecting you now…");
+        await refresh();
+        router.push(resolvedReturnTarget !== "/learner" ? resolvedReturnTarget : signInHref);
+      } else {
+        setVerifyCodeError(
+          data.message || data.error || "Invalid or expired verification code. Please check your email and try again."
+        );
+      }
+    } catch {
+      setVerifyCodeError("Unable to reach QuizNurse to verify your code. Please check your connection and try again.");
+    } finally {
+      setVerifyingCode(false);
+    }
+  }
+
+  async function handleResendVerification() {
+    if (resendInFlightRef.current || resending || resendCooldown > 0) return;
+    resendInFlightRef.current = true;
+    setResending(true);
+    setResendMessage(null);
+    setVerifyCodeError(null);
+
+    try {
+      const res = await fetch("/api/auth/support/email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: email.trim(),
+          userGuidId: registeredUserGuidId,
+          context: "verification",
+          action: "resend-verification",
+          returnTo: resolvedReturnTarget !== "/learner" ? resolvedReturnTarget : undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success !== false) {
+        setResendCooldown(60);
+        setResendMessage(`A new verification email was sent to ${email.trim()}.`);
+      } else {
+        setVerifyCodeError(
+          data.message || data.error || "Unable to resend verification email right now. Please try again later."
+        );
+      }
+    } catch {
+      setVerifyCodeError("Unable to reach QuizNurse to resend your verification email.");
+    } finally {
+      setResending(false);
+      resendInFlightRef.current = false;
+    }
   }
 
   if (status === "loading") {
@@ -308,34 +417,131 @@ export default function SignUpPage() {
 
       {success ? (
         <div
-          role="status"
-          className="space-y-4 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-6 text-sm text-emerald-950 shadow-sm dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="signup-verification-title"
+          aria-describedby="signup-verification-desc"
+          className="space-y-4 rounded-2xl border border-[#D6E9E3] bg-[#F1F6F4]/90 p-5 sm:p-6 text-sm text-[#193B42] shadow-sm dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
         >
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-[#0A6265] dark:text-emerald-400" aria-hidden="true" />
             <div className="space-y-1.5">
-              <p className="font-bold text-base text-emerald-900 dark:text-emerald-200">
-                Welcome to QuizNurse!
-              </p>
-              <p className="text-xs leading-relaxed text-emerald-800/90 dark:text-emerald-300/90">
-                Your account has been created. A verification message has been sent to{" "}
-                <span className="font-semibold underline">{email}</span>. Confirm your email to unlock all practice sets and study metrics.
+              <h2 id="signup-verification-title" className="font-bold text-base text-[#193B42] dark:text-emerald-200">
+                Account Created — Verify Your Email
+              </h2>
+              <p id="signup-verification-desc" className="text-xs leading-relaxed text-[#193B42]/90 dark:text-emerald-200/90">
+                Your QuizNurse account has been created successfully. A verification link has been sent to{" "}
+                <span className="font-semibold underline break-all">{email}</span>. You can click the verification link in your email or enter the verification code below.
               </p>
             </div>
           </div>
-          <div className="pt-2 flex flex-col sm:flex-row gap-2.5">
-            <Link
-              href={verifyHref}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-clinical-teal px-5 text-sm font-semibold text-white shadow-md transition-all hover:bg-clinical-tealHover"
-            >
-              <span>Enter Verification Code</span>
-              <ArrowRight className="ml-2 h-4 w-4" />
+
+          <form onSubmit={handleConfirmVerificationCode} className="space-y-3 pt-1">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="signup-verification-code"
+                className="text-xs font-semibold uppercase tracking-wider text-[#193B42] dark:text-emerald-200 block"
+              >
+                Verification Code (Digits Only)
+              </label>
+              <input
+                ref={codeInputRef}
+                id="signup-verification-code"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                autoComplete="one-time-code"
+                value={verificationCode}
+                onChange={(e) => {
+                  setVerificationCode(e.target.value.replace(/\D/g, ""));
+                  if (verifyCodeError) setVerifyCodeError(null);
+                }}
+                aria-invalid={Boolean(verifyCodeError)}
+                aria-describedby="signup-code-hint signup-code-error"
+                placeholder="Enter digits-only code"
+                className="w-full h-11 rounded-xl border border-[#D6E9E3] bg-white px-3.5 text-sm font-mono tracking-widest text-[#193B42] placeholder:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] dark:border-border dark:bg-surface dark:text-foreground"
+              />
+              <p id="signup-code-hint" className="text-[11px] text-foreground-secondary">
+                Accepts digits only (0–9).
+              </p>
+            </div>
+
+            {verifyCodeError && (
+              <p
+                id="signup-code-error"
+                role="alert"
+                className="rounded-xl border border-rose-300 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-200"
+              >
+                {verifyCodeError}
+              </p>
+            )}
+
+            {verifyCodeSuccess && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+              >
+                {verifyCodeSuccess}
+              </p>
+            )}
+
+            {resendMessage && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="text-xs font-medium text-[#0A6265] dark:text-teal-300"
+              >
+                {resendMessage}
+              </p>
+            )}
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <Button
+                type="submit"
+                disabled={verifyingCode}
+                className="h-11 flex-1 rounded-xl bg-[#0A6265] hover:bg-[#084F52] text-white font-semibold text-sm shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
+              >
+                {verifyingCode ? "Confirming…" : "Submit and Confirm Code"}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={resending || resendCooldown > 0}
+                onClick={() => void handleResendVerification()}
+                aria-live="polite"
+                className="h-11 sm:min-w-[140px] rounded-xl border-[#0A6265]/40 bg-white dark:bg-surface text-[#0A6265] dark:text-teal-300 font-semibold text-sm hover:bg-[#D6E9E3]/40 disabled:opacity-60"
+              >
+                {resending
+                  ? "Sending…"
+                  : resendCooldown > 0
+                    ? `Resend (${resendCooldown}s)`
+                    : "Resend"}
+              </Button>
+            </div>
+
+            <div className="pt-1 flex flex-col sm:flex-row gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => {
+                  setSuccess(false);
+                  setVerifyCodeError(null);
+                  setResendMessage(null);
+                }}
+                className="h-10 w-full rounded-xl text-xs font-semibold text-[#193B42] dark:text-foreground-secondary hover:bg-[#D6E9E3]/50"
+              >
+                Back
+              </Button>
+            </div>
+          </form>
+
+          <div className="pt-2 border-t border-[#D6E9E3] dark:border-border flex flex-wrap items-center justify-between gap-2 text-xs">
+            <Link href={verifyHref} className="font-semibold text-[#0A6265] hover:underline dark:text-teal-300">
+              Open full verification page
             </Link>
-            <Link
-              href={signInHref}
-              className="inline-flex h-11 flex-1 items-center justify-center rounded-xl border border-clinical-teal/40 bg-white dark:bg-surface px-5 text-sm font-semibold text-clinical-teal transition-all hover:bg-clinical-mist"
-            >
-              <span>Continue to Log In</span>
+            <Link href={signInHref} className="font-semibold text-[#0A6265] hover:underline dark:text-teal-300">
+              Continue to Log In
             </Link>
           </div>
         </div>
