@@ -14,11 +14,7 @@ export default function ScrollToTopButton() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    if (pathname?.startsWith('/pages/about-us')) {
-    return null;
-  }
-
-  return () => window.removeEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToTop = () => {

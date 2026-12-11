@@ -747,7 +747,10 @@ export default function CustomPracticePage() {
                         {formatDiyPathwayLabel(exam.pathway)} · {exam.category}
                       </p>
                       {exam.isDiy && (
-                        <Badge variant="amber" className="text-[10px]">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] border-[#C58B43]/50 bg-[#C58B43]/15 text-[#193B42] dark:text-[#F5EDE2]"
+                        >
                           Custom DIY
                         </Badge>
                       )}

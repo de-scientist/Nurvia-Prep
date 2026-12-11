@@ -67,6 +67,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
     }
   }, [caseId, exhibits.length, activeIndex]);
 
+  const activeExhibit = exhibits[activeIndex] ?? exhibits[0];
   const hasExhibits = !suppressCaseContext && exhibits.length > 0;
   const cleanMetaStem =
     question.metaStem &&
