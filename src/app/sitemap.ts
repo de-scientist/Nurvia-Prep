@@ -4,6 +4,10 @@ import { getPublicQuestions } from "@/lib/content/public-questions-repository";
 import { STUDY_GUIDE_CATALOGUE } from "@/lib/content/study-guides-repository";
 import { loadCarePlansCatalogue } from "@/lib/content/care-plans-service";
 import { getPublishedLectureCatalogue } from "@/lib/lectures/nurvia-lectures-data";
+import {
+  getBlogCategoriesWithCounts,
+  getPublishedBlogArticles,
+} from "@/lib/content/blog-repository";
 
 export const revalidate = 3600;
 const MAX_SITEMAP_URLS = 45_000;
@@ -27,6 +31,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/care-plans",
     "/mark-k",
     "/editorial-policy",
+    "/blog",
+    "/pages/about-us",
     "/community",
     "/faq",
     "/qotd",
@@ -119,6 +125,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           priority: 0.75,
         });
       }
+    }
+  } catch {
+    // Graceful degradation
+  }
+
+  // 5. Published Nursing Education Blog Articles & Categories
+  try {
+    for (const cat of getBlogCategoriesWithCounts()) {
+      entries.push({
+        url: `${baseUrl}/blog/category/${cat.slug}`,
+        lastModified: fallbackDate,
+        changeFrequency: "weekly",
+        priority: 0.75,
+      });
+    }
+    for (const article of getPublishedBlogArticles()) {
+      entries.push({
+        url: `${baseUrl}/blog/${article.slug}`,
+        lastModified: new Date(article.updatedDate || article.publishedDate),
+        changeFrequency: "weekly",
+        priority: 0.85,
+      });
     }
   } catch {
     // Graceful degradation
