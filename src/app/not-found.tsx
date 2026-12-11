@@ -1,12 +1,41 @@
-import { NotFoundPage } from "@/components/shared/feedback/NotFoundPage";
+import type { Metadata } from "next";
+import { QuizNurseNotFoundExperience } from "@/components/shared/feedback/QuizNurseNotFoundExperience";
+import { getPublicQuestions } from "@/lib/content/public-questions-repository";
+import { getPublishedBlogArticles } from "@/lib/content/blog-repository";
+
+export const metadata: Metadata = {
+  title: "404 — Page Not Found",
+  description:
+    "The page you're looking for isn't available on QuizNurse. Search nursing exams, RN and LPN pathways, study guides, and public practice resources.",
+  robots: {
+    index: false,
+    follow: false,
+  },
+};
 
 export default function NotFound() {
+  const sampleQuestions = getPublicQuestions()
+    .slice(0, 3)
+    .map((q) => ({
+      slug: q.slug,
+      stem: q.stem,
+      subject: q.subject,
+      pathway: q.pathway,
+    }));
+
+  const recentArticles = getPublishedBlogArticles()
+    .slice(0, 3)
+    .map((article) => ({
+      slug: article.slug,
+      title: article.title,
+      categoryName: article.categoryName,
+      readingTimeMinutes: article.readingTimeMinutes,
+    }));
+
   return (
-    <NotFoundPage
-      title="404 — Page not found"
-      message="Looks like this page has wandered outside the QuizNurse learning environment. The page you're looking for may have been moved, removed, or may no longer be available."
-      showDashboard={true}
-      showBack={true}
+    <QuizNurseNotFoundExperience
+      sampleQuestions={sampleQuestions}
+      recentArticles={recentArticles}
     />
   );
 }
