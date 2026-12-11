@@ -601,7 +601,7 @@ function SubscriptionContent() {
 
     if (addResult.status === "rejected" || !addResult.item) {
       setError(addResult.error || "This package is not eligible for purchase.");
-      feedback.error(addResult.error || "This package is not eligible for purchase.", "Cannot Add to Cart");
+      feedback.error(addResult.error || "This package is not eligible for purchase.", "Cannot Subscribe");
       return;
     }
 
@@ -1211,7 +1211,7 @@ function SubscriptionContent() {
                             ? "Selected in Cart"
                             : cartItem
                               ? "Replace Cart Selection"
-                              : "Add to Cart"}
+                              : "Subscribe Now"}
                     </span>
                   </Button>
                 </div>
