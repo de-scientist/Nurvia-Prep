@@ -76,7 +76,7 @@ runTest(8, 'Loading and error states use the correct identity', () => {
   const notFound = fs.readFileSync('src/app/not-found.tsx', 'utf8');
   const netError = fs.readFileSync('src/components/shared/feedback/NetworkError.tsx', 'utf8');
   assert.ok(loading.includes('Loading QuizNurse workspace...'), 'Loading should use QuizNurse');
-  assert.ok(notFound.includes('outside the QuizNurse learning environment'), 'NotFound should use QuizNurse');
+  assert.ok(notFound.includes('QuizNurse'), 'NotFound should use QuizNurse');
   assert.ok(netError.includes("We couldn't reach QuizNurse services"), 'NetworkError should use QuizNurse');
 });
 

@@ -55,10 +55,10 @@ assert.equal(authLec4.lecture.nextSlug, 'congenital-heart-defects-mobility');
 
 // Verify no client file imports nurvia-lectures-data
 const markKPageSrc = read('app/mark-k/page.tsx');
-const markKReaderSrc = read('app/mark-k/[slug]/page.tsx');
+const markKReaderClientSrc = read('components/mark-k/MarkKLectureReaderClient.tsx');
 assert.equal(markKPageSrc.includes('nurvia-lectures-data'), false);
-assert.equal(markKReaderSrc.includes('nurvia-lectures-data'), false);
-assert.equal(markKReaderSrc.includes('dangerouslySetInnerHTML'), false);
+assert.equal(markKReaderClientSrc.includes('nurvia-lectures-data'), false);
+assert.equal(markKReaderClientSrc.includes('dangerouslySetInnerHTML'), false);
 console.log('[PASS] 2. Mark K access policy (1-3 public, 4-12 protected), navigation, and bundle isolation verified');
 
 // 3. Care Plans local-first library + deduplicated merge
