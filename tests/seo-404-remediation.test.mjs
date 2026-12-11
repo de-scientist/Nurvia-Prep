@@ -114,7 +114,8 @@ describe("QuizNurse 404 & Search Console Indexing Remediation", () => {
     for (const routeFile of dynamicRoutes) {
       const src = read(routeFile);
       assert.ok(src.includes("notFound()"), `${routeFile} must invoke notFound() for missing slugs`);
-      assert.ok(src.includes("dynamicParams = false"), `${routeFile} must set dynamicParams = false to prevent streaming HTTP 200 soft-404s`);
+      assert.ok(src.includes("dynamicParams = true"), `${routeFile} must allow dynamicParams = true so newly published content resolves without rebuild`);
+      assert.ok(src.includes("revalidate = 3600"), `${routeFile} must configure ISR revalidation`);
     }
   });
 

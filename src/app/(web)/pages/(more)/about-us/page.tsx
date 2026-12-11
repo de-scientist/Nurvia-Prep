@@ -105,7 +105,7 @@ export default function AboutPage() {
             with realistic case-based and standalone questions across RN, LPN, and Exit Exam pathways.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link href="/nursing-exams/rn" className={buttonVariants({ variant: "amber", size: "md" }) + " bg-[#C58B43] text-[#193B42] hover:bg-[#b57c37] border-0"}>
+            <Link href="/nursing-exams/rn" className={buttonVariants({ variant: "amber", size: "md" }) + " bg-[#F5EDE2] text-[#193B42] hover:bg-[#D6E9E3] border border-[#C58B43]/50"}>
               Explore RN Prep
             </Link>
             <Link href="/nursing-exams/lpn" className={buttonVariants({ variant: "secondary", size: "md" })}>

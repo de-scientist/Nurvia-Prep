@@ -4,7 +4,8 @@ import { MarkKLectureReaderClient } from "@/components/mark-k/MarkKLectureReader
 import { getPublishedLectureCatalogue } from "@/lib/lectures/nurvia-lectures-data";
 import { buildPageMetadata } from "@/lib/seo/quiznurse-seo";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return getPublishedLectureCatalogue(false).map((lec) => ({ slug: lec.slug }));

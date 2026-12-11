@@ -28,7 +28,8 @@ import {
 } from "@/lib/content/public-questions-repository";
 import { STUDY_GUIDE_CATALOGUE } from "@/lib/content/study-guides-repository";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return getPublicQuestions().map((q) => ({ slug: q.slug }));

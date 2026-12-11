@@ -94,7 +94,7 @@ async function BlogLandingContent({
             strategies, and original sample questions with structured rationales.
           </p>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Link href="/nursing-exams/rn" className={buttonVariants({ variant: "amber", size: "sm" }) + " bg-[#C58B43] text-[#193B42] border-0 hover:bg-[#b57c37]"}>
+            <Link href="/nursing-exams/rn" className={buttonVariants({ variant: "amber", size: "sm" }) + " bg-[#F5EDE2] text-[#193B42] border border-[#C58B43]/50 hover:bg-[#D6E9E3]"}>
               RN Exam Prep
             </Link>
             <Link href="/nursing-exams/lpn" className={buttonVariants({ variant: "secondary", size: "sm" })}>

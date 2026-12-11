@@ -8,7 +8,8 @@ import {
 } from "@/lib/content/care-plans-service";
 import { buildPageMetadata } from "@/lib/seo/quiznurse-seo";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 3600;
 
 export async function generateStaticParams() {
   const { plans } = await loadCarePlansCatalogue();

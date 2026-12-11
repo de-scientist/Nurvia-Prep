@@ -14,7 +14,8 @@ import {
 } from "@/lib/content/blog-repository";
 import { ArrowLeft, Clock } from "lucide-react";
 
-export const dynamicParams = false;
+export const dynamicParams = true;
+export const revalidate = 3600;
 
 export function generateStaticParams() {
   return getBlogCategoriesWithCounts().map((cat) => ({ slug: cat.slug }));
