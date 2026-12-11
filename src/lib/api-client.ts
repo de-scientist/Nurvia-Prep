@@ -1476,11 +1476,25 @@ export const nurviaApi = {
             status: (typeof item.status === 'string' && item.status ? item.status : 'Published') as ExamDto['status'],
             totalQuestions: Number(item.totalQuestions ?? item.questionsCount ?? 0),
             concurrencyToken: String(item.concurrencyToken ?? ''),
-            createdAtUtc: String(item.createdAtUtc ?? item.createdAt ?? new Date().toISOString()),
+            createdAtUtc:
+              typeof item.createdAtUtc === 'string' && item.createdAtUtc.trim()
+                ? item.createdAtUtc.trim()
+                : typeof item.createdAt === 'string' && item.createdAt.trim()
+                  ? item.createdAt.trim()
+                  : typeof item.createdDate === 'string' && item.createdDate.trim()
+                    ? item.createdDate.trim()
+                    : '',
             createdBy: String(item.createdBy ?? ''),
           };
         })
         .filter((item) => Boolean(item.id));
+
+      mappedItems.sort((a, b) =>
+        compareExamsByNewest(
+          { id: a.id, title: a.title, createdAt: a.createdAtUtc || null },
+          { id: b.id, title: b.title, createdAt: b.createdAtUtc || null }
+        )
+      );
 
       const totalCount = mappedItems.length;
       const totalPages = Math.max(1, Math.ceil(totalCount / perPage));
@@ -3244,6 +3258,61 @@ export const nurviaApi = {
   },
 
   // DIY Custom Learning Exam
+  async getDiyExams(): Promise<ExamDto[]> {
+    try {
+      const res = await request<Record<string, any>>('/api/nexus/strata/assessment/exam?fetchtype=diy');
+      if (!res.success || !res.data) return [];
+      const raw = res.data as Record<string, any>;
+      const list: Record<string, any>[] = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw.items)
+          ? raw.items
+          : Array.isArray(raw.data)
+            ? raw.data
+            : Array.isArray(raw.exams)
+              ? raw.exams
+              : [];
+      const mapped: ExamDto[] = list
+        .map((item) => {
+          const resolved = resolveAuthoritativeExamTitleAndDifficulty(item);
+          const classification = classifyAuthoritativePathway(item);
+          return {
+            id: String(item.guidId ?? item.id ?? ''),
+            code: String(item.code ?? item.guidId ?? item.id ?? ''),
+            title: resolved.title,
+            description: String(item.description ?? ''),
+            pathway: classification.pathway ?? inferExamPathway(item),
+            category: classification.category ?? inferExamCategory(item),
+            modeAllowed: inferExamDeliveryMode(item),
+            timeLimitMinutes: Number(item.timeLimitMinutes ?? item.duration ?? 60),
+            passingScorePercentage: Number(item.passingScorePercentage ?? item.passMark ?? 75),
+            status: (typeof item.status === 'string' && item.status ? item.status : 'Published') as ExamDto['status'],
+            totalQuestions: Number(item.totalQuestions ?? item.questionsCount ?? 0),
+            concurrencyToken: String(item.concurrencyToken ?? ''),
+            createdAtUtc:
+              typeof item.createdAtUtc === 'string' && item.createdAtUtc.trim()
+                ? item.createdAtUtc.trim()
+                : typeof item.createdAt === 'string' && item.createdAt.trim()
+                  ? item.createdAt.trim()
+                  : typeof item.createdDate === 'string' && item.createdDate.trim()
+                    ? item.createdDate.trim()
+                    : '',
+            createdBy: String(item.createdBy ?? ''),
+          };
+        })
+        .filter((item) => Boolean(item.id));
+      mapped.sort((a, b) =>
+        compareExamsByNewest(
+          { id: a.id, title: a.title, createdAt: a.createdAtUtc || null },
+          { id: b.id, title: b.title, createdAt: b.createdAtUtc || null }
+        )
+      );
+      return mapped;
+    } catch {
+      return [];
+    }
+  },
+
   async createDiyExam(payload: {
     title: string;
     totalQuestions: number;
@@ -3253,10 +3322,14 @@ export const nurviaApi = {
     timeLimitMinutes?: number;
     [key: string]: unknown;
   }): Promise<ApiResponse<Record<string, unknown>>> {
-    return request('/api/exams/diy', {
+    const res = await request<Record<string, unknown>>('/api/exams/diy', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
+    if (res.success) {
+      clearStudyLibraryCaches();
+    }
+    return res;
   },
 
   // Authenticated Account Deletion & Support Token Validation
