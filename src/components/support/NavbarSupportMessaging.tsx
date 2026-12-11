@@ -454,7 +454,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
         aria-label={unreadCount > 0 ? `Message Support (${unreadCount} unread)` : "Message Support"}
         title="Message Support"
         className={cn(
-          "relative inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]",
+          "relative inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]",
           isOpen
             ? "border-[#0A6265] bg-[#0A6265]/12 text-[#0A6265] dark:text-teal-300 shadow-2xs"
             : "border-border bg-surface text-foreground-secondary hover:border-[#0A6265]/60 hover:text-[#0A6265] dark:hover:text-teal-300"

@@ -201,7 +201,7 @@ export default function Navbar() {
             : "border-b border-slate-200/80 dark:border-slate-800/80"
         }`}
       >
-        <div className="mx-auto flex h-14 sm:h-15 max-w-7xl items-center justify-between px-3 sm:px-6 lg:px-8 gap-2 sm:gap-3">
+        <div className="mx-auto flex h-14 sm:h-15 max-w-[1440px] items-center justify-between px-3 sm:px-6 lg:px-8 gap-1.5 min-[360px]:gap-2 sm:gap-3">
           {/* Brand Logo & Wordmark */}
           <div className="shrink-0 flex items-center" onClick={() => setActiveDropdown(null)}>
             <QuizNurseLogo
@@ -212,7 +212,7 @@ export default function Navbar() {
 
           {/* Desktop Navigation — Direct NURVIA Links + Structured More Menu */}
           <nav
-            className="hidden xl:flex items-center gap-1"
+            className="hidden xl:flex items-center gap-0.5 min-[1400px]:gap-1 min-w-0"
             aria-label="Main Navigation"
           >
             {DIRECT_NAV_ITEMS.map((item) => {
@@ -227,7 +227,7 @@ export default function Navbar() {
                   key={item.name}
                   href={item.href}
                   onClick={() => setActiveDropdown(null)}
-                  className={`px-2.5 py-1.5 rounded-md text-xs lg:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
+                  className={`px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
                     isActive
                       ? "text-[#0D9488] dark:text-teal-400 font-bold bg-[#0D9488]/10"
                       : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -247,7 +247,7 @@ export default function Navbar() {
                 onMouseEnter={() => setActiveDropdown("more")}
                 aria-expanded={activeDropdown === "more"}
                 aria-haspopup="true"
-                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs lg:text-[13px] font-medium transition-colors ${
+                className={`inline-flex items-center gap-1 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap ${
                   activeDropdown === "more"
                     ? "text-[#0D9488] bg-[#0D9488]/10 font-semibold"
                     : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -294,7 +294,7 @@ export default function Navbar() {
           </nav>
 
           {/* Right Header Controls */}
-          <div className="flex items-center gap-2 sm:gap-2.5">
+          <div className="flex items-center gap-1 min-[360px]:gap-2 sm:gap-2.5 shrink-0">
             {/* Search Button (Ctrl+K) */}
             <button
               type="button"
@@ -304,11 +304,11 @@ export default function Navbar() {
               }}
               aria-label="Search exams and study resources (Ctrl+K)"
               title="Search (Ctrl+K)"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-slate-900 dark:hover:text-white"
+              className="inline-flex h-8 min-[360px]:h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-2 min-[360px]:px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-slate-900 dark:hover:text-white"
             >
               <Search className="h-4 w-4 text-[#0D9488]" />
-              <span className="hidden md:inline text-slate-500 dark:text-slate-400">Search…</span>
-              <kbd className="hidden lg:inline-flex items-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
+              <span className="hidden md:inline xl:hidden min-[1400px]:inline text-slate-500 dark:text-slate-400">Search…</span>
+              <kbd className="hidden lg:inline-flex xl:hidden min-[1400px]:inline-flex items-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
                 Ctrl K
               </kbd>
             </button>
@@ -322,7 +322,7 @@ export default function Navbar() {
               onClick={() => toggleTheme("global")}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-[#0D9488]"
+              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-[#0D9488]"
             >
               {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -471,7 +471,7 @@ export default function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="xl:hidden inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="xl:hidden inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
             >
               <Menu className="h-5 w-5" />
             </button>
