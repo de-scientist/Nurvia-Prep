@@ -21,6 +21,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { nurviaApi } from "@/lib/api-client";
 import type { StudySetDetailDto } from "@/lib/api-types";
 import { buildStudySessionHref, isModeEnabled } from "./StudySetCardActions";
+import { getExamBodyBadgeClasses } from "./StudySetCard";
+import { resolveExamBodyLabel } from "@/lib/utils/exams/compareExams";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useFeedback } from "@/lib/feedback/feedback-context";
 import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
@@ -246,6 +248,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
   const canExam = isModeEnabled(detail.modeAllowed, "Exam");
   const canReview = isModeEnabled(detail.modeAllowed, "Review");
   const canTutor = isModeEnabled(detail.modeAllowed, "Tutor");
+  const examBody = resolveExamBodyLabel(detail);
 
   return (
     <div className="space-y-6">
@@ -287,6 +290,14 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
             <Badge variant="teal">
               {detail.pathway.replace("_", " ")} · {detail.category.replace(/([a-z])([A-Z])/g, "$1 $2")}
             </Badge>
+            {examBody && (
+              <span
+                data-testid="exam-body-badge"
+                className={`inline-flex items-center justify-center rounded-full border px-2 sm:px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${getExamBodyBadgeClasses(examBody)}`}
+              >
+                {examBody}
+              </span>
+            )}
             <span className="text-xs font-mono text-foreground-muted break-all">{detail.code}</span>
             {detail.difficulty && <Badge variant="outline">{detail.difficulty}</Badge>}
           </div>

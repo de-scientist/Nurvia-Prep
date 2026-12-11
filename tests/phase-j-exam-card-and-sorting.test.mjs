@@ -86,7 +86,8 @@ console.log("=== PHASE J: EXAMINATION CARD STANDARDISATION & SORTING TEST SUITE 
   assert.equal(resolveExamBodyLabel({ title: "HESI Med-Surg 2026", category: "HESI" }), "HESI");
   assert.equal(resolveExamBodyLabel({ title: "Examplify Pharmacology", courseName: "Rhemplify RN" }), "Examplify");
   assert.equal(resolveExamBodyLabel({ title: "Kaplan LPN Practice", courseName: "Kap-lan PN" }), "Kaplan");
-  assert.equal(resolveExamBodyLabel({ title: "Clinical Foundations", category: "RegularCourse" }), null);
+  assert.equal(resolveExamBodyLabel({ title: "Clinical Foundations", category: "RegularCourse" }), "General");
+  assert.equal(resolveExamBodyLabel({ title: "Clinical Foundations" }), null);
   console.log("[PASS] J.2 Examination-body badge resolution verified");
 }
 

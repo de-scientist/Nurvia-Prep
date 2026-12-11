@@ -14,7 +14,7 @@ interface StudySetCardProps {
   onNotify?: (message: string) => void;
 }
 
-function getExamBodyBadgeClasses(examBody: string): string {
+export function getExamBodyBadgeClasses(examBody: string): string {
   switch (examBody) {
     case "ATI":
       return "border-rose-500/35 bg-rose-50 text-rose-800 dark:border-rose-400/40 dark:bg-rose-950/40 dark:text-rose-200";

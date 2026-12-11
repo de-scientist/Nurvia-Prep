@@ -339,7 +339,7 @@ export function resolveExamBodyLabel(item: ExamBodyItem): string | null {
   if (exit) return "EXIT";
 
   const explicitCategory = `${item.provider ?? ""} ${item.examBody ?? ""} ${item.courseSeries ?? ""} ${item.category ?? ""}`;
-  if (/\bgeneral\b/i.test(explicitCategory)) return "General";
+  if (/\b(general|general\s+exams?|regularcourse|regular\s+course|core)\b/i.test(explicitCategory)) return "General";
   return null;
 }
 
