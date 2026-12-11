@@ -7,6 +7,8 @@ export interface ButtonProps
   variant?:
     | "primary"
     | "secondary"
+    | "amber"
+    | "tertiary"
     | "outline"
     | "ghost"
     | "destructive"
@@ -20,16 +22,20 @@ const baseStyles =
 
 const variantStyles = {
   primary:
-    "bg-primary text-primary-foreground hover:bg-primary-hover shadow-sm active:translate-y-[0.5px]",
+    "bg-[#0A6265] text-white hover:bg-[#084F52] shadow-xs active:translate-y-[0.5px] dark:bg-[#0A6265] dark:hover:bg-[#084F52]",
   secondary:
-    "bg-surface text-brand-navy border border-border hover:bg-surface-muted shadow-sm dark:bg-surface dark:text-slate-100 dark:border-border",
+    "bg-[#D6E9E3]/70 text-[#193B42] border border-[#0A6265]/25 hover:bg-[#D6E9E3] shadow-xs dark:bg-teal-950/50 dark:text-teal-100 dark:border-teal-500/35 dark:hover:bg-teal-950/75",
+  amber:
+    "bg-[#C58B43]/15 text-[#193B42] border border-[#C58B43]/55 hover:bg-[#C58B43]/25 shadow-xs dark:bg-[#C58B43]/20 dark:text-[#F5EDE2] dark:border-[#C58B43]/65",
+  tertiary:
+    "bg-[#F5EDE2]/75 text-[#193B42] border border-[#C58B43]/30 hover:bg-[#F5EDE2] dark:bg-slate-800/60 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-800",
   outline:
-    "border border-border text-foreground hover:bg-surface-muted dark:border-border dark:hover:bg-surface-muted",
+    "bg-[#F1F6F4]/75 text-[#193B42] border border-[#CBD5E1] hover:bg-[#D6E9E3]/50 hover:border-[#0A6265]/40 dark:bg-slate-800/45 dark:text-slate-100 dark:border-slate-700 dark:hover:bg-slate-800",
   ghost:
-    "text-foreground hover:bg-surface-muted hover:text-foreground dark:hover:bg-surface-muted",
+    "text-foreground hover:bg-[#F1F6F4] hover:text-[#0A6265] dark:hover:bg-surface-muted dark:hover:text-teal-300",
   destructive:
-    "bg-semantic-error text-white hover:bg-rose-800 shadow-sm focus-visible:ring-rose-700",
-  link: "text-primary underline-offset-4 hover:underline p-0 h-auto font-medium",
+    "bg-rose-50 text-rose-800 border border-rose-300 hover:bg-rose-100 shadow-xs focus-visible:ring-rose-700 dark:bg-rose-950/50 dark:text-rose-200 dark:border-rose-800 dark:hover:bg-rose-950/80",
+  link: "text-[#0A6265] dark:text-teal-300 underline-offset-4 hover:underline p-0 h-auto font-medium",
 };
 
 const sizeStyles = {
