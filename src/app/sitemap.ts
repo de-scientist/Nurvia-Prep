@@ -113,11 +113,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Graceful degradation
   }
 
-  // 4. Published Mark K. Lecture Summaries
+  // 4. Published Public Mark K. Lecture Summaries (exclude auth-gated lectures)
   try {
-    const lectures = getPublishedLectureCatalogue(true);
+    const lectures = getPublishedLectureCatalogue(false);
     for (const lec of lectures) {
-      if (lec.slug) {
+      if (lec.slug && lec.accessLevel === "Public") {
         entries.push({
           url: `${baseUrl}/mark-k/${lec.slug}`,
           lastModified: fallbackDate,

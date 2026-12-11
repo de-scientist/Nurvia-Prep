@@ -1,4 +1,4 @@
-import { redirect } from "next/navigation";
+import { permanentRedirect } from "next/navigation";
 
 export default async function StudyGuideSingularRedirect({
   searchParams,
@@ -11,5 +11,5 @@ export default async function StudyGuideSingularRedirect({
   if (resolved?.topic) query.set("topic", resolved.topic);
 
   const qs = query.toString();
-  redirect(`/study-guides${qs ? `?${qs}` : ""}`);
+  permanentRedirect(`/study-guides${qs ? `?${qs}` : ""}`);
 }
