@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "The page you're looking for isn't available on QuizNurse. Search nursing exams, RN and LPN pathways, study guides, and public practice resources.",
   robots: {
     index: false,
-    follow: false,
+    follow: true,
   },
 };
 
