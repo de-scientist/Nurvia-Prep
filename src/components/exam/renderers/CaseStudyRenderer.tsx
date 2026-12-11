@@ -85,14 +85,14 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
 
   return (
     <div className="space-y-3">
-      <div className={cn("grid grid-cols-1 gap-3 min-w-0", hasExhibits && "lg:grid-cols-12")}>
+      <div className="flex flex-col gap-3 min-w-0">
         {hasExhibits && (
-          <div className="lg:col-span-5 min-w-0 space-y-2">
+          <div className="w-full min-w-0">
             <div
               data-testid="clinical-case-exhibits"
               className="rounded-md border border-border bg-surface overflow-hidden shadow-xs"
             >
-              <div className="bg-surface-muted/80 border-b border-border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5">
+              <div className="bg-surface-muted/80 border-b border-border px-2.5 py-1 flex flex-wrap items-center justify-between gap-1.5">
                 <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
                   <ClipboardList className="w-3.5 h-3.5 shrink-0 text-brand-teal" /> Clinical Case Exhibits
                 </span>
@@ -132,7 +132,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
 
               <div
                 role="tabpanel"
-                className="p-2.5 sm:p-3 text-xs leading-relaxed bg-background/60 min-h-[100px] min-w-0 text-foreground-secondary space-y-2"
+                className="p-2.5 text-xs leading-snug bg-background/60 min-h-[80px] min-w-0 text-foreground-secondary space-y-1.5"
               >
                 {activeExhibit ? (
                   <RichQuestionContent content={activeExhibit.content} />
@@ -142,7 +142,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
           </div>
         )}
 
-        <div className={cn(hasExhibits ? "lg:col-span-7" : "w-full", "min-w-0 space-y-3")}>
+        <div className={cn("w-full min-w-0 space-y-2.5", hasExhibits && "pt-2 border-t border-border/80")}>
           {cleanMetaStem && (
             <RichQuestionContent
               content={cleanMetaStem}

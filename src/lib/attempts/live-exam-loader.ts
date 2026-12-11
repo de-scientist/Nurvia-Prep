@@ -295,7 +295,7 @@ function stripInternalSentinel(raw?: string | null): string | undefined {
   if (!raw) return undefined;
   const cleaned = cleanWordHtml(raw).trim();
   const plain = cleaned.replace(/<[^>]+>/g, '').trim();
-  if (!plain || /^(celldataabsent|casebaseddata|casestudydata)$/i.test(plain)) {
+  if (!plain || /^(celldataabsent|casebaseddata|casestudydata|blankselectdata)$/i.test(plain)) {
     return undefined;
   }
   return cleaned;
@@ -506,7 +506,11 @@ function mapStrataQuestion(
   }));
 
   const rawContents = Array.isArray(q.questionContents) ? q.questionContents : [];
+  const blankSelectContentItem = rawContents.find(
+    (c) => String(c.prerequisites ?? '').trim().toLowerCase() === 'blankselectdata'
+  );
   const mappedExhibits = rawContents
+    .filter((c) => String(c.prerequisites ?? '').trim().toLowerCase() !== 'blankselectdata')
     .map((c, cIdx) => {
       const parts = [
         stripInternalSentinel(c.description),
@@ -587,9 +591,34 @@ function mapStrataQuestion(
     }
   }
 
+  const blankPlaceholderRe = /(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\}|_{3,})/i;
+  const blankSelectTemplate = blankSelectContentItem
+    ? cleanWordHtml(
+        String(
+          blankSelectContentItem.title ||
+            stripInternalSentinel(blankSelectContentItem.description) ||
+            stripInternalSentinel(blankSelectContentItem.instructions) ||
+            ''
+        ).trim()
+      )
+    : '';
+  const cleanedMetaText = q.metaQuestionText ? cleanWordHtml(q.metaQuestionText).trim() : '';
+  const cleanedQuestionText = q.questionText ? cleanWordHtml(q.questionText).trim() : '';
+  const cleanedDescription = q.description ? cleanWordHtml(q.description).trim() : '';
+
   const blankSelectPassage =
     baseType === 'blankselect'
-      ? cleanWordHtml(String(q.metaQuestionText || q.questionText || q.description || ''))
+      ? blankSelectTemplate ||
+        (blankPlaceholderRe.test(cleanedQuestionText)
+          ? cleanedQuestionText
+          : blankPlaceholderRe.test(cleanedMetaText)
+            ? cleanedMetaText
+            : cleanedQuestionText || cleanedDescription)
+      : undefined;
+
+  const effectiveMetaStem =
+    metaStem && (!blankSelectPassage || metaStem.trim() !== blankSelectPassage.trim())
+      ? metaStem
       : undefined;
 
   const highlightPassage =
@@ -633,7 +662,7 @@ function mapStrataQuestion(
     sectionName: section.name,
     orderIndex: index + 1,
     stem: stem || `Question ${index + 1}`,
-    metaStem,
+    metaStem: effectiveMetaStem,
     instructions,
     questionType,
     cognitiveSkill: 'ClinicalJudgment' as CognitiveSkill,

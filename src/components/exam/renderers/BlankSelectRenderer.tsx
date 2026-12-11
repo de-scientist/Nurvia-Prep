@@ -50,7 +50,9 @@ export function BlankSelectRenderer({
     return Array.from(groups.entries()).sort((a, b) => Number(a[0]) - Number(b[0]) || a[0].localeCompare(b[0]));
   }, [question.options]);
 
-  const passageSource = question.blankSelectPassage || question.stem || "";
+  const rawPassage = question.blankSelectPassage?.trim() || "";
+  const isMetaDuplicate = Boolean(rawPassage && question.metaStem?.trim() && rawPassage === question.metaStem.trim());
+  const passageSource = (!isMetaDuplicate && rawPassage) ? rawPassage : (question.stem || "");
   const blankMap = React.useMemo(() => new Map(blankGroups), [blankGroups]);
 
   const { hasInlinePlaceholders, placedBlankKeys } = React.useMemo(() => {
@@ -119,7 +121,7 @@ export function BlankSelectRenderer({
               : "border-brand-teal/50"
           )}
         >
-          <option value="">-- Select Blank {blankKey} --</option>
+          <option value="">Blank {blankKey} Select</option>
           {opts.map((opt) => (
             <option key={opt.id} value={opt.id}>
               {opt.optionText}
@@ -189,8 +191,9 @@ export function BlankSelectRenderer({
         </div>
       ) : (
         question.blankSelectPassage &&
+        !isMetaDuplicate &&
         question.blankSelectPassage !== question.stem && (
-          <div className="rounded-md border border-border bg-surface-muted/50 p-3 text-sm text-foreground leading-relaxed">
+          <div className="rounded-md border border-border bg-surface-muted/50 p-2.5 text-sm text-foreground leading-snug">
             <RichQuestionContent content={question.blankSelectPassage} />
           </div>
         )

@@ -90,7 +90,7 @@ function computeExhibitContentSignature(title, content) {
 
 function isInternalExhibitSentinel(text) {
   const plain = String(text || '').replace(/<[^>]+>/g, '').trim();
-  return /^(casebaseddata|casestudydata|celldataabsent)$/i.test(plain);
+  return /^(casebaseddata|casestudydata|celldataabsent|blankselectdata)$/i.test(plain);
 }
 
 /**
@@ -118,6 +118,9 @@ export function normalizeExhibits(rawExhibits) {
   for (let idx = 0; idx < rawExhibits.length; idx++) {
     const ex = rawExhibits[idx];
     if (!ex) continue;
+    if (String(ex.prerequisites ?? '').trim().toLowerCase() === 'blankselectdata') {
+      continue;
+    }
 
     const rawTitle = ex.title ?? ex.name;
     const title = cleanExhibitHtml(String(rawTitle || '')).trim() || `Exhibit ${idx + 1}`;

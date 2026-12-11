@@ -18,6 +18,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
+import { isCaseStudyQuestion } from "@/lib/content/case-study-normalizer";
 import { QuestionRendererRegistry } from "@/components/exam/renderers/QuestionRendererRegistry";
 import type { RendererQuestion } from "@/components/exam/renderers/types";
 import type { ExamLayout, ReviewQuestionDto } from "@/lib/api-types";
@@ -195,7 +196,8 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
         </div>
       </div>
 
-      {question.metaStem &&
+      {!isCaseStudyQuestion(question.questionType) &&
+        question.metaStem &&
         question.metaStem.trim() !== "" &&
         question.metaStem.trim() !== question.stem?.trim() &&
         !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
@@ -204,7 +206,7 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
           <RichQuestionContent
             content={question.metaStem}
             as="div"
-            className="text-sm italic font-medium text-blue-700 dark:text-blue-300 leading-relaxed"
+            className="text-sm italic font-medium text-[#1D4ED8] dark:text-blue-300 leading-snug"
           />
         )}
 
