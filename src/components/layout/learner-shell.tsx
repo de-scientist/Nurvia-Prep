@@ -8,6 +8,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ResponsiveDrawer } from "@/components/ui/responsive-drawer";
 import { LearnerBottomNav } from "@/components/layout/learner-bottom-nav";
+import { SiteFooter } from "@/components/layout/SiteFooter";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -750,6 +751,7 @@ export function LearnerShell({
             children
           )}
         </main>
+        <SiteFooter compact />
         {isVerificationBlocked && (
           <LearnerVerificationModal isOpen={true} returnTo={currentReturnTo} />
         )}
