@@ -5,6 +5,7 @@ import { LearnerShell } from "@/components/layout/learner-shell";
 import { Card, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { calculateIvRates } from "@/lib/calculators";
+import { CustomMiniCalculator } from "@/components/panel/exam/tools/CustomMiniCalculator";
 
 export default function CalculatorsPage() {
   // IV Drip rate state
@@ -96,6 +97,20 @@ export default function CalculatorsPage() {
                 ? `(${volume} mL × ${dropFactor}) ÷ (${timeHours} × 60 min) = ${dripRateDisplay} gtt/min`
                 : "Enter valid positive infusion time and non-negative volume to compute rates."}
             </div>
+          </div>
+        </Card>
+
+        {/* Standard Calculator Card */}
+        <Card className="p-6 space-y-4">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <CardTitle className="text-base">QuizNurse Standard Calculator</CardTitle>
+              <CardDescription className="text-xs">Standard arithmetic calculator with keyboard support</CardDescription>
+            </div>
+            <Badge variant="outline">Standard</Badge>
+          </div>
+          <div className="max-w-xs">
+            <CustomMiniCalculator />
           </div>
         </Card>
       </div>

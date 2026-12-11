@@ -9,6 +9,7 @@ import { ResponsiveModal } from "@/components/ui/responsive-modal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { UserAccountMenu } from "@/components/layout/user-account-menu";
 import { ExamExitConfirmationModal } from "@/components/exam/ExamExitConfirmationModal";
+import { CustomMiniCalculator } from "@/components/panel/exam/tools/CustomMiniCalculator";
 import { useOptionalAuth } from "@/components/auth/auth-provider";
 import { evaluateCountdownTick } from "@/lib/attempts/autosave-tracker.mjs";
 import type { ExamLayout, ExamModePermissionsDto } from "@/lib/api-types";
@@ -170,8 +171,8 @@ export function ExamShell({
     }
   }, [onSaveAndExit, router, exitHref]);
 
-  // Real Interactive Nursing Calculator State (Dosage + IV Drip)
-  const [calcTab, setCalcTab] = React.useState<"dosage" | "iv">("dosage");
+  // Real Interactive Nursing Calculator State (Standard + Dosage + IV Drip)
+  const [calcTab, setCalcTab] = React.useState<"standard" | "dosage" | "iv">("standard");
   const [desiredDose, setDesiredDose] = React.useState("500");
   const [doseOnHand, setDoseOnHand] = React.useState("250");
   const [vehicleQty, setVehicleQty] = React.useState("1");
@@ -814,7 +815,17 @@ export function ExamShell({
           </button>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 rounded-lg bg-surface-muted p-0.5 text-xs font-semibold">
+        <div className="grid grid-cols-3 gap-1 rounded-lg bg-surface-muted p-0.5 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setCalcTab("standard")}
+            className={cn(
+              "min-h-[38px] rounded-md py-1.5 transition-colors",
+              calcTab === "standard" ? "bg-surface text-foreground shadow-xs" : "text-foreground-secondary"
+            )}
+          >
+            Standard
+          </button>
           <button
             type="button"
             onClick={() => setCalcTab("dosage")}
@@ -837,7 +848,9 @@ export function ExamShell({
           </button>
         </div>
 
-        {calcTab === "dosage" ? (
+        {calcTab === "standard" ? (
+          <CustomMiniCalculator />
+        ) : calcTab === "dosage" ? (
           <div className="space-y-2.5 text-xs">
             <div>
               <label htmlFor="calc-desired-dose" className="text-[11px] font-semibold text-foreground-secondary">Desired Dose (D)</label>

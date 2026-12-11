@@ -1,124 +1,144 @@
 "use client";
 
 import React, { useState } from "react";
+import {
+  INITIAL_CALCULATOR_STATE,
+  handleCalculatorInput,
+  type CalculatorState,
+} from "@/lib/standard-calculator";
+import { cn } from "@/lib/utils";
+
+const CALC_KEYS: ReadonlyArray<ReadonlyArray<{ label: string; ariaLabel: string; keyVal: string }>> = [
+  [
+    { label: "CE", ariaLabel: "Clear entry", keyVal: "CE" },
+    { label: "C", ariaLabel: "Clear all", keyVal: "C" },
+    { label: "⌫", ariaLabel: "Backspace", keyVal: "⌫" },
+    { label: "÷", ariaLabel: "Divide", keyVal: "÷" },
+  ],
+  [
+    { label: "7", ariaLabel: "7", keyVal: "7" },
+    { label: "8", ariaLabel: "8", keyVal: "8" },
+    { label: "9", ariaLabel: "9", keyVal: "9" },
+    { label: "×", ariaLabel: "Multiply", keyVal: "×" },
+  ],
+  [
+    { label: "4", ariaLabel: "4", keyVal: "4" },
+    { label: "5", ariaLabel: "5", keyVal: "5" },
+    { label: "6", ariaLabel: "6", keyVal: "6" },
+    { label: "-", ariaLabel: "Subtract", keyVal: "-" },
+  ],
+  [
+    { label: "1", ariaLabel: "1", keyVal: "1" },
+    { label: "2", ariaLabel: "2", keyVal: "2" },
+    { label: "3", ariaLabel: "3", keyVal: "3" },
+    { label: "+", ariaLabel: "Add", keyVal: "+" },
+  ],
+  [
+    { label: "±", ariaLabel: "Toggle positive or negative sign", keyVal: "±" },
+    { label: "0", ariaLabel: "0", keyVal: "0" },
+    { label: ".", ariaLabel: "Decimal point", keyVal: "." },
+    { label: "=", ariaLabel: "Equals", keyVal: "=" },
+  ],
+];
 
 export function CustomMiniCalculator() {
-    const [display, setDisplay] = useState("0");
-    const [prev, setPrev] = useState<string | null>(null);
-    const [op, setOp] = useState<string | null>(null);
-    const [fresh, setFresh] = useState(false);
-    const [history, setHistory] = useState<string[]>([]);
+  const [calc, setCalc] = useState<CalculatorState>(INITIAL_CALCULATOR_STATE);
 
-    const press = (val: string) => {
-        if (["+", "-", "×", "÷", "%"].includes(val)) {
-            setPrev(display);
-            setOp(val);
-            setFresh(true);
-            return;
-        }
+  const press = (keyVal: string) => {
+    setCalc((prev) => handleCalculatorInput(prev, keyVal));
+  };
 
-        if (val === "=") {
-            if (!prev || !op) return;
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const supported = new Set([
+      "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
+      ".", "+", "-", "*", "/", "%", "=", "Enter", "Backspace", "Delete", "Escape",
+    ]);
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowDown") {
+      e.stopPropagation();
+      return;
+    }
+    if (!supported.has(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    press(e.key);
+  };
 
-            const a = parseFloat(prev);
-            const b = parseFloat(display);
-
-            const res =
-                op === "+" ? a + b :
-                op === "-" ? a - b :
-                op === "×" ? a * b :
-                op === "÷" ? (b !== 0 ? a / b : 0) :
-                op === "%" ? a % b : 0;
-
-            const resultStr = String(parseFloat(res.toFixed(10)));
-
-            setHistory(h => [`${prev} ${op} ${display} = ${resultStr}`, ...h.slice(0, 4)]);
-            setDisplay(resultStr);
-            setPrev(null);
-            setOp(null);
-            setFresh(false);
-            return;
-        }
-
-        if (val === "C") {
-            setDisplay("0");
-            setPrev(null);
-            setOp(null);
-            setFresh(false);
-            return;
-        }
-
-        if (val === "±") {
-            setDisplay(d => (d.startsWith("-") ? d.slice(1) : "-" + d));
-            return;
-        }
-
-        if (val === ".") {
-            if (!display.includes(".")) {
-                setDisplay((fresh ? "0" : display) + ".");
-            }
-            setFresh(false);
-            return;
-        }
-
-        setDisplay(fresh ? val : display === "0" ? val : display + val);
-        setFresh(false);
-    };
-
-    const keys = [
-        ["C", "±", "%", "÷"],
-        ["7", "8", "9", "×"],
-        ["4", "5", "6", "-"],
-        ["1", "2", "3", "+"],
-        ["⌫", "0", ".", "="],
-    ];
-
-    return (
-        <div className="space-y-3">
-            <div className="bg-slate-950 rounded-xl p-3 text-right">
-                {op && (
-                    <div className="text-slate-500 text-xs font-mono mb-0.5">
-                        {prev} {op}
-                    </div>
-                )}
-                <div className="text-white font-mono text-2xl font-bold truncate">
-                    {display}
-                </div>
-            </div>
-
-            {history.length > 0 && (
-                <div className="bg-slate-50 dark:bg-slate-800 rounded-xl p-2 max-h-20 overflow-y-auto">
-                    {history.map((h, i) => (
-                        <div key={i} className="text-[10px] font-mono text-slate-400">
-                            {h}
-                        </div>
-                    ))}
-                </div>
-            )}
-
-            <div className="grid grid-cols-4 gap-1.5">
-                {keys.flat().map(k => (
-                    <button
-                        key={k}
-                        onClick={() =>
-                            k === "⌫"
-                                ? setDisplay(d => (d.length > 1 ? d.slice(0, -1) : "0"))
-                                : press(k)
-                        }
-                        className={`
-                            text-sm font-bold py-3 rounded-xl transition-all active:scale-95
-                            ${k === "=" ? "bg-[#0D9488] hover:bg-[#0F766E] text-white shadow-xs"
-                              : k === "C" ? "bg-[#BE123C] hover:bg-rose-800 text-white"
-                              : ["÷","×","-","+"].includes(k) ? "bg-[#142B4A] hover:bg-[#0F2036] text-white"
-                              : "bg-slate-100 hover:bg-slate-200 text-slate-900 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-100"}
-                        `}
-                    >
-                        {k}
-                    </button>
-                ))}
-            </div>
+  return (
+    <div
+      data-quiznurse-calculator="true"
+      tabIndex={0}
+      onKeyDown={handleKeyDown}
+      role="region"
+      aria-label="QuizNurse Standard Calculator"
+      className="space-y-2.5 outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]/40 rounded-xl"
+    >
+      <div className="rounded-xl border border-[#0A6265]/25 bg-[#F1F6F4] dark:bg-[#10262B] px-3 py-2.5 text-right shadow-inner">
+        <div
+          data-testid="calculator-expression"
+          className="min-h-[16px] text-[11px] font-mono text-[#193B42]/70 dark:text-[#D6E9E3]/70 truncate"
+        >
+          {calc.error ? calc.error : calc.expression || "\u00A0"}
         </div>
-    );
+        <div
+          data-testid="calculator-display"
+          aria-live="polite"
+          className={cn(
+            "font-mono text-2xl font-bold tracking-tight overflow-x-auto no-scrollbar whitespace-nowrap",
+            calc.error ? "text-rose-700 dark:text-rose-300" : "text-[#193B42] dark:text-[#F1F6F4]"
+          )}
+        >
+          {calc.display}
+        </div>
+      </div>
+
+      {calc.history.length > 0 && (
+        <div className="rounded-lg border border-[#0A6265]/15 bg-[#F5EDE2]/60 dark:bg-[#193B42]/40 px-2.5 py-1.5 max-h-16 overflow-y-auto">
+          {calc.history.map((item, idx) => (
+            <div key={idx} className="text-[10px] font-mono text-[#193B42]/75 dark:text-[#D6E9E3]/75 text-right truncate">
+              {item}
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex items-center justify-end gap-1.5">
+        <button
+          type="button"
+          aria-label="Percentage"
+          onClick={() => press("%")}
+          className="px-3 py-1.5 rounded-lg text-xs font-bold bg-[#C58B43]/20 hover:bg-[#C58B43]/35 text-[#193B42] dark:text-[#F5EDE2] border border-[#C58B43]/40 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
+        >
+          %
+        </button>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1.5">
+        {CALC_KEYS.flat().map((btn) => {
+          const isEquals = btn.keyVal === "=";
+          const isOp = ["÷", "×", "-", "+"].includes(btn.keyVal);
+          const isClear = btn.keyVal === "C" || btn.keyVal === "CE";
+          return (
+            <button
+              key={btn.keyVal}
+              type="button"
+              aria-label={btn.ariaLabel}
+              onClick={() => press(btn.keyVal)}
+              className={cn(
+                "min-h-[40px] sm:min-h-[38px] text-sm font-bold rounded-lg transition-all active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]",
+                isEquals
+                  ? "bg-[#0A6265] hover:bg-[#193B42] text-white shadow-xs"
+                  : isOp
+                    ? "bg-[#C58B43] hover:bg-[#B07834] text-[#193B42] shadow-2xs"
+                    : isClear
+                      ? "bg-[#193B42] hover:bg-[#10262B] text-white"
+                      : "bg-[#F1F6F4] hover:bg-[#D6E9E3] text-[#193B42] border border-[#0A6265]/15 dark:bg-[#193B42]/70 dark:hover:bg-[#193B42] dark:text-[#F1F6F4] dark:border-[#0A6265]/30"
+              )}
+            >
+              {btn.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 }
-
-
