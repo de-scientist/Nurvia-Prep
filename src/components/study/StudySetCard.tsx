@@ -76,7 +76,7 @@ export function StudySetCard({
   return (
     <Card
       data-testid="examination-card"
-      className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
+      className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface py-2.5 px-1.5 sm:py-3 sm:px-2 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
     >
       {/* Top Row: Number of questions (left) | Exam Body tag (center) | Season and year (right) */}
       {(questionCount !== null || examBody !== null || season !== null || academicYear !== null || showNewBadge) && (
@@ -126,11 +126,14 @@ export function StudySetCard({
       )}
 
       {/* Middle Section: Examination title */}
-      <div className="flex flex-1 flex-col items-center justify-center gap-1 py-0.5 text-center min-w-0">
+      <div
+        data-testid="exam-card-title-wrapper"
+        className="flex w-full flex-1 flex-col items-start justify-center gap-1 px-0.5 py-0.5 text-left min-w-0"
+      >
         <Link
           href={detailHref}
           title={studySet.title}
-          className="font-brand text-xs sm:text-[13px] md:text-sm font-bold leading-snug text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors break-words text-center"
+          className="block w-full font-brand text-xs sm:text-[13px] md:text-sm font-bold leading-snug text-foreground hover:text-brand-teal focus-visible:outline-none focus-visible:underline transition-colors break-words text-left"
         >
           {studySet.title}
         </Link>
