@@ -34,8 +34,10 @@ assert.ok(studyCard.includes('bg-blue-50 text-blue-800'), 'Examplify badge must 
 console.log('[PASS] Track C: Exam card responsive layout & exam-body tag colours verified.');
 
 // Track D: Footer Disclaimer Spacing
-assert.ok(publicShell.includes('mt-auto border-t border-border bg-surface'), 'PublicShell footer must use mt-auto');
-assert.ok(publicShell.includes('border-t border-border/60 pt-3'), 'PublicShell footer must visually separate Disclaimer from copyright');
+const siteFooter = readRel('src/components/layout/SiteFooter.tsx');
+assert.ok(publicShell.includes('<SiteFooter'), 'PublicShell renders shared SiteFooter');
+assert.ok(siteFooter.includes('mt-auto border-t border-border'), 'SiteFooter must use mt-auto');
+assert.ok(siteFooter.includes('border-t border-border/70 pt-4'), 'SiteFooter must visually separate Disclaimer from copyright');
 console.log('[PASS] Track D: Footer Disclaimer spacing verified.');
 
 // Track E: Frontend Form Validation Simplification

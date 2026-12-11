@@ -117,7 +117,7 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
                       aria-selected={isActive}
                       onClick={() => setActiveIndex(idx)}
                       className={cn(
-                        "px-2.5 py-1.5 min-h-[36px] sm:min-h-0 flex items-center gap-1 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50",
+                        "px-2.5 py-2 sm:py-1.5 min-h-[44px] sm:min-h-0 flex items-center gap-1 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50",
                         isActive
                           ? "border-brand-teal text-brand-teal bg-surface font-bold"
                           : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface/60"

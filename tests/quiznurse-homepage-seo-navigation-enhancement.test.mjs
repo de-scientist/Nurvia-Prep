@@ -99,23 +99,28 @@ test("4. Care Plans page removes internal local-first development message while 
 });
 
 test("5. Public footers render only the approved QuizNurse legal statement", () => {
-  const publicFooterStart = publicShell.indexOf("<footer");
-  const publicFooterEnd = publicShell.indexOf("</footer>", publicFooterStart);
-  const publicFooterBlock = publicShell.slice(publicFooterStart, publicFooterEnd);
+  const siteFooterSrc = fs.readFileSync(
+    path.join(root, "src/components/layout/SiteFooter.tsx"),
+    "utf8"
+  );
   assert(
-    publicFooterBlock.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
-      publicFooterBlock.includes("Disclaimer:") &&
-      publicFooterBlock.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study."),
+    publicShell.includes("<SiteFooter") &&
+      siteFooterSrc.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
+      siteFooterSrc.includes("Disclaimer:") &&
+      siteFooterSrc.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study."),
     "PublicShell footer must contain exact approved legal statement"
   );
   assert(
-    !publicFooterBlock.includes("Exam Tracks") &&
-      !publicFooterBlock.includes("Platform Workspaces") &&
-      !publicFooterBlock.includes("Learning Tools"),
+    !siteFooterSrc.includes("Exam Tracks") &&
+      !siteFooterSrc.includes("Platform Workspaces") &&
+      !siteFooterSrc.includes("Learning Tools"),
     "PublicShell footer must not contain extra navigation columns"
   );
   assert(
-    webFooter.includes(APPROVED_LEGAL_FOOTER) && !webFooter.includes("Exam Tracks"),
+    webFooter.includes("SiteFooter") &&
+      siteFooterSrc.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
+      siteFooterSrc.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.") &&
+      !webFooter.includes("Exam Tracks"),
     "(web) footer must contain only the approved legal statement"
   );
 });

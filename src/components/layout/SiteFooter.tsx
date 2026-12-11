@@ -66,8 +66,7 @@ export function SiteFooter({
           >
             <p className="text-xs leading-relaxed text-foreground-muted">
               <span className="font-semibold text-foreground-secondary">Disclaimer:</span>{" "}
-              QuizNurse is an independent educational prep platform and is not affiliated with or
-              endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
+              QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.
             </p>
           </div>
         </div>

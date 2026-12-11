@@ -79,7 +79,7 @@ test('4. Metadata and error boundaries exist for QuizNurse routes', () => {
 
 test('5. PublicShell footer separates copyright and disclaimer cleanly', () => {
   const shellSrc = fs.readFileSync(
-    path.join(rootDir, 'src', 'components', 'layout', 'public-shell.tsx'),
+    path.join(rootDir, 'src', 'components', 'layout', 'SiteFooter.tsx'),
     'utf8'
   );
   assert.match(shellSrc, /QuizNurse\. All rights reserved\./);
