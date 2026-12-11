@@ -33,6 +33,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/editorial-policy",
     "/blog",
     "/pages/about-us",
+    "/pages/contact-us",
     "/community",
     "/faq",
     "/qotd",
@@ -152,5 +153,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Graceful degradation
   }
 
-  return entries.slice(0, MAX_SITEMAP_URLS);
+  const seen = new Set<string>();
+  const deduped: MetadataRoute.Sitemap = [];
+  for (const entry of entries) {
+    if (
+      entry.url.startsWith(baseUrl) &&
+      !seen.has(entry.url)
+    ) {
+      seen.add(entry.url);
+      deduped.push(entry);
+    }
+  }
+
+  return deduped.slice(0, MAX_SITEMAP_URLS);
 }

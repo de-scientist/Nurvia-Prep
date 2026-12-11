@@ -12,8 +12,10 @@ function safeDecode(v: string): string {
 
 export function middleware(req: NextRequest) {
   const rawHost = (req.headers.get("host") || req.nextUrl.host || "").split(":")[0].toLowerCase();
+  const forwardedProto = (req.headers.get("x-forwarded-proto") || "").split(",")[0].trim().toLowerCase();
+  const isLocalHost = rawHost === "localhost" || rawHost === "127.0.0.1";
   const isProd = process.env.NODE_ENV === "production" && process.env.VERCEL_ENV !== "preview";
-  if (isProd && rawHost === "quiznurse.com") {
+  if (isProd && !isLocalHost && (rawHost === "quiznurse.com" || forwardedProto === "http")) {
     const canonicalUrl = new URL(
       `${req.nextUrl.pathname}${req.nextUrl.search}`,
       "https://www.quiznurse.com"
