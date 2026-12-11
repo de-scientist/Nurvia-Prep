@@ -84,6 +84,22 @@ export function ReviewRationaleBox({
   const modelAnswer = (question.correctAnswerMeta?.modelAnswerHtml || "").trim();
   const explanationImages = question.correctAnswerMeta?.explanationImages || [];
 
+  const hasCanonicalAnswerKey = React.useMemo(() => {
+    const meta = question.correctAnswerMeta;
+    return Boolean(
+      question.options.some((o) => o.isCorrect === true) ||
+        question.matrix?.cells?.some((c) => c.isCorrect === true) ||
+        (meta?.correctOptionIds && meta.correctOptionIds.length > 0) ||
+        (meta?.correctMediaIds && meta.correctMediaIds.length > 0) ||
+        (meta?.correctCellIds && meta.correctCellIds.length > 0) ||
+        (meta?.correctOrderIds && meta.correctOrderIds.length > 0) ||
+        (meta?.correctMatches && Object.keys(meta.correctMatches).length > 0) ||
+        (meta?.correctBlanks && Object.keys(meta.correctBlanks).length > 0) ||
+        Boolean(meta?.expectedNumeric && meta.expectedNumeric.trim()) ||
+        Boolean(modelAnswer)
+    );
+  }, [question.options, question.matrix, question.correctAnswerMeta, modelAnswer]);
+
   const hasAnyOptionRationale = question.options.some(
     (o) => Boolean(o.specificRationale && o.specificRationale.trim())
   );
@@ -210,6 +226,19 @@ export function ReviewRationaleBox({
           )}
         </div>
       </header>
+
+      {/* Canonical Answer Key Unavailable Notice */}
+      {!hasCanonicalAnswerKey && (
+        <div
+          role="status"
+          className="flex items-start gap-2 rounded-lg border border-amber-300/80 dark:border-amber-700/60 bg-amber-50/80 dark:bg-amber-950/30 px-3 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200"
+        >
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+          <span>
+            Authoritative canonical answer key is currently unavailable for this item. Your submitted response is not treated as the answer key.
+          </span>
+        </div>
+      )}
 
       {/* Primary Clinical Rationale */}
       {rationaleText ? (

@@ -1005,6 +1005,7 @@ export async function ensureAttemptLoaded(
     examId: parsed.examGuidId,
     session: learner.session,
     siteMeta,
+    deliveryMode: preferredMode ?? undefined,
     attemptNumber: parsed.attemptNumber,
   });
 
