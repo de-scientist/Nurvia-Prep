@@ -144,6 +144,24 @@ export async function checkAttemptEntitlementOrTrial(options: {
 
   // scope === 'tutor_action'
   if (questionId) {
+    if (Array.isArray(attempt.questions) && attempt.questions.length > 0) {
+      const qIndex = attempt.questions.findIndex((item) => item.id === questionId);
+      if (qIndex >= 10) {
+        return {
+          allowed: false,
+          status: 403,
+          errorCode: 'TRIAL_EXHAUSTED',
+          message:
+            'You have completed your 10 free questions for this exam. Subscribe to unlock question 11 onward.',
+          freeTrialExhausted: true,
+          pathway: attempt.pathway,
+          examId: attempt.examId,
+          remaining: 0,
+          totalAnswered: 10,
+        };
+      }
+    }
+
     const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId, attempt.examId);
     if (canAnswer.allowed) {
       return {

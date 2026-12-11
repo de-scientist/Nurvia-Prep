@@ -64,7 +64,8 @@ export async function GET(
       learner,
       attempt: loaded.attempt,
       mode: 'Tutor',
-      scope: 'session',
+      scope: 'tutor_action',
+      questionId,
       siteMeta,
     });
     if (!access.allowed) {

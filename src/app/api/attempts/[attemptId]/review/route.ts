@@ -17,6 +17,17 @@ export async function GET(
     );
   }
 
+  if (learner.emailVerified === false) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Email verification is required before accessing examination reviews.',
+        errorCode: 'UNVERIFIED_EMAIL',
+      },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   const { attemptId } = await context.params;
   const siteMeta = extractSiteMetadataFromRequestHeaders(
     request.headers,
@@ -56,6 +67,21 @@ export async function GET(
     isSuperadmin: learner.role === 'Superadmin',
     isEmailVerified: Boolean(learner.emailVerified),
   });
+
+  if (!entitlement.allowed) {
+    const isCrossPathwayMismatch =
+      entitlement.status === 'Active' && entitlement.errorCode === 'ENTITLEMENT_LACKING';
+    if (entitlement.status !== 'None' && !isCrossPathwayMismatch) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: entitlement.reason || 'Active subscription required to access examination review.',
+          errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
+        },
+        { status: 403, headers: NO_STORE_HEADERS }
+      );
+    }
+  }
 
   const payload =
     !entitlement.allowed && result.data?.reviewQuestions
