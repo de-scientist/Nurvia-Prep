@@ -111,13 +111,13 @@ export function MatrixGridRenderer({
         )}
 
         {/* Mobile Stacked Card Layout (<640px) — zero clipping at 320px–430px */}
-        <div className="sm:hidden space-y-3 min-w-0" data-matrix-mobile-cards="true">
+        <div className="sm:hidden space-y-2.5 min-w-0" data-matrix-mobile-cards="true">
           {Array.from({ length: rowCount }).map((_, rIdx) => {
             const rowLabel = matrix.rowHeaders[rIdx] || `Row ${rIdx + 1}`;
             return (
               <fieldset
                 key={rIdx}
-                className="rounded-xl border border-border bg-background p-3 space-y-2.5 min-w-0"
+                className="rounded-md border border-border bg-background p-2.5 space-y-2 min-w-0"
               >
                 <legend className="text-xs font-semibold text-foreground leading-snug break-words w-full pb-1.5 border-b border-border/70">
                   <RichQuestionContent content={rowLabel} as="span" />
@@ -198,12 +198,12 @@ export function MatrixGridRenderer({
         </div>
 
         {/* Tablet & Desktop Semantic Matrix Table (>=640px) */}
-        <div className="hidden sm:block rounded-xl border border-border overflow-hidden bg-background min-w-0">
+        <div className="hidden sm:block rounded-md border border-border overflow-hidden bg-background min-w-0">
           <div className="overflow-x-auto" tabIndex={0} role="region" aria-label={matrix.title || "Clinical matrix table"}>
             <table className="w-full text-xs">
               <thead>
-                <tr className="bg-surface-muted border-b border-border text-foreground font-semibold">
-                  <th scope="col" className="p-2.5 sm:p-3 text-left min-w-[140px] sm:min-w-[180px]">
+                <tr className="bg-surface-muted/80 border-b border-border text-foreground font-semibold">
+                  <th scope="col" className="px-3 py-2 text-left min-w-[140px] sm:min-w-[180px]">
                     {matrix.topLeftCell ? (
                       <RichQuestionContent content={matrix.topLeftCell} as="span" />
                     ) : (
@@ -211,7 +211,7 @@ export function MatrixGridRenderer({
                     )}
                   </th>
                   {Array.from({ length: colCount }).map((_, cIdx) => (
-                    <th key={cIdx} scope="col" className="p-3 text-center whitespace-normal sm:whitespace-nowrap">
+                    <th key={cIdx} scope="col" className="px-3 py-2 text-center whitespace-normal sm:whitespace-nowrap">
                       {matrix.columnHeaders[cIdx] ? (
                         <RichQuestionContent content={matrix.columnHeaders[cIdx]} as="span" />
                       ) : (
@@ -221,10 +221,10 @@ export function MatrixGridRenderer({
                   ))}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
+              <tbody className="divide-y divide-border/80">
                 {Array.from({ length: rowCount }).map((_, rIdx) => (
                   <tr key={rIdx} className="hover:bg-surface-muted/40 transition-colors">
-                    <th scope="row" className="p-3 text-left text-foreground font-medium align-middle">
+                    <th scope="row" className="px-3 py-2 text-left text-foreground font-medium align-middle">
                       {matrix.rowHeaders[rIdx] ? (
                         <RichQuestionContent content={matrix.rowHeaders[rIdx]} />
                       ) : (
@@ -263,7 +263,7 @@ export function MatrixGridRenderer({
                       }
 
                       return (
-                        <td key={cell.id} className={cn("p-2 sm:p-3 text-center align-middle", tdClass)}>
+                        <td key={cell.id} className={cn("px-2.5 py-2 text-center align-middle", tdClass)}>
                           <div className="inline-flex flex-col items-center gap-1">
                             <label className="inline-flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center cursor-pointer">
                               <input

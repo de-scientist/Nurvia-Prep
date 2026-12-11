@@ -67,66 +67,89 @@ export function CaseStudyRenderer(props: CaseStudyRendererProps) {
     }
   }, [caseId, exhibits.length, activeIndex]);
 
-  const activeExhibit = exhibits[activeIndex] ?? exhibits[0];
-  const hasCaseContext =
-    !suppressCaseContext &&
-    (exhibits.length > 0 || Boolean(question.metaStem?.trim()));
+  const hasExhibits = !suppressCaseContext && exhibits.length > 0;
+  const cleanMetaStem =
+    question.metaStem &&
+    question.metaStem.trim() !== "" &&
+    question.metaStem.trim() !== question.stem?.trim() &&
+    !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
+      question.metaStem.replace(/<[^>]+>/g, "").trim()
+    )
+      ? question.metaStem.trim()
+      : null;
 
   const innerContent = children ?? (
     <SingleChoiceRenderer {...props} hideRationaleBox />
   );
 
   return (
-    <div className="space-y-4">
-      <div className={cn("grid grid-cols-1 gap-4 min-w-0", hasCaseContext && "lg:grid-cols-12")}>
-        {hasCaseContext && (
-          <div className="lg:col-span-5 min-w-0 space-y-2.5">
-            <div className="rounded-lg border border-border bg-surface overflow-hidden shadow-xs">
-              <div className="bg-surface-muted border-b border-border px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                  <ClipboardList className="w-4 h-4 shrink-0 text-brand-teal" /> Clinical Case Exhibits
+    <div className="space-y-3">
+      <div className={cn("grid grid-cols-1 gap-3 min-w-0", hasExhibits && "lg:grid-cols-12")}>
+        {hasExhibits && (
+          <div className="lg:col-span-5 min-w-0 space-y-2">
+            <div
+              data-testid="clinical-case-exhibits"
+              className="rounded-md border border-border bg-surface overflow-hidden shadow-xs"
+            >
+              <div className="bg-surface-muted/80 border-b border-border px-2.5 py-1.5 flex flex-wrap items-center justify-between gap-1.5">
+                <span className="text-[11px] font-bold text-foreground flex items-center gap-1.5">
+                  <ClipboardList className="w-3.5 h-3.5 shrink-0 text-brand-teal" /> Clinical Case Exhibits
                 </span>
-                <Badge variant="outline" className="text-[10px] shrink-0">
-                  {exhibits.length > 0 ? `${exhibits.length} Exhibit${exhibits.length > 1 ? "s" : ""}` : "Case Context"}
+                <Badge variant="outline" className="text-[10px] rounded px-1.5 py-0 shrink-0">
+                  {exhibits.length} Exhibit{exhibits.length > 1 ? "s" : ""}
                 </Badge>
               </div>
 
-              {exhibits.length > 0 && (
-                <div className="flex flex-nowrap border-b border-border text-xs font-semibold overflow-x-auto no-scrollbar">
-                  {exhibits.map((ex, idx) => {
-                    const tabKey = ex.id ? `exhibit-id-${ex.id}` : `exhibit-idx-${idx}`;
-                    return (
-                      <button
-                        key={tabKey}
-                        type="button"
-                        onClick={() => setActiveIndex(idx)}
-                        className={cn(
-                          "px-3 py-2.5 sm:py-2 min-h-[44px] sm:min-h-0 flex items-center gap-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0",
-                          activeIndex === idx
-                            ? "border-brand-teal text-brand-teal bg-surface"
-                            : "border-transparent text-foreground-secondary hover:text-foreground"
-                        )}
-                      >
-                        <FileText className="w-3.5 h-3.5 shrink-0" />
-                        <span>{ex.title || `Exhibit ${idx + 1}`}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
+              <div
+                role="tablist"
+                aria-label="Clinical case exhibits"
+                className="flex flex-nowrap border-b border-border text-[11px] font-semibold overflow-x-auto no-scrollbar bg-surface-muted/30"
+              >
+                {exhibits.map((ex, idx) => {
+                  const tabKey = ex.id ? `exhibit-id-${ex.id}` : `exhibit-idx-${idx}`;
+                  const isActive = activeIndex === idx;
+                  return (
+                    <button
+                      key={tabKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => setActiveIndex(idx)}
+                      className={cn(
+                        "px-2.5 py-1.5 min-h-[36px] sm:min-h-0 flex items-center gap-1 border-b-2 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50",
+                        isActive
+                          ? "border-brand-teal text-brand-teal bg-surface font-bold"
+                          : "border-transparent text-foreground-secondary hover:text-foreground hover:bg-surface/60"
+                      )}
+                    >
+                      <FileText className="w-3 h-3 shrink-0" />
+                      <span>{ex.title || `Exhibit ${idx + 1}`}</span>
+                    </button>
+                  );
+                })}
+              </div>
 
-              <div className="p-3.5 sm:p-4 text-xs leading-relaxed bg-background/50 min-h-[140px] min-w-0 text-foreground-secondary space-y-3">
+              <div
+                role="tabpanel"
+                className="p-2.5 sm:p-3 text-xs leading-relaxed bg-background/60 min-h-[100px] min-w-0 text-foreground-secondary space-y-2"
+              >
                 {activeExhibit ? (
                   <RichQuestionContent content={activeExhibit.content} />
-                ) : question.metaStem ? (
-                  <RichQuestionContent content={question.metaStem} />
                 ) : null}
               </div>
             </div>
           </div>
         )}
 
-        <div className={cn(hasCaseContext ? "lg:col-span-7" : "w-full", "min-w-0 space-y-4")}>
+        <div className={cn(hasExhibits ? "lg:col-span-7" : "w-full", "min-w-0 space-y-3")}>
+          {cleanMetaStem && (
+            <RichQuestionContent
+              content={cleanMetaStem}
+              as="div"
+              data-testid="meta-question-instruction"
+              className="text-xs sm:text-sm italic font-medium text-[#1D4ED8] dark:text-blue-300 leading-snug"
+            />
+          )}
           {innerContent}
         </div>
       </div>

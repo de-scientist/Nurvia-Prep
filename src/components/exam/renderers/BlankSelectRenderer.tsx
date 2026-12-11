@@ -101,7 +101,7 @@ export function BlankSelectRenderer({
     const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
 
     return (
-      <span key={instanceKey} className="inline-flex flex-wrap items-center gap-1.5 align-middle mx-1 my-0.5">
+      <span key={instanceKey} className="inline-flex flex-wrap items-center gap-1 align-baseline mx-1 my-0.5">
         <select
           id={`blank-${question.id}-${blankKey}`}
           aria-label={`Blank ${blankKey} completion choice`}
@@ -109,7 +109,7 @@ export function BlankSelectRenderer({
           value={selectedOptId || (selectedOpt?.id ?? "")}
           onChange={(e) => handleSelect(blankKey, e.target.value)}
           className={cn(
-            "min-h-[38px] max-w-full rounded-lg border px-2.5 py-1 text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
+            "min-h-[32px] sm:min-h-[34px] max-w-full rounded-md border px-2 py-0.5 text-xs sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
             isReview
               ? isBlankCorrect
                 ? "border-emerald-500 text-emerald-900 dark:text-emerald-100 bg-emerald-50/70 dark:bg-emerald-950/30"
@@ -181,13 +181,16 @@ export function BlankSelectRenderer({
   return (
     <div className="space-y-3">
       {hasInlinePlaceholders ? (
-        <div className="rounded-lg border border-border bg-surface-muted/40 p-3.5 text-sm text-foreground leading-relaxed">
+        <div
+          data-testid="inline-blank-select-passage"
+          className="rounded-md border border-border bg-surface-muted/40 p-3 text-sm text-foreground leading-relaxed"
+        >
           {renderInlinePassage()}
         </div>
       ) : (
         question.blankSelectPassage &&
         question.blankSelectPassage !== question.stem && (
-          <div className="rounded-lg border border-border bg-surface-muted/50 p-3.5 text-sm text-foreground leading-relaxed">
+          <div className="rounded-md border border-border bg-surface-muted/50 p-3 text-sm text-foreground leading-relaxed">
             <RichQuestionContent content={question.blankSelectPassage} />
           </div>
         )
@@ -205,7 +208,7 @@ export function BlankSelectRenderer({
             <div
               key={blankKey}
               className={cn(
-                "rounded-xl border p-3.5 sm:p-4 transition-colors space-y-2",
+                "rounded-md border p-3 transition-colors space-y-2",
                 isReview
                   ? isBlankCorrect
                     ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30"

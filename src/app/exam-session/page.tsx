@@ -1776,19 +1776,6 @@ function ExamSessionContent() {
               </div>
             </div>
 
-            {q.metaStem &&
-              q.metaStem.trim() !== "" &&
-              q.metaStem.trim() !== q.stem?.trim() &&
-              !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
-                q.metaStem.replace(/<[^>]+>/g, "").trim()
-              ) && (
-                <RichQuestionContent
-                  content={q.metaStem}
-                  as="div"
-                  className="text-sm italic font-medium text-blue-700 dark:text-blue-300 leading-relaxed"
-                />
-              )}
-
             <RichQuestionContent
               content={q.stem}
               as="h2"
@@ -1798,16 +1785,16 @@ function ExamSessionContent() {
             {q.exhibits &&
               q.exhibits.length > 0 &&
               !isCaseStudyQuestion(q.questionType) && (
-                <div className="rounded-xl border border-border bg-surface-muted overflow-hidden text-xs">
-                  <div className="bg-surface border-b border-border px-3 py-2 flex items-center gap-1.5 font-bold text-foreground">
+                <div className="rounded-md border border-border bg-surface-muted overflow-hidden text-xs">
+                  <div className="bg-surface border-b border-border px-2.5 py-1.5 flex items-center gap-1.5 font-bold text-foreground text-[11px]">
                     <ClipboardList className="w-3.5 h-3.5 text-brand-teal" />
                     <span>EHR Clinical Exhibits ({normalizeExhibits(q.exhibits).length})</span>
                   </div>
-                  <div className="p-3 space-y-2">
+                  <div className="p-2.5 space-y-2">
                     {normalizeExhibits(q.exhibits).map((exh, eIdx) => (
                       <div
                         key={exh.id ? `ehr-exh-${exh.id}` : `ehr-exh-idx-${eIdx}`}
-                        className="rounded-lg border border-border/70 bg-surface p-2.5 space-y-1"
+                        className="rounded-md border border-border/70 bg-surface p-2.5 space-y-1"
                       >
                         <p className="font-semibold text-foreground flex items-center gap-1 text-[11px]">
                           <FileText className="w-3 h-3 text-brand-teal" /> {exh.title}
@@ -1820,6 +1807,21 @@ function ExamSessionContent() {
                     ))}
                   </div>
                 </div>
+              )}
+
+            {!isCaseStudyQuestion(q.questionType) &&
+              q.metaStem &&
+              q.metaStem.trim() !== "" &&
+              q.metaStem.trim() !== q.stem?.trim() &&
+              !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
+                q.metaStem.replace(/<[^>]+>/g, "").trim()
+              ) && (
+                <RichQuestionContent
+                  content={q.metaStem}
+                  as="div"
+                  data-testid="meta-question-instruction"
+                  className="text-xs sm:text-sm italic font-medium text-[#1D4ED8] dark:text-blue-300 leading-snug"
+                />
               )}
           </div>
 
