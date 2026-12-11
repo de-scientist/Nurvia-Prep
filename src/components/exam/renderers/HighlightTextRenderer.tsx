@@ -60,9 +60,9 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
     selectedIds.length > 0 || question.options.some((opt) => opt.wasSelected === true);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {question.highlightPassage && question.highlightPassage !== question.stem && (
-        <div className="rounded-xl border border-border bg-surface-muted/40 p-4 text-sm text-foreground leading-relaxed">
+        <div className="rounded-md border border-border bg-surface-muted/40 p-2.5 text-xs sm:text-sm text-foreground leading-snug">
           <RichQuestionContent content={question.highlightPassage} />
         </div>
       )}
@@ -77,7 +77,7 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-background p-3">
+      <div className="flex flex-wrap gap-1.5 rounded-md border border-border bg-background p-2.5">
         {question.options.map((opt) => {
           const active = selectedIds.includes(opt.id) || opt.wasSelected === true;
           let cls =

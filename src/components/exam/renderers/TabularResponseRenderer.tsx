@@ -17,7 +17,7 @@ export function TabularResponseRenderer(props: QuestionRendererProps) {
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {question.matrix && question.matrix.rowHeaders.length > 0 && (
         <div className="rounded-md border border-border overflow-x-auto bg-background">
           <table className="w-full text-xs">
@@ -55,7 +55,7 @@ export function TabularResponseRenderer(props: QuestionRendererProps) {
       )}
 
       {tableExhibits.map((ex, idx) => (
-        <div key={ex.id || idx} className="rounded-md border border-border bg-surface p-3 min-w-0 space-y-1.5">
+        <div key={ex.id || idx} className="rounded-md border border-border bg-surface p-2.5 min-w-0 space-y-1">
           {ex.title && (
             <p className="text-xs font-bold text-foreground uppercase tracking-wide">{ex.title}</p>
           )}

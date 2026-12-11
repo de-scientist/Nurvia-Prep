@@ -172,7 +172,7 @@ export const QuestionRendererRegistry: React.FC<QuestionRendererProps> = (props)
   );
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       {content}
       {isReview && !hideRationaleBox && (
         <ReviewRationaleBox

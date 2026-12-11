@@ -82,11 +82,11 @@ export function MultipleResponseRenderer({
   const showSataGuidanceBanner = !hideSataCount || isReview;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {showSataGuidanceBanner && (
       <div
         className={cn(
-          "flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg border text-xs font-medium transition-colors",
+          "flex flex-wrap items-center justify-between gap-2 px-2.5 py-1.5 rounded-md border text-xs font-medium transition-colors",
           validation.requiredCount !== null
             ? validation.isValid
               ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300"
@@ -132,7 +132,7 @@ export function MultipleResponseRenderer({
       )}
 
       {isCaseBased ? (
-        <div className="space-y-2">
+        <div className="space-y-1.5">
           {isReview &&
             !question.options.some(
               (opt) =>
@@ -244,7 +244,7 @@ export function MultipleResponseRenderer({
           </div>
         </div>
       ) : (
-      <div className="space-y-2">
+      <div className="space-y-1.5">
         {isReview &&
           !question.options.some(
             (opt) =>
@@ -296,7 +296,7 @@ export function MultipleResponseRenderer({
                   }
                 }}
                 className={cn(
-                  "w-full min-h-[48px] text-left p-2.5 sm:p-3 rounded-lg border text-sm transition-all flex items-start gap-3",
+                  "w-full min-h-[48px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",
                   disabled && "cursor-default",
                   borderClass
                 )}
