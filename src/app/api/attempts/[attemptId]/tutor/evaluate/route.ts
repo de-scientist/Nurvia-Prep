@@ -127,7 +127,25 @@ export async function POST(
         );
       }
 
-      const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId);
+      const qIndex = loaded.attempt.questions.findIndex((item) => item.id === questionId);
+      if (qIndex >= 10) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'You have completed your 10 free questions for this exam. Subscribe to unlock question 11 onward.',
+            errorCode: 'TRIAL_EXHAUSTED',
+            freeTrialExhausted: true,
+            pathway: loaded.attempt.pathway,
+            examId: loaded.attempt.examId,
+            remaining: 0,
+            totalAnswered: 10,
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId, loaded.attempt.examId);
       if (!canAnswer.allowed) {
         return NextResponse.json(
           {
@@ -174,8 +192,8 @@ export async function POST(
 
   let trialStatus: TrialAllowanceStatus | undefined;
   if (!isTerminal && !isSubscribed) {
-    recordValidAnsweredQuestion(learner.userId, questionId, body.responseJson);
-    trialStatus = getLearnerTrialStatus(learner.userId);
+    recordValidAnsweredQuestion(learner.userId, questionId, body.responseJson, loaded.attempt.examId);
+    trialStatus = getLearnerTrialStatus(learner.userId, loaded.attempt.examId);
   }
 
   return NextResponse.json(

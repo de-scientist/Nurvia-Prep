@@ -31,6 +31,7 @@ export async function GET(request: NextRequest) {
   const mode: SubscriptionMode =
     modeParam === 'Tutor' ? 'Tutor' : modeParam === 'Review' ? 'Review' : 'Exam';
   const pathway = request.nextUrl.searchParams.get('pathway') || undefined;
+  const examId = request.nextUrl.searchParams.get('examId') || undefined;
 
   const siteMeta = extractSiteMetadataFromRequestHeaders(
     request.headers,
@@ -47,7 +48,7 @@ export async function GET(request: NextRequest) {
   });
 
   const learnerKey = learner?.userId || learner?.email || session.castoBadge || '';
-  const trial = getLearnerTrialStatus(learnerKey);
+  const trial = getLearnerTrialStatus(learnerKey, examId);
 
   // Detect cross-pathway mismatch (e.g. active RN subscriber selecting LPN, or active LPN subscriber selecting RN)
   const normRequestedPathway =

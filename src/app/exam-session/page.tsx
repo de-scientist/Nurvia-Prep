@@ -281,6 +281,9 @@ function ExamSessionContent() {
   const [isTrialSession, setIsTrialSession] = React.useState<boolean>(false);
   const [trialQuestionsRemaining, setTrialQuestionsRemaining] = React.useState<number | null>(null);
   const [isTrialGateOpen, setIsTrialGateOpen] = React.useState<boolean>(false);
+  const [isFreeLimited, setIsFreeLimited] = React.useState<boolean>(false);
+  const [totalExamQuestions, setTotalExamQuestions] = React.useState<number | null>(null);
+  const hasTriggeredTenthGateRef = React.useRef<boolean>(false);
   const [unfinishedChoiceAttemptId, setUnfinishedChoiceAttemptId] = React.useState<string | null>(null);
   const [isAttemptChoiceBusy, setIsAttemptChoiceBusy] = React.useState(false);
   const attemptChoiceBusyRef = React.useRef(false);
@@ -750,6 +753,8 @@ function ExamSessionContent() {
     }
     if (data.modePermissions) setModePermissions(data.modePermissions);
     if (data.configuredQuestionCount) setConfiguredQuestionCount(data.configuredQuestionCount);
+    setIsFreeLimited(Boolean(data.isFreeLimited));
+    setTotalExamQuestions(typeof data.totalExamQuestions === "number" ? data.totalExamQuestions : null);
     if (Array.isArray(data.integrityWarnings)) setIntegrityWarnings(data.integrityWarnings);
 
     if (data.questions && data.questions.length > 0) {
@@ -1432,6 +1437,17 @@ function ExamSessionContent() {
 
   const navigateToNextQuestion = async () => {
     if (isQuestionNavInFlightRef.current) return;
+    if (
+      isFreeLimited &&
+      currentIndex >= questions.length - 1 &&
+      (totalExamQuestions ?? questions.length) > questions.length
+    ) {
+      if (!hasTriggeredTenthGateRef.current) {
+        hasTriggeredTenthGateRef.current = true;
+      }
+      setIsTrialGateOpen(true);
+      return;
+    }
     const nextIndex = computeBoundedQuestionIndex(currentIndex, questions.length, "next");
     if (nextIndex === currentIndex) return;
     if (!canAdvancePastCurrentQuestion(nextIndex)) return;
@@ -1693,8 +1709,8 @@ function ExamSessionContent() {
         }}
         className="scroll-mt-28"
       >
-        <Card className="p-3.5 sm:p-4 space-y-3">
-          <div className="space-y-2">
+        <Card className="p-3 sm:p-3.5 space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-foreground-muted">
               <span className="font-semibold text-brand-teal">
                 Item {index + 1}
@@ -2099,25 +2115,53 @@ function ExamSessionContent() {
               </div>
             )}
 
-            <ReviewWorkspace
-              questions={reviewQuestionsList}
-              activeFilter={reviewFilter}
-              onFilterChange={setReviewFilter}
-              layout={layout}
-              allowLayoutSwitching={layoutPolicy !== "AllInOneOnly" && layoutPolicy !== "SequentialOnly"}
-              onLayoutChange={(next) => setLayout(next)}
-              currentQuestionId={
-                currentQ?.id || reviewQuestionsList[0]?.questionId || ""
-              }
-              onSelectQuestion={(qid) => {
-                const idx = questions.findIndex((q) => q.id === qid);
-                if (idx >= 0) setCurrentIndex(idx);
-              }}
-              flaggedMap={flags}
-              canAskTutor={stageAvailability.tutor.canEnter}
-              onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
-              onBackToResults={submittedResult ? () => transitionToStage("results") : undefined}
-            />
+            {questions.length === 0 ? (
+              <Card
+                data-testid="review-empty-state"
+                className="p-6 sm:p-8 text-center space-y-3 border-blue-500/25 bg-surface"
+              >
+                <h2 className="font-brand text-base sm:text-lg font-bold text-foreground">
+                  No Attempt Available to Review Yet
+                </h2>
+                <p className="text-xs sm:text-sm text-foreground-secondary max-w-md mx-auto leading-relaxed">
+                  You haven&apos;t answered any questions in this examination yet. Start Exam Mode or Tutor Mode to complete your first 10 free questions, then return here to review your responses and rationales.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
+                  {examIdParam && (
+                    <Link href={`/exam-session?examId=${encodeURIComponent(examIdParam)}&mode=Exam&layout=Sequential${pathway ? `&pathway=${encodeURIComponent(pathway)}` : ""}`}>
+                      <Button size="sm" className="bg-brand-teal hover:bg-brand-tealDark text-white text-xs">
+                        Start Exam Mode
+                      </Button>
+                    </Link>
+                  )}
+                  <Link href="/learner/exams">
+                    <Button variant="outline" size="sm" className="text-xs">
+                      Return to Library
+                    </Button>
+                  </Link>
+                </div>
+              </Card>
+            ) : (
+              <ReviewWorkspace
+                questions={reviewQuestionsList}
+                activeFilter={reviewFilter}
+                onFilterChange={setReviewFilter}
+                layout={layout}
+                allowLayoutSwitching={layoutPolicy !== "AllInOneOnly" && layoutPolicy !== "SequentialOnly"}
+                onLayoutChange={(next) => setLayout(next)}
+                currentQuestionId={
+                  currentQ?.id || reviewQuestionsList[0]?.questionId || ""
+                }
+                onSelectQuestion={(qid) => {
+                  const idx = questions.findIndex((q) => q.id === qid);
+                  if (idx >= 0) setCurrentIndex(idx);
+                }}
+                flaggedMap={flags}
+                canAskTutor={stageAvailability.tutor.canEnter}
+                onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
+                onBackToResults={submittedResult ? () => transitionToStage("results") : undefined}
+              />
+            )}
           </div>
         )}
 
@@ -2203,7 +2247,7 @@ function ExamSessionContent() {
                       variant="outline"
                       size="sm"
                       disabled={currentIndex === 0}
-                      aria-keyshortcuts="ArrowLeft ArrowUp"
+                      aria-keyshortcuts="ArrowLeft"
                       onClick={() => void navigateToPreviousQuestion()}
                       className="text-xs gap-1 min-h-[40px] sm:min-h-0 bg-[#C58B43] hover:bg-[#A67232] text-[#193B42] border-[#B07834] font-semibold shadow-xs focus-visible:ring-2 focus-visible:ring-[#C58B43]/60 disabled:opacity-45 disabled:bg-[#C58B43]/60 dark:bg-[#C58B43] dark:hover:bg-[#A67232] dark:text-[#10262B] dark:border-[#C58B43]"
                     >
@@ -2212,16 +2256,19 @@ function ExamSessionContent() {
 
                     <Button
                       size="sm"
-                      disabled={currentIndex === questions.length - 1}
-                      aria-keyshortcuts="ArrowRight ArrowDown"
+                      disabled={
+                        currentIndex === questions.length - 1 ||
+                        (isFreeLimited && currentIndex >= 9)
+                      }
+                      aria-keyshortcuts="ArrowRight"
                       onClick={() => void navigateToNextQuestion()}
-                      className="text-xs gap-1 min-h-[40px] sm:min-h-0 ml-auto sm:ml-0 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal"
+                      className="text-xs gap-1 min-h-[40px] sm:min-h-0 ml-auto sm:ml-0 bg-brand-navy hover:bg-brand-navyDeep text-white dark:bg-brand-teal disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       Next Item <ChevronRight className="w-4 h-4" />
                     </Button>
 
                     <span className="hidden lg:inline-flex items-center text-[11px] text-foreground-muted ml-1">
-                      Use ← ↑ / → ↓ keys
+                      Use ← / → keys
                     </span>
                   </div>
 
@@ -2238,9 +2285,38 @@ function ExamSessionContent() {
                     )}
                     <span className="text-xs font-medium text-foreground-muted hidden sm:inline-block">
                       Question {currentIndex + 1} of {questions.length}
+                      {isFreeLimited && totalExamQuestions && totalExamQuestions > questions.length
+                        ? ` (${totalExamQuestions} total)`
+                        : ""}
                     </span>
                   </div>
                 </div>
+
+                {isFreeLimited &&
+                  currentIndex === questions.length - 1 &&
+                  (totalExamQuestions ?? questions.length) > questions.length && (
+                    <div
+                      data-testid="sequential-free-limit-banner"
+                      className="rounded-xl border border-[#0A6265]/30 bg-[#F1F6F4] dark:bg-[#193B42]/40 p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+                    >
+                      <div className="space-y-0.5">
+                        <p className="font-bold text-[#193B42] dark:text-[#F1F6F4]">
+                          You&apos;ve reached the 10-question free access limit for this exam.
+                        </p>
+                        <p className="text-foreground-secondary">
+                          Review your 10 questions or subscribe to unlock questions 11–{totalExamQuestions}.
+                        </p>
+                      </div>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => setIsTrialGateOpen(true)}
+                        className="shrink-0 bg-[#0A6265] hover:bg-[#193B42] text-white text-xs font-semibold"
+                      >
+                        Subscribe Now
+                      </Button>
+                    </div>
+                  )}
               </>
             ) : (
               <>
@@ -2264,6 +2340,69 @@ function ExamSessionContent() {
                     );
                     return renderAssessmentQuestion(q, idx, false, isSharedContinuation);
                   })}
+
+                  {isFreeLimited && (totalExamQuestions ?? questions.length) > questions.length && (
+                    <div data-testid="all-in-one-free-gate" className="relative space-y-4">
+                      {/* Non-interactive blurred placeholder cards for gated questions 11+ (no protected content sent from server) */}
+                      <div
+                        aria-hidden="true"
+                        className="space-y-3 pointer-events-none select-none blur-[5px] opacity-55"
+                      >
+                        {Array.from({
+                          length: Math.min((totalExamQuestions ?? questions.length) - questions.length, 3),
+                        }).map((_, bIdx) => (
+                          <Card key={`locked-q-${bIdx}`} className="p-4 space-y-2.5 border-border/70">
+                            <div className="text-xs font-semibold text-brand-teal">
+                              Item {questions.length + bIdx + 1} of {totalExamQuestions}
+                            </div>
+                            <div className="h-4 w-3/4 rounded bg-foreground/15" />
+                            <div className="h-3.5 w-1/2 rounded bg-foreground/10" />
+                            <div className="space-y-1.5 pt-1">
+                              <div className="h-8 w-full rounded-md border border-border bg-surface-muted/60" />
+                              <div className="h-8 w-full rounded-md border border-border bg-surface-muted/60" />
+                              <div className="h-8 w-full rounded-md border border-border bg-surface-muted/60" />
+                            </div>
+                          </Card>
+                        ))}
+                      </div>
+
+                      <div className="rounded-xl border border-[#0A6265]/35 bg-[#F1F6F4] dark:bg-[#193B42]/90 p-5 text-center space-y-3 shadow-md">
+                        <h3 className="font-brand text-base sm:text-lg font-bold text-[#193B42] dark:text-[#F1F6F4]">
+                          You&apos;ve completed your 10 free questions.
+                        </h3>
+                        <p className="text-xs sm:text-sm text-foreground-secondary max-w-md mx-auto">
+                          Review the questions you&apos;ve attempted or subscribe to continue your preparation with the full exam ({totalExamQuestions} questions).
+                        </p>
+                        <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                              const firstQ = questions[0];
+                              if (firstQ) allInOneRefs.current[firstQ.id]?.scrollIntoView({ behavior: "smooth" });
+                            }}
+                            className="text-xs border-blue-600/35 bg-blue-500/10 text-blue-800 hover:bg-blue-500/20 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200"
+                          >
+                            Review 10 Questions
+                          </Button>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => setIsTrialGateOpen(true)}
+                            className="text-xs bg-[#0A6265] hover:bg-[#193B42] text-white font-semibold"
+                          >
+                            Subscribe Now
+                          </Button>
+                          <Link href="/learner/exams">
+                            <Button variant="outline" size="sm" className="text-xs">
+                              Return to Library
+                            </Button>
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </>
             )}
@@ -2364,6 +2503,10 @@ function ExamSessionContent() {
             ? `${window.location.pathname}${window.location.search}`
             : undefined
         }
+        onReviewQuestions={() => {
+          setIsTrialGateOpen(false);
+          setCurrentIndex(0);
+        }}
         onClose={() => setIsTrialGateOpen(false)}
       />
     </ExamShell>

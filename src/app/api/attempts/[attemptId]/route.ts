@@ -87,12 +87,27 @@ export async function GET(
   }
 
   const sanitized = attemptStore.sanitizeForActiveSession(loaded.attempt);
+  const totalExamQuestions = sanitized.questions.length;
+  const isFreeLimited = !access.isSubscribed;
+  const responseData = isFreeLimited
+    ? {
+        ...sanitized,
+        questions: sanitized.questions.slice(0, 10),
+        isFreeLimited: true,
+        freeAccessLimit: 10,
+        totalExamQuestions,
+      }
+    : {
+        ...sanitized,
+        isFreeLimited: false,
+        totalExamQuestions,
+      };
 
   return NextResponse.json(
     {
       success: true,
-      message: 'Attempt state retrieved.',
-      data: sanitized,
+      message: 'Active examination attempt retrieved.',
+      data: responseData,
     },
     { headers: NO_STORE_HEADERS }
   );

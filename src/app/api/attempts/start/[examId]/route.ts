@@ -129,7 +129,7 @@ export async function POST(
   });
 
   if (!entitlement.allowed) {
-    const trial = getLearnerTrialStatus(learner.userId);
+    const trial = getLearnerTrialStatus(learner.userId, loaded.examId);
     const isCrossPathwayMismatch =
       entitlement.status === 'Active' && entitlement.errorCode === 'ENTITLEMENT_LACKING';
     // Allow start if learner is unsubscribed OR accessing cross-pathway exam within the server-enforced 10-question free allowance
@@ -258,12 +258,27 @@ export async function POST(
 
   attemptStore.setAttempt(storedAttempt);
   const sanitized = attemptStore.sanitizeForActiveSession(storedAttempt);
+  const isFreeLimited = !entitlement.allowed;
+  const totalExamQuestions = sanitized.questions.length;
+  const responseData = isFreeLimited
+    ? {
+        ...sanitized,
+        questions: sanitized.questions.slice(0, 10),
+        isFreeLimited: true,
+        freeAccessLimit: 10,
+        totalExamQuestions,
+      }
+    : {
+        ...sanitized,
+        isFreeLimited: false,
+        totalExamQuestions,
+      };
 
   return NextResponse.json(
     {
       success: true,
-      message: 'Examination attempt started successfully.',
-      data: sanitized,
+      message: 'Examination session initialized.',
+      data: responseData,
     },
     { headers: NO_STORE_HEADERS }
   );

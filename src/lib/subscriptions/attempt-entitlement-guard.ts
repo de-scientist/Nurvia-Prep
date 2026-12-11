@@ -101,7 +101,7 @@ export async function checkAttemptEntitlementOrTrial(options: {
     };
   }
 
-  const trial = getLearnerTrialStatus(learner.userId);
+  const trial = getLearnerTrialStatus(learner.userId, attempt.examId);
 
   if (scope === 'submit') {
     return {
@@ -144,7 +144,7 @@ export async function checkAttemptEntitlementOrTrial(options: {
 
   // scope === 'tutor_action'
   if (questionId) {
-    const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId);
+    const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId, attempt.examId);
     if (canAnswer.allowed) {
       return {
         allowed: true,

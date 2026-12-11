@@ -106,7 +106,25 @@ async function handleAutosave(
         );
       }
 
-      const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId);
+      const qIndex = loaded.attempt.questions.findIndex((item) => item.id === questionId);
+      if (qIndex >= 10) {
+        return NextResponse.json(
+          {
+            success: false,
+            message:
+              'You have completed your 10 free questions for this exam. Subscribe to unlock question 11 onward.',
+            errorCode: 'TRIAL_EXHAUSTED',
+            freeTrialExhausted: true,
+            pathway: loaded.attempt.pathway,
+            examId: loaded.attempt.examId,
+            remaining: 0,
+            totalAnswered: 10,
+          },
+          { status: 403, headers: NO_STORE_HEADERS }
+        );
+      }
+
+      const canAnswer = canLearnerAnswerQuestion(learner.userId, questionId, loaded.attempt.examId);
       if (!canAnswer.allowed) {
         return NextResponse.json(
           {
@@ -297,8 +315,8 @@ async function handleAutosave(
     if (!isSubscribed) {
       // Count trial usage ONLY after backend persistence succeeds (or for non-numeric cached sessions)
       // so upstream 401/403/502 sync failures never consume a learner's free-trial allowance.
-      recordValidAnsweredQuestion(learner.userId, questionId, responseJson);
-      trialStatus = getLearnerTrialStatus(learner.userId);
+      recordValidAnsweredQuestion(learner.userId, questionId, responseJson, loaded.attempt.examId);
+      trialStatus = getLearnerTrialStatus(learner.userId, loaded.attempt.examId);
     }
 
     raw.isDurableBackendSynced = raw.isDurableBackendSynced || backendSynced;

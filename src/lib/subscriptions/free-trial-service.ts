@@ -167,11 +167,18 @@ export function normalizeLearnerKey(userIdOrEmail: string): string {
   return String(userIdOrEmail || "").trim().toLowerCase();
 }
 
+export function normalizeTrialScopeKey(userIdOrEmail: string, examId?: string): string {
+  const userKey = normalizeLearnerKey(userIdOrEmail);
+  if (!userKey) return "";
+  const normalizedExamId = typeof examId === "string" ? examId.trim().toLowerCase() : "";
+  return normalizedExamId ? `${userKey}::exam::${normalizedExamId}` : userKey;
+}
+
 /**
- * Retrieves the authoritative trial allowance status for a learner.
+ * Retrieves the authoritative trial allowance status for a learner (per exam when examId is provided).
  */
-export function getLearnerTrialStatus(userIdOrEmail: string): TrialAllowanceStatus {
-  const key = normalizeLearnerKey(userIdOrEmail);
+export function getLearnerTrialStatus(userIdOrEmail: string, examId?: string): TrialAllowanceStatus {
+  const key = normalizeTrialScopeKey(userIdOrEmail, examId);
   if (!key) {
     // Fail-closed: an unresolved or empty learner identity must never be granted free allowance
     return {
@@ -207,7 +214,8 @@ export function getLearnerTrialStatus(userIdOrEmail: string): TrialAllowanceStat
  */
 export function canLearnerAnswerQuestion(
   userIdOrEmail: string,
-  questionId: string
+  questionId: string,
+  examId?: string
 ): {
   allowed: boolean;
   isExistingQuestion: boolean;
@@ -215,8 +223,8 @@ export function canLearnerAnswerQuestion(
   remaining: number;
   isExhausted: boolean;
 } {
-  const key = normalizeLearnerKey(userIdOrEmail);
-  const status = getLearnerTrialStatus(key);
+  const key = normalizeTrialScopeKey(userIdOrEmail, examId);
+  const status = getLearnerTrialStatus(userIdOrEmail, examId);
   const registry = getTrialRegistry();
   const state = registry.get(key);
   const isExisting = Boolean(state && state.answeredQuestions.has(String(questionId).trim()));
@@ -248,7 +256,8 @@ export function canLearnerAnswerQuestion(
 export function recordValidAnsweredQuestion(
   userIdOrEmail: string,
   questionId: string,
-  responseJson: string | null | undefined
+  responseJson: string | null | undefined,
+  examId?: string
 ): {
   newlyCounted: boolean;
   totalAnswered: number;
@@ -256,7 +265,7 @@ export function recordValidAnsweredQuestion(
   isExhausted: boolean;
   isAllowed: boolean;
 } {
-  const key = normalizeLearnerKey(userIdOrEmail);
+  const key = normalizeTrialScopeKey(userIdOrEmail, examId);
   if (!key) {
     // Fail-closed: unresolved learner identity must not be granted trial access
     return {
@@ -337,10 +346,10 @@ export function recordValidAnsweredQuestion(
 /**
  * Resets a learner's trial data (for testing purposes only).
  */
-export function __resetLearnerTrialForTesting(userIdOrEmail?: string): void {
+export function __resetLearnerTrialForTesting(userIdOrEmail?: string, examId?: string): void {
   const registry = getTrialRegistry();
   if (userIdOrEmail) {
-    registry.delete(normalizeLearnerKey(userIdOrEmail));
+    registry.delete(normalizeTrialScopeKey(userIdOrEmail, examId));
   } else {
     registry.clear();
   }

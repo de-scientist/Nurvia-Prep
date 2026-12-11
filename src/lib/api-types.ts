@@ -421,6 +421,9 @@ export interface StartAttemptResultDto {
   totalQuestions: number;
   configuredQuestionCount?: number;
   loadedQuestionCount?: number;
+  isFreeLimited?: boolean;
+  freeAccessLimit?: number;
+  totalExamQuestions?: number;
   deliveryMode: 'Exam' | 'Tutor';
   layoutMode: ExamLayout;
   allowedLayouts: ExamLayoutPolicy;
@@ -528,6 +531,9 @@ export interface ExamReviewContentDto {
   timeLimitMinutes: number;
   configuredQuestionCount?: number;
   loadedQuestionCount?: number;
+  isFreeLimited?: boolean;
+  freeAccessLimit?: number;
+  totalExamQuestions?: number;
   modePermissions?: ExamModePermissionsDto;
   reviewReleased: boolean;
   questions: ReviewQuestionDto[];
