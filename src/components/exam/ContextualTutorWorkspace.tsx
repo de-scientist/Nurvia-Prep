@@ -438,17 +438,13 @@ export function ContextualTutorWorkspace({
           </h2>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={onReturnToReview}>
-            <ArrowLeft className="w-4 h-4 mr-1.5" />
-            {returnLabel || `Return to Question #${questionNumber} in Review`}
-          </Button>
-          {onBackToResults && (
+        {onBackToResults && (
+          <div className="flex flex-wrap items-center gap-2">
             <Button variant="ghost" size="sm" onClick={onBackToResults}>
               Results
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Explicit Separation / Non-Mutation Notice */}
@@ -897,6 +893,21 @@ export function ContextualTutorWorkspace({
           </div>
         </form>
       </section>
+
+      {/* Bottom Back to Assessment / Return Action */}
+      <div className="flex justify-start pt-2 pb-4">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="tutor-back-to-assessment"
+          onClick={onReturnToReview}
+          className="w-full sm:w-auto min-h-[44px] sm:min-h-[38px] px-4 bg-[#C58B43]/15 hover:bg-[#C58B43]/25 text-[#193B42] border border-[#C58B43]/60 dark:bg-[#C58B43]/20 dark:hover:bg-[#C58B43]/30 dark:text-[#F5EDE2] dark:border-[#C58B43]/70 font-semibold shadow-xs focus-visible:ring-2 focus-visible:ring-[#C58B43]"
+        >
+          <ArrowLeft className="w-4 h-4 mr-1.5" />
+          {returnLabel || `Return to Question #${questionNumber} in Review`}
+        </Button>
+      </div>
     </div>
   );
 }
