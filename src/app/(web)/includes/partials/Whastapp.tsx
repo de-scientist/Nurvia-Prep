@@ -7,7 +7,10 @@ const WHATSAPP_MESSAGE = 'Hello, I need help with my exam preparation.';
 
 export default function Whastapp() {
   const pathname = usePathname();
-  if (pathname?.startsWith('/pages/heed/relative')) {
+  if (
+    pathname?.startsWith('/pages/heed/relative') ||
+    pathname?.startsWith('/pages/about-us')
+  ) {
     return null;
   }
 

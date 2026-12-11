@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import { ArrowUp } from 'lucide-react';
 
 export default function ScrollToTopButton() {
+  const pathname = usePathname();
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -12,7 +14,11 @@ export default function ScrollToTopButton() {
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    if (pathname?.startsWith('/pages/about-us')) {
+    return null;
+  }
+
+  return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const scrollToTop = () => {
@@ -21,6 +27,10 @@ export default function ScrollToTopButton() {
       behavior: 'smooth',
     });
   };
+
+  if (pathname?.startsWith('/pages/about-us')) {
+    return null;
+  }
 
   return (
     <button

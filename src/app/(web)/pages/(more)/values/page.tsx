@@ -127,8 +127,8 @@ export default function AboutPage() {
                     </p>
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
                         {[
-                            { initials: "SK", name: "Skew Blanc", role: "Founder & CEO" },
-                            { initials: "AM", name: "Alex M.", role: "Lead Engineer" },
+                            { initials: "RS", name: "Rhenis State", role: "Founder & Platform Lead" },
+                            { initials: "MK", name: "Mark K.", role: "Lead Engineer" },
                             { initials: "JR", name: "Jamie R.", role: "Head of Design" },
                             { initials: "TC", name: "Taylor C.", role: "Content Lead" },
                         ].map(({ initials, name, role }) => (
