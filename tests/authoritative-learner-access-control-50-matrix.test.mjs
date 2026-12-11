@@ -326,7 +326,7 @@ await test('23. Selecting Tutor Mode immediately triggers the subscription gate'
 
 await test('24. Other protected learning modes also trigger the subscription gate', () => {
   const actionsComp = fs.readFileSync(path.join(ROOT, 'src/components/study/StudySetCardActions.tsx'), 'utf8');
-  assert.ok(actionsComp.includes('mode === "Exam"') || actionsComp.includes('mode: "Exam" | "Tutor"'), 'Guards all protected modes');
+  assert.ok(actionsComp.includes('mode === "Exam"') || actionsComp.includes('mode: "Exam" | "Review" | "Tutor"') || actionsComp.includes('mode: "Exam" | "Tutor"'), 'Guards all protected modes');
 });
 
 await test('25. The subscription gate directs the learner to /learner/subscription', () => {

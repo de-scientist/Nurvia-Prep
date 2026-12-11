@@ -385,7 +385,7 @@ describe('Phase E3 — Priorities 4, 7 & 8: Responsive Matrix, Desktop Header & 
     assert.ok(matrixSrc.includes('scope="col"') && matrixSrc.includes('scope="row"'), 'Matrix table must include scope attributes');
 
     const caseStudySrc = readRel('src/components/exam/renderers/CaseStudyRenderer.tsx');
-    assert.ok(caseStudySrc.includes('lg:col-span-7') && caseStudySrc.includes('min-w-0'), 'CaseStudyRenderer grid columns must include min-w-0');
+    assert.ok(caseStudySrc.includes('flex-col') && caseStudySrc.includes('min-w-0') && !caseStudySrc.includes('lg:grid-cols-12'), 'CaseStudyRenderer must stack exhibits above questions with min-w-0');
 
     const shellSrc = readRel('src/components/layout/exam-shell.tsx');
     assert.ok(shellSrc.includes('<h1 '), 'ExamShell must render examTitle as semantic h1');

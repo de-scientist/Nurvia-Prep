@@ -326,12 +326,12 @@ runTest(47, "If not backend-supported, Foundational is removed", () => {
 
 runTest(48, "Start Exam buttons are more compact", () => {
   assert.ok(setActionsSrc.includes("h-7.5"), "Exam Mode button height reduced to h-7.5");
-  assert.ok(setActionsSrc.includes("px-2.5 py-1"), "Exam Mode button padding reduced to px-2.5 py-1");
+  assert.ok(setActionsSrc.includes("px-1 sm:px-2 py-1"), "Exam Mode button padding is compact");
 });
 
 runTest(49, "Tutor Mode buttons are more compact", () => {
   assert.ok(setActionsSrc.includes("h-7.5"), "Tutor Mode button height reduced to h-7.5");
-  assert.ok(setActionsSrc.includes("px-2.5 py-1"), "Tutor Mode button padding reduced to px-2.5 py-1");
+  assert.ok(setActionsSrc.includes("px-1 sm:px-2 py-1"), "Tutor Mode button padding is compact");
 });
 
 runTest(50, "Both actions preserve their existing functionality and authorization rules", () => {

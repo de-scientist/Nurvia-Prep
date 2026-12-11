@@ -108,13 +108,13 @@ assert.ok(!studySetCardSrc.includes("line-clamp-2"), "StudySetCard title must wr
 assert.ok(studySetCardSrc.includes("dark:border-brand-teal/25"), "StudySetCard must preserve dark-mode Clinical Warmth classes");
 
 const actionsSrc = readRel("src/components/study/StudySetCardActions.tsx");
-assert.ok(actionsSrc.includes("Tutor Mode") && actionsSrc.includes("Exam Mode"), "Exam cards must preserve exactly Exam Mode and Tutor Mode");
-assert.ok(!actionsSrc.includes("Practice Mode") && !actionsSrc.includes("Review Mode"), "Exam cards must not add Practice or Review buttons");
-assert.ok(actionsSrc.includes("grid grid-cols-2 gap-1 sm:gap-1.5"), "Exam Mode and Tutor Mode must remain side by side in a 2-column CTA grid on mobile");
+assert.ok(actionsSrc.includes("Exam Mode") && actionsSrc.includes("Review") && actionsSrc.includes("Tutor Mode"), "Exam cards must include Exam Mode, Review, and Tutor Mode");
+assert.ok(!actionsSrc.includes("Practice Mode"), "Exam cards must not add Practice buttons");
+assert.ok(actionsSrc.includes("grid grid-cols-3 gap-1 sm:gap-1.5"), "Exam Mode, Review, and Tutor Mode must sit in a 3-column CTA grid");
 assert.ok(!actionsSrc.includes("grid-cols-1 sm:grid-cols-2"), "Exam card CTAs must not stack vertically on mobile");
 assert.ok(actionsSrc.includes("w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5"), "Exam card CTAs must use 38px mobile height and retain compact desktop height");
 assert.ok(!actionsSrc.includes("min-h-[44px]"), "Exam card CTAs must not retain previous 44px mobile height");
-assert.ok(actionsSrc.includes("px-1 sm:px-2.5 py-1"), "Exam card CTAs must use compact mobile horizontal padding");
+assert.ok(actionsSrc.includes("px-1 sm:px-2 py-1"), "Exam card CTAs must use compact mobile horizontal padding");
 assert.ok(actionsSrc.includes("leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap"), "Exam card CTAs must center labels and prevent 320px horizontal clipping");
 assert.ok(actionsSrc.includes("bg-brand-teal hover:bg-brand-tealDark text-white"), "Exam Mode must retain primary teal visual hierarchy");
 assert.ok(actionsSrc.includes("border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs"), "Tutor Mode must retain secondary translucent teal visual hierarchy");

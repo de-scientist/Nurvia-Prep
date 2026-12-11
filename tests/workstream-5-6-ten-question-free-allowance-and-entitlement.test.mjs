@@ -219,8 +219,8 @@ async function runTests() {
     path.resolve(repoRoot, "src/components/exam/TrialSubscriptionGateModal.tsx"),
     "utf8"
   );
-  assert.ok(modalSource.includes("CHOOSE YOUR LEARNING PATHWAY") || modalSource.includes("Subscription Required") || modalSource.includes("Free Learning Allowance Completed"), "modal must present subscription gate");
-  assert.ok(modalSource.includes("10 Free Questions") || modalSource.includes("10 free trial questions"), "modal must mention 10 free questions");
+  assert.ok(modalSource.includes("10 Free Questions Completed") || modalSource.includes("Subscription Required") || modalSource.includes("Free Learning Allowance Completed"), "modal must present subscription gate");
+  assert.ok(modalSource.includes("10 free questions") || modalSource.includes("10 Free Questions"), "modal must mention 10 free questions");
 
   console.log("✔ Frontend Exam Session and Trial Gate Modal wiring verified");
   console.log("=== ALL WORKSTREAM 5 & 6 TESTS PASSED ===");
