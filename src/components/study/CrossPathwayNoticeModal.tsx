@@ -12,7 +12,7 @@ export interface CrossPathwayNoticeState {
   freeQuestionsRemaining: number;
   freeQuestionLimit: number;
   examTitle: string;
-  mode: "Exam" | "Tutor";
+  mode: "Exam" | "Tutor" | "Review";
   destinationHref: string;
   upgradeHref: string;
 }

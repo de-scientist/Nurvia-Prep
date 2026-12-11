@@ -71,13 +71,14 @@ export function StudySetCardActions({
   const router = useRouter();
   const { status, user, verificationStatus, recheckVerification } = useAuth();
   const feedback = useFeedback();
-  const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Tutor" | null>(null);
+  const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Review" | "Tutor" | null>(null);
   const [crossPathwayNotice, setCrossPathwayNotice] = React.useState<CrossPathwayNoticeState | null>(null);
 
   const canExam = isModeEnabled(studySet.modeAllowed, "Exam");
+  const canReview = isModeEnabled(studySet.modeAllowed, "Review");
   const canTutor = isModeEnabled(studySet.modeAllowed, "Tutor");
 
-  const handleLaunchMode = async (mode: "Exam" | "Tutor", e: React.MouseEvent) => {
+  const handleLaunchMode = async (mode: "Exam" | "Review" | "Tutor", e: React.MouseEvent) => {
     e.preventDefault();
     const resolvedLayout =
       studySet.allowedLayouts === "AllInOneOnly" ? "AllInOne" : "Sequential";
@@ -152,10 +153,19 @@ export function StudySetCardActions({
     setCheckingMode(mode);
     try {
       const data = await fetchSubscriptionStatus({
-        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`,
+        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}&examId=${encodeURIComponent(studySet.id)}`,
       });
 
       if (data.success && data.allowed) {
+        router.push(destination);
+        return;
+      }
+
+      // Free learners can always review their permitted first 10 attempted questions per eligible exam
+      if (
+        mode === "Review" &&
+        (data.status === "None" || data.errorCode === "NO_SUBSCRIPTION" || data.crossPathwayTrialEligible)
+      ) {
         router.push(destination);
         return;
       }
@@ -219,7 +229,75 @@ export function StudySetCardActions({
 
   return (
     <>
-      <div className="grid grid-cols-2 gap-1 sm:gap-1.5 pt-2 border-t border-border/60 w-full min-w-0">
+      <div className="grid grid-cols-3 gap-1 sm:gap-1.5 pt-2 border-t border-border/60 w-full min-w-0">
+      {canExam ? (
+        <Link
+          href={buildStudySessionHref(studySet.id, "Exam", studySet.allowedLayouts)}
+          onClick={(e) => handleLaunchMode("Exam", e)}
+          className="block w-full min-w-0"
+        >
+          <Button
+            size="sm"
+            disabled={checkingMode !== null}
+            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
+          >
+            {checkingMode === "Exam" ? (
+              <>
+                <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
+                Verifying…
+              </>
+            ) : (
+              "Exam Mode"
+            )}
+          </Button>
+        </Link>
+      ) : (
+        <Button
+          type="button"
+          size="sm"
+          disabled
+          title="Exam mode is not enabled for this examination."
+          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap opacity-50 cursor-not-allowed"
+        >
+          Exam Mode
+        </Button>
+      )}
+
+      {canReview ? (
+        <Link
+          href={buildStudySessionHref(studySet.id, "Review", studySet.allowedLayouts)}
+          onClick={(e) => handleLaunchMode("Review", e)}
+          className="block w-full min-w-0"
+        >
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={checkingMode !== null}
+            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-blue-600/35 bg-blue-500/10 text-blue-800 shadow-2xs transition-colors hover:bg-blue-500/20 hover:border-blue-600/60 hover:text-blue-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200 dark:hover:bg-blue-500/25 dark:hover:border-blue-400/60 dark:hover:text-blue-100"
+          >
+            {checkingMode === "Review" ? (
+              <>
+                <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
+                Verifying…
+              </>
+            ) : (
+              "Review"
+            )}
+          </Button>
+        </Link>
+      ) : (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled
+          title="Review mode is not enabled for this examination."
+          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-border bg-surface-muted text-foreground-muted shadow-none disabled:opacity-60 cursor-not-allowed"
+        >
+          Review
+        </Button>
+      )}
+
       {canTutor ? (
         <Link
           href={buildStudySessionHref(studySet.id, "Tutor", studySet.allowedLayouts)}
@@ -230,7 +308,7 @@ export function StudySetCardActions({
             variant="outline"
             size="sm"
             disabled={checkingMode !== null}
-            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-colors hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-colors hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
           >
             {checkingMode === "Tutor" ? (
               <>
@@ -249,42 +327,9 @@ export function StudySetCardActions({
           size="sm"
           disabled
           title="Tutor mode is not enabled for this examination."
-          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed"
+          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed"
         >
           Tutor Mode
-        </Button>
-      )}
-
-      {canExam ? (
-        <Link
-          href={buildStudySessionHref(studySet.id, "Exam", studySet.allowedLayouts)}
-          onClick={(e) => handleLaunchMode("Exam", e)}
-          className="block w-full min-w-0"
-        >
-          <Button
-            size="sm"
-            disabled={checkingMode !== null}
-            className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
-          >
-            {checkingMode === "Exam" ? (
-              <>
-                <Loader2 className="mr-1 h-3 w-3 shrink-0 animate-spin" />
-                Verifying…
-              </>
-            ) : (
-              "Exam Mode"
-            )}
-          </Button>
-        </Link>
-      ) : (
-        <Button
-          type="button"
-          size="sm"
-          disabled
-          title="Exam mode is not enabled for this examination."
-          className="w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 px-1 sm:px-2.5 py-1 text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap opacity-50 cursor-not-allowed"
-        >
-          Exam Mode
         </Button>
       )}
       </div>

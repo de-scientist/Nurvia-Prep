@@ -3,6 +3,7 @@ import { NO_STORE_HEADERS, resolveAttemptLearner } from '@/lib/attempts/auth-hel
 import { attemptStore } from '@/lib/attempts/attempt-store';
 import { ensureAttemptLoaded } from '@/lib/attempts/live-exam-loader';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
+import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
 
 export async function GET(
   request: NextRequest,
@@ -47,13 +48,31 @@ export async function GET(
     );
   }
 
+  const entitlement = await verifyLearnerEntitlement({
+    session: learner.session,
+    mode: 'Review',
+    pathway: loaded.attempt.pathway,
+    siteMeta,
+    isSuperadmin: learner.role === 'Superadmin',
+    isEmailVerified: Boolean(learner.emailVerified),
+  });
+
+  const payload =
+    !entitlement.allowed && result.data?.reviewQuestions
+      ? {
+          ...result.data,
+          reviewQuestions: result.data.reviewQuestions.slice(0, 10),
+          isFreeLimited: true,
+        }
+      : result.data;
+
   return NextResponse.json(
     {
       success: true,
       message: result.data?.reviewReleased
         ? 'Graded examination review retrieved.'
         : 'Graded attempt summary retrieved; detailed answer key review is disabled by exam policy.',
-      data: result.data,
+      data: payload,
     },
     { headers: NO_STORE_HEADERS }
   );

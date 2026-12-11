@@ -77,19 +77,6 @@ export async function GET(
     isEmailVerified: Boolean(learner.emailVerified),
   });
 
-  if (!entitlement.allowed) {
-    return NextResponse.json(
-      {
-        success: false,
-        message:
-          entitlement.reason ||
-          'An active subscription is required to access review questions and rationales.',
-        errorCode: entitlement.errorCode || 'ENTITLEMENT_LACKING',
-      },
-      { status: 403, headers: NO_STORE_HEADERS }
-    );
-  }
-
   if (!loaded.modePermissions.canReview) {
     return NextResponse.json(
       {
@@ -103,7 +90,39 @@ export async function GET(
     );
   }
 
-  const reviewQuestions: ReviewQuestionDto[] = loaded.questions.map((q) => {
+  // Free learners can review only their attempted questions within the first 10 questions.
+  // Never expose questions 11 onward to an unentitled client.
+  const isFreeLimited = !entitlement.allowed;
+  const hasSavedResponses = Object.keys(loaded.savedResponses || {}).length > 0;
+  if (isFreeLimited && !hasSavedResponses) {
+    const emptyPayload: ExamReviewContentDto = {
+      examId: loaded.examId,
+      examTitle: loaded.examTitle,
+      pathway: loaded.pathway,
+      category: loaded.examCategory,
+      instructions: loaded.instructions,
+      timeLimitMinutes: loaded.timeLimitMinutes,
+      configuredQuestionCount: loaded.configuredQuestionCount,
+      loadedQuestionCount: 0,
+      modePermissions: loaded.modePermissions,
+      reviewReleased: false,
+      questions: [],
+    };
+    return NextResponse.json(
+      {
+        success: true,
+        message: 'No attempted questions found to review for this examination yet.',
+        data: emptyPayload,
+      },
+      { headers: NO_STORE_HEADERS }
+    );
+  }
+
+  const permittedQuestions = isFreeLimited
+    ? loaded.questions.slice(0, 10)
+    : loaded.questions;
+
+  const reviewQuestions: ReviewQuestionDto[] = permittedQuestions.map((q) => {
     const saved = loaded.savedResponses[q.id];
     const learnerResponse = saved?.responseJson ?? undefined;
     const isAnswered = isResponseAnswered(learnerResponse);
@@ -166,7 +185,7 @@ export async function GET(
     instructions: loaded.instructions,
     timeLimitMinutes: loaded.timeLimitMinutes,
     configuredQuestionCount: loaded.configuredQuestionCount,
-    loadedQuestionCount: loaded.loadedQuestionCount,
+    loadedQuestionCount: reviewQuestions.length,
     modePermissions: loaded.modePermissions,
     reviewReleased: true,
     questions: reviewQuestions,
