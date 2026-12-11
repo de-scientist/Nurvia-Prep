@@ -53,11 +53,19 @@ test('2. Public shell defines approved 9 navigation items in exact approved orde
     'Study',
     'Care Plans',
     'Mark K.',
-    'Community',
     'FAQ',
     'NCLEX',
-    'TEAS',
+    'ATI TEAS',
+    'HESI A2',
   ];
+
+  assert(!shellFile.includes('name: "Community"'), 'Community nav item must be removed from public-shell.tsx');
+  const routesFile = fs.readFileSync(path.join(webRoot, 'lib', 'routes.ts'), 'utf8');
+  assert(
+    shellFile.includes('https://prepford.com') ||
+      (shellFile.includes('ROUTES.nclexExternal') && routesFile.includes('https://prepford.com')),
+    'NCLEX nav item must point to https://prepford.com'
+  );
 
   let lastIndex = -1;
   for (const item of expectedItems) {

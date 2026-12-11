@@ -27,19 +27,20 @@ interface PublicNavItem {
   name: string;
   label?: string;
   href: string;
+  external?: boolean;
 }
 
-// Exactly 9 approved navigation items in exact approved order (Section 5.1)
+// Approved public navigation items in exact order
 const approvedNavItems: PublicNavItem[] = [
   { name: "Home", href: ROUTES.home },
   { name: "Exams", href: ROUTES.exams },
   { name: "Study", href: ROUTES.study },
   { name: "Care Plans", href: ROUTES.carePlans },
   { name: "Mark K.", href: ROUTES.markK },
-  { name: "Community", href: ROUTES.community },
   { name: "FAQ", href: ROUTES.faq },
-  { name: "NCLEX", label: "Licensure", href: ROUTES.nclex },
-  { name: "TEAS", href: ROUTES.teas },
+  { name: "NCLEX", href: ROUTES.nclexExternal, external: true },
+  { name: "ATI TEAS", href: ROUTES.teas },
+  { name: "HESI A2", href: ROUTES.hesiA2 },
 ];
 
 interface PublicShellProps {
@@ -115,27 +116,44 @@ export function PublicShell({ children }: PublicShellProps) {
             <Logo size="md" variant="full" />
           </div>
 
-          {/* Desktop Navigation — Exactly 9 Direct Items in Approved Order (No Dropdowns) */}
+          {/* Desktop Navigation — Direct Items in Approved Order (No Dropdowns) */}
           <nav
             className="hidden xl:flex items-center gap-1 lg:gap-1.5"
             aria-label="Main Navigation"
           >
             {approvedNavItems.map((item) => {
               const isActive =
-                item.href === "/"
+                !item.external &&
+                (item.href === "/"
                   ? pathname === "/"
-                  : pathname === item.href || (pathname ? pathname.startsWith(item.href + "/") : false);
+                  : pathname === item.href || (pathname ? pathname.startsWith(item.href + "/") : false));
+
+              const linkClasses = cn(
+                "px-2.5 py-1 sm:py-1.5 rounded-md text-xs lg:text-[13px] font-medium whitespace-nowrap transition-colors",
+                isActive
+                  ? "text-brand-teal dark:text-teal-400 font-bold bg-brand-teal/10"
+                  : "text-foreground-secondary hover:text-foreground hover:bg-surface-muted"
+              );
+
+              if (item.external) {
+                return (
+                  <a
+                    key={item.name}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClasses}
+                  >
+                    {item.label ?? item.name}
+                  </a>
+                );
+              }
 
               return (
                 <Link
                   key={item.name}
                   href={item.href}
-                  className={cn(
-                    "px-2.5 py-1 sm:py-1.5 rounded-md text-xs lg:text-[13px] font-medium whitespace-nowrap transition-colors",
-                    isActive
-                      ? "text-brand-teal dark:text-teal-400 font-bold bg-brand-teal/10"
-                      : "text-foreground-secondary hover:text-foreground hover:bg-surface-muted"
-                  )}
+                  className={linkClasses}
                   aria-current={isActive ? "page" : undefined}
                 >
                   {item.label ?? item.name}
@@ -236,27 +254,23 @@ export function PublicShell({ children }: PublicShellProps) {
             </button>
           </div>
 
-          {/* 9 Mobile Items in Exact Approved Order */}
           <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
             {approvedNavItems.map((item, idx) => {
               const isActive =
-                item.href === "/"
+                !item.external &&
+                (item.href === "/"
                   ? pathname === "/"
-                  : pathname === item.href || (pathname ? pathname.startsWith(item.href + "/") : false);
+                  : pathname === item.href || (pathname ? pathname.startsWith(item.href + "/") : false));
 
-              return (
-                <Link
-                  key={item.name}
-                  href={item.href}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={cn(
-                    "flex min-h-[44px] items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
-                    isActive
-                      ? "bg-brand-teal/10 text-brand-teal font-bold"
-                      : "text-foreground-secondary hover:text-foreground hover:bg-surface-muted"
-                  )}
-                  aria-current={isActive ? "page" : undefined}
-                >
+              const mobileLinkClasses = cn(
+                "flex min-h-[44px] items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                isActive
+                  ? "bg-brand-teal/10 text-brand-teal font-bold"
+                  : "text-foreground-secondary hover:text-foreground hover:bg-surface-muted"
+              );
+
+              const content = (
+                <>
                   <span className="flex items-center gap-2.5 min-w-0">
                     <span className="w-5 text-[11px] font-mono text-foreground-muted shrink-0">
                       0{idx + 1}
@@ -264,6 +278,33 @@ export function PublicShell({ children }: PublicShellProps) {
                     <span className="truncate">{item.label ?? item.name}</span>
                   </span>
                   <ArrowRight className="w-4 h-4 text-foreground-muted shrink-0" />
+                </>
+              );
+
+              if (item.external) {
+                return (
+                  <a
+                    key={item.name}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={mobileLinkClasses}
+                  >
+                    {content}
+                  </a>
+                );
+              }
+
+              return (
+                <Link
+                  key={item.name}
+                  href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={mobileLinkClasses}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {content}
                 </Link>
               );
             })}

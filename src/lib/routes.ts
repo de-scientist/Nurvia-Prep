@@ -16,7 +16,9 @@ export const ROUTES = {
   community: "/community",
   faq: "/faq",
   nclex: "/nclex",
+  nclexExternal: "https://prepford.com",
   teas: "/teas",
+  hesiA2: "/pages/exams/hesi-a2",
 
   // Additive Ecosystem Routes
   categories: "/community/categories",

@@ -71,16 +71,16 @@ const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
   CERTIFICATION: "certification",
 };
 
-const DIRECT_NAV_ITEMS = [
+const DIRECT_NAV_ITEMS: Array<{ name: string; href: string; external?: boolean }> = [
   { name: "Home", href: "/" },
   { name: "Exams", href: "/exams" },
   { name: "Study", href: "/study" },
   { name: "Care Plans", href: "/care-plans" },
   { name: "Mark K.", href: "/mark-k" },
-  { name: "Community", href: "/community" },
   { name: "FAQ", href: "/faq" },
-  { name: "Licensure", href: "/nclex" },
-  { name: "TEAS", href: "/teas" },
+  { name: "NCLEX", href: "https://prepford.com", external: true },
+  { name: "ATI TEAS", href: "/teas" },
+  { name: "HESI A2", href: "/pages/exams/hesi-a2" },
 ];
 
 const MORE_LINKS = [
@@ -217,21 +217,39 @@ export default function Navbar() {
           >
             {DIRECT_NAV_ITEMS.map((item) => {
               const isActive =
-                item.href === "/"
+                !item.external &&
+                (item.href === "/"
                   ? pathname === "/"
                   : pathname === item.href ||
-                    (pathname ? pathname.startsWith(item.href + "/") : false);
+                    (pathname ? pathname.startsWith(item.href + "/") : false));
+
+              const classes = `px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
+                isActive
+                  ? "text-[#0D9488] dark:text-teal-400 font-bold bg-[#0D9488]/10"
+                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+              }`;
+
+              if (item.external) {
+                return (
+                  <a
+                    key={item.name}
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => setActiveDropdown(null)}
+                    className={classes}
+                  >
+                    {item.name}
+                  </a>
+                );
+              }
 
               return (
                 <Link
                   key={item.name}
                   href={item.href}
                   onClick={() => setActiveDropdown(null)}
-                  className={`px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
-                    isActive
-                      ? "text-[#0D9488] dark:text-teal-400 font-bold bg-[#0D9488]/10"
-                      : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
-                  }`}
+                  className={classes}
                   aria-current={isActive ? "page" : undefined}
                 >
                   {item.name}
@@ -504,22 +522,20 @@ export default function Navbar() {
               <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
                 {DIRECT_NAV_ITEMS.map((item, idx) => {
                   const isActive =
-                    item.href === "/"
+                    !item.external &&
+                    (item.href === "/"
                       ? pathname === "/"
                       : pathname === item.href ||
-                        (pathname ? pathname.startsWith(item.href + "/") : false);
+                        (pathname ? pathname.startsWith(item.href + "/") : false));
 
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                        isActive
-                          ? "bg-[#0D9488]/10 text-[#0D9488] font-bold"
-                          : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
-                      }`}
-                    >
+                  const classes = `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                    isActive
+                      ? "bg-[#0D9488]/10 text-[#0D9488] font-bold"
+                      : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`;
+
+                  const inner = (
+                    <>
                       <span className="flex items-center gap-2.5">
                         <span className="w-5 text-[11px] font-mono text-slate-400">
                           0{idx + 1}
@@ -527,6 +543,32 @@ export default function Navbar() {
                         <span>{item.name}</span>
                       </span>
                       <ArrowRight className="w-4 h-4 text-slate-400" />
+                    </>
+                  );
+
+                  if (item.external) {
+                    return (
+                      <a
+                        key={item.name}
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={classes}
+                      >
+                        {inner}
+                      </a>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={classes}
+                    >
+                      {inner}
                     </Link>
                   );
                 })}

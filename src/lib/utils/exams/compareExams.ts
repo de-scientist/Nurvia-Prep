@@ -257,6 +257,33 @@ export function extractExamYear(item: {
   return 0;
 }
 
+/**
+ * Verifies whether an examination record belongs to 2026 based strictly on
+ * authoritative year metadata (`academicYear` or `year`).
+ * Never relies on title parsing or undated records.
+ */
+export function isVerified2026Exam(item: {
+  academicYear?: number | string | null;
+  year?: number | string | null;
+}): boolean {
+  const raw =
+    item.academicYear !== undefined && item.academicYear !== null
+      ? item.academicYear
+      : item.year;
+
+  if (typeof raw === "number") {
+    return Number.isFinite(raw) && raw === 2026;
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return false;
+    if (trimmed === "2026") return true;
+    const matches = Array.from(trimmed.matchAll(/\b(20\d\d)\b/g)).map((m) => Number(m[1]));
+    return matches.length > 0 && Math.max(...matches) === 2026;
+  }
+  return false;
+}
+
 export interface ExamBodyItem {
   title?: string | null;
   name?: string | null;

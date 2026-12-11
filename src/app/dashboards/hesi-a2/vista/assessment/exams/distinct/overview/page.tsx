@@ -5,6 +5,7 @@ import { Lock, X } from "lucide-react";
 import { useFlexPageClasp } from "@/lib/contexts/panel/layout/utils/FlexPageClasp";
 import { useNominalStrataExams } from "@/lib/hooks/nexus/strata/assessment/learning/exams/nominal/useNominalStrataExams";
 import type { StrataItem } from "@/lib/hooks/nexus/strata/assessment/learning/exams/nominal/useNominalStrataExams";
+import { isVerified2026Exam } from "@/lib/utils/exams/compareExams";
 import SearchBar from "@/lib/utils/data/SearchBar";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -143,18 +144,22 @@ export default function StrataExamsPage() {
     dynamicLearningStrataName, //Learning Strata Level
   });
 
-  const availableYears = useMemo(() => {
-    return Array.from(new Set(filteredExams.map((e) => e.year).filter((y): y is number => y != null)))
-      .sort((a, b) => b - a);
+  const verified2026Exams = useMemo(() => {
+    return filteredExams.filter(isVerified2026Exam);
   }, [filteredExams]);
+
+  const availableYears = useMemo(() => {
+    return Array.from(new Set(verified2026Exams.map((e) => e.year).filter((y): y is number => y != null)))
+      .sort((a, b) => b - a);
+  }, [verified2026Exams]);
 
   const availableSeasons = useMemo(() => {
-    return Array.from(new Set(filteredExams.map((e) => e.season).filter((s): s is string => !!s)))
+    return Array.from(new Set(verified2026Exams.map((e) => e.season).filter((s): s is string => !!s)))
       .sort((a, b) => (SEASON_ORDER[a.toLowerCase()] ?? 99) - (SEASON_ORDER[b.toLowerCase()] ?? 99));
-  }, [filteredExams]);
+  }, [verified2026Exams]);
 
   const visibleExams = useMemo(() => {
-    return filteredExams
+    return verified2026Exams
       .filter((e) => {
         const matchYear = activeYear === "all" || String(e.year) === activeYear;
         const matchSeason = activeSeason === "all" || e.season === activeSeason;
