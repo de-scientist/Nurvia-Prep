@@ -139,9 +139,9 @@ test('5. SeekModal and /api/seek handle stale requests, error vs empty states, a
 });
 
 test('6. Exam Mode & Tutor Mode arrow-key navigation rules and integrity', () => {
-  assert.equal(resolveArrowKeyDirection('ArrowDown'), 'next');
+  assert.equal(resolveArrowKeyDirection('ArrowDown'), null);
   assert.equal(resolveArrowKeyDirection('ArrowRight'), 'next');
-  assert.equal(resolveArrowKeyDirection('ArrowUp'), 'prev');
+  assert.equal(resolveArrowKeyDirection('ArrowUp'), null);
   assert.equal(resolveArrowKeyDirection('ArrowLeft'), 'prev');
   assert.equal(resolveArrowKeyDirection('Enter'), null);
 
@@ -161,6 +161,14 @@ test('6. Exam Mode & Tutor Mode arrow-key navigation rules and integrity', () =>
     true
   );
   assert.equal(
+    shouldIgnoreQuestionArrowKey({
+      tagName: 'BUTTON',
+      getAttribute: () => null,
+      closest: (sel) => (sel.includes('data-quiznurse-calculator') ? {} : null),
+    }),
+    true
+  );
+  assert.equal(
     shouldIgnoreQuestionArrowKey({ tagName: 'BUTTON', getAttribute: () => null, closest: () => null }),
     false
   );
@@ -174,6 +182,6 @@ test('6. Exam Mode & Tutor Mode arrow-key navigation rules and integrity', () =>
   assert.match(examSession, /event\.repeat/);
   assert.match(examSession, /navigateToPreviousQuestion/);
   assert.match(examSession, /navigateToNextQuestion/);
-  assert.match(examSession, /aria-keyshortcuts="ArrowLeft ArrowUp"/);
-  assert.match(examSession, /aria-keyshortcuts="ArrowRight ArrowDown"/);
+  assert.match(examSession, /aria-keyshortcuts="ArrowLeft"/);
+  assert.match(examSession, /aria-keyshortcuts="ArrowRight"/);
 });

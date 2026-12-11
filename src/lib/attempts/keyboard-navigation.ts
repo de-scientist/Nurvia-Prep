@@ -17,14 +17,13 @@ const INTERACTIVE_WIDGET_ROLES = new Set([
 
 /**
  * Maps supported arrow keys to sequential question navigation directions.
- * ArrowDown / ArrowRight -> next question; ArrowUp / ArrowLeft -> previous question.
+ * ArrowRight -> next question; ArrowLeft -> previous question.
+ * ArrowUp and ArrowDown are reserved for vertical page scrolling.
  */
 export function resolveArrowKeyDirection(key: string): QuestionArrowDirection | null {
   switch (key) {
-    case 'ArrowDown':
     case 'ArrowRight':
       return 'next';
-    case 'ArrowUp':
     case 'ArrowLeft':
       return 'prev';
     default:
@@ -84,7 +83,7 @@ export function shouldIgnoreQuestionArrowKey(target: EventTarget | null): boolea
   if (typeof el.closest === 'function') {
     if (
       el.closest(
-        'input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="searchbox"], [role="textbox"]'
+        'input, textarea, select, [contenteditable="true"], [contenteditable=""], [role="dialog"], [role="alertdialog"], [role="listbox"], [role="menu"], [role="combobox"], [role="slider"], [role="spinbutton"], [role="searchbox"], [role="textbox"], [data-quiznurse-calculator="true"]'
       )
     ) {
       return true;
