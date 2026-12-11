@@ -13,6 +13,11 @@ import { UserProfileDto } from "@/lib/api-types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, RefreshCw } from "lucide-react";
 import { DetailSkeleton } from "@/components/shared/feedback";
+import { countries } from "@/assets/data/countries";
+import {
+  mergeNameFieldsWithDisplayName,
+  resolveCountryFromProfileFields,
+} from "@/lib/utils/users/profileMapping";
 
 function formatRegistrationDate(rawTimestamp?: string | null): string {
   if (!rawTimestamp || typeof rawTimestamp !== "string") return "Unavailable";
@@ -76,14 +81,27 @@ export default function ProfilePage() {
       if (response.success && response.data) {
         loadedForUserRef.current = userKey;
         setProfile(response.data);
+        const mergedNames = mergeNameFieldsWithDisplayName({
+          firstName: response.data.firstName,
+          middleName: response.data.middleName,
+          lastName: response.data.lastName,
+          displayName: response.data.displayName,
+        });
+        const resolvedCountry = resolveCountryFromProfileFields(
+          {
+            country: response.data.country,
+            countryCode: (response.data as UserProfileDto & { countryCode?: string }).countryCode,
+          },
+          countries
+        );
         setFormData({
-          firstName: response.data.firstName || "",
-          middleName: response.data.middleName || "",
-          lastName: response.data.lastName || "",
+          firstName: mergedNames.firstName,
+          middleName: mergedNames.middleName,
+          lastName: mergedNames.lastName,
           displayName: response.data.displayName || "",
           biography: response.data.biography || "",
           phoneNumber: response.data.phoneNumber || "",
-          country: response.data.country || "",
+          country: resolvedCountry.country || response.data.country || "",
           city: response.data.city || "",
           professionalTitle: response.data.professionalTitle || "",
           organization: response.data.organization || "",

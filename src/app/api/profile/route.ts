@@ -14,6 +14,11 @@ import {
   validateSameOriginRequest,
 } from '@/lib/lexmacasto/session';
 import type { UserProfileDto } from '@/lib/api-types';
+import { countries } from '@/assets/data/countries';
+import {
+  mergeNameFieldsWithDisplayName,
+  resolveCountryFromProfileFields,
+} from '@/lib/utils/users/profileMapping';
 
 const NO_STORE_HEADERS = {
   'Cache-Control': 'no-store, no-cache, must-revalidate, private',
@@ -76,21 +81,31 @@ function mapRawUserToProfileDto(rawUser: LexmaCastoAuthUserRaw): UserProfileDto 
     pickString(raw, ['guidId', 'GuidId', 'userGuidId', 'UserGuidId', 'id', 'Id', 'userId', 'UserId']) || '';
   if (!userId) return null;
 
-  const firstName =
+  const rawFirstName =
     pickString(raw, ['firstName', 'FirstName']) ??
     (profileObj ? pickString(profileObj, ['firstName', 'FirstName']) : undefined) ??
     '';
-  const middleName =
+  const rawMiddleName =
     pickString(raw, ['middleName', 'MiddleName']) ??
     (profileObj ? pickString(profileObj, ['middleName', 'MiddleName']) : undefined);
-  const lastName =
+  const rawLastName =
     pickString(raw, ['lastName', 'LastName']) ??
     (profileObj ? pickString(profileObj, ['lastName', 'LastName']) : undefined) ??
     '';
   const displayName =
     pickString(raw, ['displayName', 'DisplayName', 'name', 'Name', 'fullName', 'FullName', 'userName', 'UserName']) ??
     (profileObj ? pickString(profileObj, ['displayName', 'DisplayName']) : undefined) ??
-    ([firstName, lastName].filter(Boolean).join(' ') || '');
+    ([rawFirstName, rawMiddleName, rawLastName].filter(Boolean).join(' ') || '');
+
+  const mergedNames = mergeNameFieldsWithDisplayName({
+    firstName: rawFirstName,
+    middleName: rawMiddleName,
+    lastName: rawLastName,
+    displayName,
+  });
+  const firstName = mergedNames.firstName;
+  const middleName = mergedNames.middleName || undefined;
+  const lastName = mergedNames.lastName;
 
   const rawPhones = Array.isArray(raw.phones)
     ? raw.phones
@@ -107,6 +122,21 @@ function mapRawUserToProfileDto(rawUser: LexmaCastoAuthUserRaw): UserProfileDto 
     (profileObj ? pickString(profileObj, ['phoneNumber', 'PhoneNumber', 'phone', 'Phone']) : undefined) ??
     (primaryPhoneObj ? pickString(primaryPhoneObj, ['phoneNumber', 'PhoneNumber', 'number', 'Number']) : undefined);
 
+  const rawCountry =
+    pickString(raw, ['country', 'Country', 'countryName', 'CountryName']) ??
+    (profileObj ? pickString(profileObj, ['country', 'Country', 'countryName', 'CountryName']) : undefined);
+  const rawCountryCode =
+    pickString(raw, ['countryCode', 'CountryCode', 'isoCountryCode', 'IsoCountryCode']) ??
+    (profileObj ? pickString(profileObj, ['countryCode', 'CountryCode']) : undefined) ??
+    (primaryPhoneObj ? pickString(primaryPhoneObj, ['countryCode', 'CountryCode']) : undefined);
+  const rawDialCode =
+    pickString(raw, ['dialCode', 'DialCode', 'callingCode', 'CallingCode']) ??
+    (primaryPhoneObj ? pickString(primaryPhoneObj, ['dialCode', 'DialCode']) : undefined);
+  const resolvedCountry = resolveCountryFromProfileFields(
+    { country: rawCountry, countryCode: rawCountryCode, dialCode: rawDialCode },
+    countries
+  );
+
   const createdAtUtc = resolveRegistrationTimestamp(raw, profileObj);
 
   return {
@@ -120,9 +150,7 @@ function mapRawUserToProfileDto(rawUser: LexmaCastoAuthUserRaw): UserProfileDto 
       pickString(raw, ['biography', 'Biography', 'bio', 'Bio']) ??
       (profileObj ? pickString(profileObj, ['biography', 'Biography', 'bio', 'Bio']) : undefined),
     phoneNumber,
-    country:
-      pickString(raw, ['country', 'Country']) ??
-      (profileObj ? pickString(profileObj, ['country', 'Country']) : undefined),
+    country: resolvedCountry.country || undefined,
     city:
       pickString(raw, ['city', 'City']) ??
       (profileObj ? pickString(profileObj, ['city', 'City']) : undefined),
