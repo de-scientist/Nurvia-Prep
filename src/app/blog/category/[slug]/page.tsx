@@ -14,6 +14,8 @@ import {
 } from "@/lib/content/blog-repository";
 import { ArrowLeft, Clock } from "lucide-react";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getBlogCategoriesWithCounts().map((cat) => ({ slug: cat.slug }));
 }
@@ -25,13 +27,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const category = getBlogCategoryBySlug(slug);
-  if (!category) {
-    return buildPageMetadata({
-      title: "Category Not Found",
-      description: "The requested nursing blog category could not be found.",
-      path: `/blog/category/${slug}`,
-      noIndex: true,
-    });
+  const articles = getPublishedBlogArticlesByCategory(slug);
+  if (!category || articles.length === 0) {
+    notFound();
   }
   return buildPageMetadata({
     title: `${category.name} — QuizNurse Blog`,

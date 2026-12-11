@@ -18,6 +18,8 @@ import {
 } from "@/lib/content/blog-repository";
 import { ArrowLeft, CheckCircle2, Clock, BookOpen } from "lucide-react";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getPublishedBlogArticles().map((article) => ({ slug: article.slug }));
 }
@@ -30,12 +32,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const article = getBlogArticleBySlug(slug);
   if (!article) {
-    return buildPageMetadata({
-      title: "Article Not Found",
-      description: "The requested nursing education article could not be found.",
-      path: `/blog/${slug}`,
-      noIndex: true,
-    });
+    notFound();
   }
   return buildPageMetadata({
     title: article.title,

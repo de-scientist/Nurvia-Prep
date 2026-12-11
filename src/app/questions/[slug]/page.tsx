@@ -28,6 +28,8 @@ import {
 } from "@/lib/content/public-questions-repository";
 import { STUDY_GUIDE_CATALOGUE } from "@/lib/content/study-guides-repository";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return getPublicQuestions().map((q) => ({ slug: q.slug }));
 }
@@ -40,12 +42,7 @@ export async function generateMetadata({
   const { slug } = await params;
   const question = getPublicQuestionBySlug(slug);
   if (!question) {
-    return buildPageMetadata({
-      title: "Question Not Found",
-      description: "The requested public nursing practice question could not be found.",
-      path: `/questions/${slug}`,
-      noIndex: true,
-    });
+    notFound();
   }
 
   return buildPageMetadata({

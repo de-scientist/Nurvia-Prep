@@ -19,6 +19,8 @@ import {
 } from "@/lib/content/study-guides-repository";
 import { getPublicQuestionsBySubject } from "@/lib/content/public-questions-repository";
 
+export const dynamicParams = false;
+
 export function generateStaticParams() {
   return STUDY_GUIDE_CATALOGUE.map((s) => ({ subject: s.slug }));
 }
@@ -31,12 +33,7 @@ export async function generateMetadata({
   const { subject: subjectSlug } = await params;
   const subject = getStudyGuideSubjectBySlug(subjectSlug);
   if (!subject) {
-    return buildPageMetadata({
-      title: "Subject Not Found",
-      description: "The requested nursing study guide subject was not found.",
-      path: `/study-guides/${subjectSlug}`,
-      noIndex: true,
-    });
+    notFound();
   }
 
   return buildPageMetadata({
