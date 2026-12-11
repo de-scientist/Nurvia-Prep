@@ -13,10 +13,12 @@ interface SiteFooterProps {
 const FOOTER_LINKS = [
   { label: "RN Prep", href: "/nursing-exams/rn" },
   { label: "LPN Prep", href: "/nursing-exams/lpn" },
+  { label: "Question Bank", href: "/nursing-qbank" },
+  { label: "Study Guides", href: "/study-guides" },
   { label: "Blog", href: "/blog" },
   { label: "About Us", href: "/pages/about-us" },
-  { label: "Study Guides", href: "/study-guides" },
   { label: "Editorial Policy", href: "/editorial-policy" },
+  { label: "Contact", href: "/pages/contact-us" },
   { label: "Privacy", href: "/privacy" },
   { label: "Terms", href: "/terms" },
 ] as const;
