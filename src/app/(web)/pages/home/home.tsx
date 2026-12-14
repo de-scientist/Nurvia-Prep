@@ -97,14 +97,14 @@ const HERO_TRACK_CHIPS = [
   { label: "HESI A2 Prep", href: "/pages/exams/hesi-a2", dashboard: "/dashboards/hesi-a2" },
   { label: "RN Nursing", href: "/pages/exams/rn-nursing", dashboard: "/dashboards/rn-nursing" },
   { label: "LPN Nursing", href: "/pages/exams/lpn-nursing", dashboard: "/dashboards/lpn-nursing" },
-  { label: "RN Licensure", href: "/pages/exams/nclex-rn", dashboard: "/dashboards/nclex-rn" },
-  { label: "LPN Licensure", href: "/pages/exams/nclex-pn", dashboard: "/dashboards/nclex-pn" },
+  { label: "RN NCLEX", href: "/pages/exams/nclex-rn", dashboard: "/dashboards/nclex-rn" },
+  { label: "LPN NCLEX", href: "/pages/exams/nclex-pn", dashboard: "/dashboards/nclex-pn" },
 ];
 
 const PRACTICE_SPOTLIGHTS = [
   {
     id: "spotlight-ngn",
-    track: "RN Licensure",
+    track: "RN NCLEX",
     focus: "Unfolding Case Studies",
     status: "NGN Ready",
     title: "Next-Gen Clinical Judgment Vignettes",
@@ -230,10 +230,10 @@ const STUDY_SETS: StudySetCardItem[] = [
   },
   {
     id: "set-nclex-rn-predictor",
-    title: "RN Licensure & Comprehensive Exit",
+    title: "RN NCLEX & Comprehensive Exit",
     category: "EXIT EXAM",
     examTrack: "RN",
-    pathway: "RN Licensure",
+    pathway: "RN NCLEX",
     badge: "Predictor",
     description:
       "Full-length cumulative readiness simulations mirroring RN licensure and exit predictor blueprints with NGN unfolding case studies.",
@@ -831,24 +831,24 @@ export default function HomePage({ data }: HomePageProps) {
                 cta: "Open LPN Nursing",
               },
               {
-                title: "RN Licensure Examination",
+                title: "RN NCLEX Examination",
                 subtitle: "Next Generation RN Preparation",
                 icon: Award,
                 desc: "Simulate the official clinical testing environment with unfolding case studies, bow-tie items, matrix grids, and adaptive analytics.",
                 pills: ["NGN Case Studies", "Clinical Judgment", "Readiness Reports"],
                 pageHref: "/pages/exams/nclex-rn",
                 dashHref: "/dashboards/nclex-rn",
-                cta: "Open RN Licensure",
+                cta: "Open RN NCLEX",
               },
               {
-                title: "LPN Licensure Examination",
-                subtitle: "Practical Nurse Licensure",
+                title: "LPN NCLEX Examination",
+                subtitle: "Practical Nurse NCLEX",
                 icon: ShieldCheck,
                 desc: "Build licensure confidence for the practical nursing examination with targeted prioritization, coordinated care, pharmacology, and NGN item formats.",
                 pills: ["LPN Test Plan", "Detailed Rationales", "8 Exam Themes"],
                 pageHref: "/pages/exams/nclex-pn",
                 dashHref: "/dashboards/nclex-pn",
-                cta: "Open LPN Licensure",
+                cta: "Open LPN NCLEX",
               },
             ].map((track) => {
               const Icon = track.icon;

@@ -143,7 +143,7 @@ export default function DesignSystemShowcasePage() {
             <div className="border-b border-border pb-4">
               <div className="text-[11px] font-mono text-foreground-muted uppercase">Heading 2 · 28px · Bold</div>
               <h2 className="font-brand text-2xl font-bold text-foreground">
-                Comprehensive Predictor & Licensure Practice
+                Comprehensive Predictor & NCLEX Practice
               </h2>
             </div>
 

@@ -284,7 +284,7 @@ export default function MarkKIndexPage() {
               </Link>
               <Link href="/nclex">
                 <Button variant="outline" size="lg" className="h-11 px-6 text-xs font-semibold">
-                  Explore Licensure Hub
+                  Explore NCLEX Hub
                 </Button>
               </Link>
             </div>
