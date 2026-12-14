@@ -44,6 +44,7 @@ interface ReviewWorkspaceProps {
   canAskTutor: boolean;
   onAskTutor: (questionId: string) => void;
   onBackToResults?: () => void;
+  isIndependentReview?: boolean;
 }
 
 function toRendererQuestion(q: ReviewQuestionDto, isFlagged: boolean): RendererQuestion {
@@ -105,6 +106,7 @@ interface ReviewQuestionCardProps {
   canAskTutor: boolean;
   onAskTutor: (questionId: string) => void;
   isFocused?: boolean;
+  isIndependentReview?: boolean;
 }
 
 const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
@@ -114,6 +116,7 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
   canAskTutor,
   onAskTutor,
   isFocused = false,
+  isIndependentReview = false,
 }: ReviewQuestionCardProps) {
   const status = resolveQuestionReviewStatus({
     learnerResponse: question.learnerResponse,
@@ -161,25 +164,33 @@ const ReviewQuestionCard = React.memo(function ReviewQuestionCard({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {status === "correct" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-400/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Correct
+          {isIndependentReview ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-teal/10 border border-brand-teal/30 px-2.5 py-0.5 text-xs font-semibold text-brand-teal">
+              <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Answer Key &amp; Rationale
             </span>
-          )}
-          {status === "partial" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-400/50 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
-              <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Partially Correct
-            </span>
-          )}
-          {status === "incorrect" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/60 border border-rose-400/50 px-2.5 py-0.5 text-xs font-semibold text-rose-800 dark:text-rose-200">
-              <XCircle className="w-3.5 h-3.5" aria-hidden="true" /> Incorrect
-            </span>
-          )}
-          {status === "unanswered" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">
-              <MinusCircle className="w-3.5 h-3.5" aria-hidden="true" /> Unanswered
-            </span>
+          ) : (
+            <>
+              {status === "correct" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-400/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-200">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> Correct
+                </span>
+              )}
+              {status === "partial" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-400/50 px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-200">
+                  <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> Partially Correct
+                </span>
+              )}
+              {status === "incorrect" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 dark:bg-rose-950/60 border border-rose-400/50 px-2.5 py-0.5 text-xs font-semibold text-rose-800 dark:text-rose-200">
+                  <XCircle className="w-3.5 h-3.5" aria-hidden="true" /> Incorrect
+                </span>
+              )}
+              {status === "unanswered" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-200/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 px-2.5 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-300">
+                  <MinusCircle className="w-3.5 h-3.5" aria-hidden="true" /> Unanswered
+                </span>
+              )}
+            </>
           )}
 
           {canAskTutor && (
@@ -244,6 +255,7 @@ export function ReviewWorkspace({
   canAskTutor,
   onAskTutor,
   onBackToResults,
+  isIndependentReview = false,
 }: ReviewWorkspaceProps) {
   const originalIndexById = React.useMemo(() => {
     const map = new Map<string, number>();
@@ -295,13 +307,15 @@ export function ReviewWorkspace({
     }
   };
 
-  const filterButtons: Array<{ key: ReviewFilterKey; label: string; count: number }> = [
-    { key: "All", label: "All", count: counts.total },
-    { key: "Correct", label: "Correct", count: counts.correct },
-    { key: "Incorrect", label: "Incorrect", count: counts.incorrect },
-    { key: "Unanswered", label: "Unanswered", count: counts.unanswered },
-    { key: "Flagged", label: "Flagged", count: counts.flagged },
-  ];
+  const filterButtons: Array<{ key: ReviewFilterKey; label: string; count: number }> = isIndependentReview
+    ? [{ key: "All", label: "All Questions", count: counts.total }]
+    : [
+        { key: "All", label: "All", count: counts.total },
+        { key: "Correct", label: "Correct", count: counts.correct },
+        { key: "Incorrect", label: "Incorrect", count: counts.incorrect },
+        { key: "Unanswered", label: "Unanswered", count: counts.unanswered },
+        { key: "Flagged", label: "Flagged", count: counts.flagged },
+      ];
 
   return (
     <div className="space-y-5">
@@ -310,8 +324,17 @@ export function ReviewWorkspace({
         <div className="flex items-center gap-2 text-foreground">
           <Lock className="w-4 h-4 text-brand-teal shrink-0" aria-hidden="true" />
           <span>
-            <strong>Read-Only Examination Review</strong> — Submitted answers, official scoring, and
-            bank rationales cannot be modified.
+            {isIndependentReview ? (
+              <>
+                <strong>Independent Review Mode</strong> — Authoritative correct answers and
+                rationales for every question, independent of any previous attempt.
+              </>
+            ) : (
+              <>
+                <strong>Read-Only Examination Review</strong> — Submitted answers, official
+                scoring, and bank rationales cannot be modified.
+              </>
+            )}
           </span>
         </div>
         {onBackToResults && (
@@ -444,7 +467,9 @@ export function ReviewWorkspace({
                       "relative min-w-[38px] h-9 rounded-lg border text-xs font-bold transition-all flex items-center justify-center shrink-0",
                       isSelected
                         ? "bg-brand-teal text-white border-brand-teal ring-2 ring-brand-teal/30"
-                        : st === "correct"
+                        : isIndependentReview
+                          ? "border-border bg-background text-foreground-secondary hover:bg-surface-muted"
+                          : st === "correct"
                           ? "border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 hover:bg-emerald-100"
                           : st === "partial"
                             ? "border-amber-500/40 bg-amber-50/70 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200"
@@ -479,6 +504,7 @@ export function ReviewWorkspace({
                   canAskTutor={canAskTutor}
                   onAskTutor={onAskTutor}
                   isFocused
+                  isIndependentReview={isIndependentReview}
                 />
 
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pt-1">
@@ -526,6 +552,7 @@ export function ReviewWorkspace({
                     canAskTutor={canAskTutor}
                     onAskTutor={onAskTutor}
                     isFocused={q.questionId === currentQuestionId}
+                    isIndependentReview={isIndependentReview}
                   />
                 ))}
               </div>

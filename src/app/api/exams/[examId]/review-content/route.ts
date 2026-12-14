@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { NO_STORE_HEADERS, resolveAttemptLearner } from '@/lib/attempts/auth-helper';
 import { fetchLiveExamFromBackend } from '@/lib/attempts/live-exam-loader';
-import {
-  isResponseAnswered,
-  scoreCanonicalQuestion,
-  wasCanonicalOptionSelected,
-} from '@/lib/attempts/strata-answer-adapter';
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import type { ExamReviewContentDto, ReviewQuestionDto } from '@/lib/api-types';
 import { normalizeExhibits, resolveAuthoritativeCaseStudyId } from '@/lib/content/case-study-normalizer';
@@ -90,43 +85,15 @@ export async function GET(
     );
   }
 
-  // Free learners can review only their attempted questions within the first 10 questions.
+  // Free learners can access up to the first 10 questions in independent Review Mode.
   // Never expose questions 11 onward to an unentitled client.
+  // Independent Review Mode must NEVER require previous attempt responses.
   const isFreeLimited = !entitlement.allowed;
-  const hasSavedResponses = Object.keys(loaded.savedResponses || {}).length > 0;
-  if (isFreeLimited && !hasSavedResponses) {
-    const emptyPayload: ExamReviewContentDto = {
-      examId: loaded.examId,
-      examTitle: loaded.examTitle,
-      pathway: loaded.pathway,
-      category: loaded.examCategory,
-      instructions: loaded.instructions,
-      timeLimitMinutes: loaded.timeLimitMinutes,
-      configuredQuestionCount: loaded.configuredQuestionCount,
-      loadedQuestionCount: 0,
-      modePermissions: loaded.modePermissions,
-      reviewReleased: false,
-      questions: [],
-    };
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'No attempted questions found to review for this examination yet.',
-        data: emptyPayload,
-      },
-      { headers: NO_STORE_HEADERS }
-    );
-  }
-
   const permittedQuestions = isFreeLimited
     ? loaded.questions.slice(0, 10)
     : loaded.questions;
 
   const reviewQuestions: ReviewQuestionDto[] = permittedQuestions.map((q) => {
-    const saved = loaded.savedResponses[q.id];
-    const learnerResponse = saved?.responseJson ?? undefined;
-    const isAnswered = isResponseAnswered(learnerResponse);
-    const scored = scoreCanonicalQuestion(q, learnerResponse);
     return {
       questionId: q.id,
       numericId: q.numericId,
@@ -144,12 +111,12 @@ export async function GET(
       cognitiveSkill: q.cognitiveSkill,
       clientNeedCategory: q.clientNeedCategory,
       generalRationale: q.generalRationale,
-      learnerResponse,
-      isCorrect: isAnswered ? scored.isCorrect : false,
-      isPartiallyCorrect: isAnswered ? scored.isPartiallyCorrect : false,
-      isUnanswered: !isAnswered,
-      pointsAwarded: isAnswered ? scored.pointsAwarded : 0,
-      maxPoints: scored.maxPoints,
+      learnerResponse: undefined,
+      isCorrect: false,
+      isPartiallyCorrect: false,
+      isUnanswered: false,
+      pointsAwarded: 0,
+      maxPoints: q.options.filter((o) => o.isCorrect).length || 1,
       options: q.options.map((opt) => ({
         id: opt.id,
         numericId: opt.numericId,
@@ -162,10 +129,7 @@ export async function GET(
         link: opt.link,
         isCorrect: opt.isCorrect,
         specificRationale: opt.specificRationale,
-        wasSelected:
-          wasCanonicalOptionSelected(opt.id, learnerResponse) ||
-          (opt.numericId !== undefined &&
-            wasCanonicalOptionSelected(String(opt.numericId), learnerResponse)),
+        wasSelected: false,
       })),
       exhibits: normalizeExhibits(q.exhibits) as ReviewQuestionDto['exhibits'],
       media: q.media,
