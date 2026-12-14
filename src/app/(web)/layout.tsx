@@ -31,7 +31,7 @@ const siteJsonLd = [
     "@type": "Organization",
     name: APP_NAME,
     url: SITE_URL,
-    logo: `${SITE_URL}/brand/quiznurse-logo-light.svg`,
+    logo: `${SITE_URL}/brand/quiznurse-logo-full.png`,
   },
   {
     "@context": "https://schema.org",

@@ -90,6 +90,6 @@ export const DEVELOPER = {
 export const SEO = {
   author: DEVELOPER.NAME || "QuizNurse Team",
   keywords: "QuizNurse, Nursing Exam Preparation, RN, LPN, ATI TEAS 7, HESI A2, Nursing Study",
-  ogImage: `${CONTACT.CANONICALLINK || "https://www.quiznurse.com"}/brand/quiznurse-social-preview.svg`,
+  ogImage: `${CONTACT.CANONICALLINK || "https://www.quiznurse.com"}/social/quiznurse-og-image.png`,
   siteUrl: CONTACT.CANONICALLINK || "https://www.quiznurse.com",
 };
