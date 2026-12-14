@@ -19,38 +19,19 @@ assert.ok(
   "Assessment Mode must hide Finish Exam while preserving the non-Exam delivery modes."
 );
 
-// The guard must be isolated to active Assessment Mode.
+// Exam Mode must never block question progression on SATA selection counts.
 assert.ok(
-  page.includes('deliveryMode !== "Exam"') &&
-    page.includes('stage !== "assessment"'),
-  "SATA navigation validation must be isolated to Assessment Mode."
+  page.includes("const canAdvancePastCurrentQuestion = (_targetIndex: number): boolean => {") &&
+    page.includes("return true;"),
+  "Exam Mode must not block progression when no SATA option is selected."
 );
 
-// Reuse the existing authoritative SATA validator.
-assert.ok(
-  page.includes("validateSataSelection(currentQ, answer)"),
-  "Navigation must use the existing question-specific SATA validator."
-);
-
-// Backward and same-question navigation must remain possible.
-assert.ok(
-  page.includes("targetIndex <= currentIndex"),
-  "The navigation guard must not block backward or same-question navigation."
-);
-
-// Both forward-navigation paths must invoke the guard.
+// Both navigation call sites remain wired.
 const guardCalls = page.match(/canAdvancePastCurrentQuestion\(/g) ?? [];
-
 assert.equal(
   guardCalls.length,
   2,
   "Expected exactly two navigation call sites."
-);
-
-// Existing final submission validation must remain present.
-assert.ok(
-  page.includes("validateSataSelection(q, ans)"),
-  "Final examination submission must retain SATA validation."
 );
 
 // Exam Mode isolation and Tutor Mode isolation must remain intact.

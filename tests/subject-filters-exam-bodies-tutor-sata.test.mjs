@@ -434,18 +434,13 @@ assert.strictEqual(validateSataSelection(sataQ4, ansQ4).requiredCount, 4);
 assert.strictEqual(validateSataSelection(sataQ4, ansQ4).selectedCount, 3);
 console.log("[PASS] 21. Multiple SATA questions with differing counts validate independently without leakage.");
 
-// 22. Submission path in exam-session enforces SATA validation
+// 22. Exam Mode never blocks SATA progression or submission on zero-answer questions
 assert.ok(
-  examSessionSrc.includes("isSataQuestion(q.questionType)") &&
-  examSessionSrc.includes("const validation = validateSataSelection(q, ans);") &&
-  !examSessionSrc.includes("if (isSataQuestion(q.questionType) && isResponseAnswered(ans))"),
-  "exam-session must validate all SATA questions without skipping zero-answer questions"
+  examSessionSrc.includes("const canAdvancePastCurrentQuestion = (_targetIndex: number): boolean =>") &&
+  examSessionSrc.includes("return true;"),
+  "exam-session must not block Exam Mode progression on SATA questions"
 );
-assert.ok(
-  examSessionSrc.includes("latestAnswersRef.current[q.id] ?? answers[q.id]"),
-  "exam-session must read latest ref to avoid stale closure state during submission"
-);
-console.log("[PASS] 22. Exam submission handlers strictly block under-selection (including 0 answers).");
+console.log("[PASS] 22. Exam Mode SATA progression is non-blocking while Tutor Mode retains validation.");
 
 // -------------------------------------------------------------
 // E. EXAMINATION CARDS & FILTER WRAPPING VERIFICATION
@@ -466,12 +461,12 @@ assert.ok(
 );
 console.log("[PASS] 23. Filter groups layout verified: Subject filters and Exam Bodies both horizontally scroll.");
 
-// 24. Exactly two card action buttons: Exam Mode and Tutor Mode
+// 24. Three card action buttons in order: Tutor Mode, Exam Mode, Review Mode
 assert.ok(cardActionsSrc.includes("Tutor Mode"), "Card actions must expose Tutor Mode");
 assert.ok(cardActionsSrc.includes("Exam Mode"), "Card actions must expose Exam Mode");
+assert.ok(cardActionsSrc.includes("Review Mode"), "Card actions must expose Review Mode");
 assert.ok(!cardActionsSrc.includes("Practice Mode"), "Practice Mode must NOT be a card launch button");
-assert.ok(!cardActionsSrc.includes("Review Mode"), "Review Mode must NOT be a card launch button");
-console.log("[PASS] 24. Examination cards expose exactly two launch actions (Exam Mode and Tutor Mode).");
+console.log("[PASS] 24. Examination cards expose Tutor Mode, Exam Mode, and Review Mode.");
 
 // 25. Authoritative metadata display: NEW badge, question count, season, academic year
 assert.ok(studySetCardSrc.includes("studySet.isNew &&"), "Card must conditionally display NEW badge only when backend indicates isNew");

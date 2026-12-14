@@ -5,12 +5,76 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import parse, { DOMNode, Element, Text } from "html-react-parser";
 import type { QuestionRendererProps } from "./types";
 
-const BLANK_PLACEHOLDER_PATTERN = /(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\}|_{3,})/gi;
+const BLANK_PLACEHOLDER_SOURCE = "(\\[blank\\s*\\d+\\]|\\{\\{\\s*(?:blank\\s*)?\\d+\\s*\\}\\}|_{3,})";
+const BLANK_PLACEHOLDER_TEST = new RegExp(BLANK_PLACEHOLDER_SOURCE, "i");
 import { cn } from "@/lib/utils";
 import { cleanWordHtml, containsHtmlTags } from "@/lib/content/html-normalizer";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ContentIntegrityAlert } from "./ContentIntegrityAlert";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
+import type { RendererOption } from "./types";
+
+interface BlankDropdownProps {
+  questionId: string;
+  blankKey: string;
+  options: RendererOption[];
+  selectedValue: string;
+  onSelect: (blankKey: string, optionId: string) => void;
+  disabled: boolean;
+  isReview: boolean;
+  variant: "inline" | "card";
+}
+
+/**
+ * Reusable blank dropdown shared across inline and card-based multi-blank questions
+ * so Blank 1, Blank 2, and any additional blanks behave identically.
+ */
+function BlankDropdown({
+  questionId,
+  blankKey,
+  options,
+  selectedValue,
+  onSelect,
+  disabled,
+  isReview,
+  variant,
+}: BlankDropdownProps) {
+  const selectedOpt = options.find((o) => o.id === selectedValue);
+  const correctOpt = options.find((o) => o.isCorrect);
+  const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
+
+  return (
+    <select
+      id={`blank-${questionId}-${blankKey}`}
+      data-blank-key={blankKey}
+      aria-label={`Blank ${blankKey} completion choice`}
+      disabled={disabled}
+      value={selectedValue}
+      onChange={(e) => onSelect(blankKey, e.target.value)}
+      className={cn(
+        variant === "inline"
+          ? "min-h-[34px] max-w-full rounded-md border px-2.5 py-1 text-xs sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal"
+          : "min-h-[44px] sm:min-h-0 sm:h-10 w-full sm:w-auto sm:min-w-[220px] rounded-lg border px-3 text-base sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
+        isReview
+          ? isBlankCorrect
+            ? "border-emerald-500 text-emerald-900 dark:text-emerald-100 bg-emerald-50/70 dark:bg-emerald-950/30"
+            : selectedOpt
+              ? "border-rose-500 text-rose-900 dark:text-rose-100 bg-rose-50/70 dark:bg-rose-950/30"
+              : "border-border"
+          : variant === "inline"
+            ? "border-brand-teal/50"
+            : "border-border"
+      )}
+    >
+      <option value="">Blank {blankKey} Select</option>
+      {options.map((opt) => (
+        <option key={opt.id} value={opt.id}>
+          {opt.optionText}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 /**
  * Interactive BlankSelect (Cloze Dropdown) renderer.
@@ -42,13 +106,27 @@ export function BlankSelectRenderer({
   const blankGroups = React.useMemo(() => {
     const groups = new Map<string, typeof question.options>();
     for (const opt of question.options) {
-      const rawKey = (opt.label || "1").replace(/^blank/i, "").trim() || "1";
+      const rawKey = (opt.label || "1").replace(/^blank[\s_:-]*/i, "").trim() || "1";
       const list = groups.get(rawKey) ?? [];
       list.push(opt);
       groups.set(rawKey, list);
     }
     return Array.from(groups.entries()).sort((a, b) => Number(a[0]) - Number(b[0]) || a[0].localeCompare(b[0]));
   }, [question.options]);
+
+  const resolveBlankSelectedValue = React.useCallback(
+    (blankKey: string, opts: RendererOption[]): string => {
+      if (Object.prototype.hasOwnProperty.call(selections, blankKey)) {
+        return selections[blankKey] ?? "";
+      }
+      const prefixedKey = `blank${blankKey}`;
+      if (Object.prototype.hasOwnProperty.call(selections, prefixedKey)) {
+        return selections[prefixedKey] ?? "";
+      }
+      return opts.find((o) => o.wasSelected)?.id ?? "";
+    },
+    [selections]
+  );
 
   const rawPassage = question.blankSelectPassage?.trim() || "";
   const isMetaDuplicate = Boolean(rawPassage && question.metaStem?.trim() && rawPassage === question.metaStem.trim());
@@ -61,7 +139,7 @@ export function BlankSelectRenderer({
     const plain = passageSource.replace(/<[^>]+>/g, " ");
     let match: RegExpExecArray | null;
     let underscoreIdx = 0;
-    const re = new RegExp(BLANK_PLACEHOLDER_PATTERN.source, "gi");
+    const re = new RegExp(BLANK_PLACEHOLDER_SOURCE, "gi");
     while ((match = re.exec(plain)) !== null) {
       const token = match[0];
       const numMatch = token.match(/\d+/);
@@ -92,42 +170,26 @@ export function BlankSelectRenderer({
     );
   }
 
-  const placeholderRegex = BLANK_PLACEHOLDER_PATTERN;
-
   const renderInlineSelect = (blankKey: string, instanceKey: string) => {
     const opts = blankMap.get(blankKey);
     if (!opts) return null;
-    const selectedOptId = selections[blankKey] || "";
-    const selectedOpt = opts.find((o) => o.id === selectedOptId || o.wasSelected);
+    const selectedOptId = resolveBlankSelectedValue(blankKey, opts);
+    const selectedOpt = opts.find((o) => o.id === selectedOptId);
     const correctOpt = opts.find((o) => o.isCorrect);
     const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
 
     return (
       <span key={instanceKey} className="inline-flex flex-wrap items-center gap-1 align-baseline mx-1 my-0.5">
-        <select
-          id={`blank-${question.id}-${blankKey}`}
-          aria-label={`Blank ${blankKey} completion choice`}
+        <BlankDropdown
+          questionId={question.id}
+          blankKey={blankKey}
+          options={opts}
+          selectedValue={selectedOptId}
+          onSelect={handleSelect}
           disabled={disabled}
-          value={selectedOptId || (selectedOpt?.id ?? "")}
-          onChange={(e) => handleSelect(blankKey, e.target.value)}
-          className={cn(
-            "min-h-[32px] sm:min-h-[34px] max-w-full rounded-md border px-2 py-0.5 text-xs sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
-            isReview
-              ? isBlankCorrect
-                ? "border-emerald-500 text-emerald-900 dark:text-emerald-100 bg-emerald-50/70 dark:bg-emerald-950/30"
-                : selectedOpt
-                  ? "border-rose-500 text-rose-900 dark:text-rose-100 bg-rose-50/70 dark:bg-rose-950/30"
-                  : "border-border"
-              : "border-brand-teal/50"
-          )}
-        >
-          <option value="">Blank {blankKey} Select</option>
-          {opts.map((opt) => (
-            <option key={opt.id} value={opt.id}>
-              {opt.optionText}
-            </option>
-          ))}
-        </select>
+          isReview={isReview}
+          variant="inline"
+        />
         {isReview && !isBlankCorrect && correctOpt && (
           <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
             (Correct: {correctOpt.optionText})
@@ -138,21 +200,25 @@ export function BlankSelectRenderer({
   };
 
   const renderInlineTextWithBlanks = (text: string, state: { underscoreIdx: number }, keyPrefix: string) => {
-    const parts = text.split(placeholderRegex);
+    const parts = text.split(new RegExp(BLANK_PLACEHOLDER_SOURCE, "gi"));
     return parts.map((part, idx) => {
       if (!part) return null;
-      const isPlaceholder = /^(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\}|_{3,})$/i.test(part);
+      const isPlaceholder = BLANK_PLACEHOLDER_TEST.test(part);
       if (!isPlaceholder) {
         return <React.Fragment key={`${keyPrefix}-t-${idx}`}>{part}</React.Fragment>;
       }
       const numMatch = part.match(/\d+/);
       const key = numMatch
         ? numMatch[0]
-        : blankGroups[state.underscoreIdx]?.[0] ?? String(state.underscoreIdx + 1);
+        : blankGroups[state.underscoreIdx]?.[0] ?? String(underscoreIdxFallback(state.underscoreIdx));
       if (!numMatch) state.underscoreIdx += 1;
       return renderInlineSelect(key, `${keyPrefix}-s-${idx}`) ?? <React.Fragment key={`${keyPrefix}-f-${idx}`}>{part}</React.Fragment>;
     });
   };
+
+  function underscoreIdxFallback(idx: number): number {
+    return idx + 1;
+  }
 
   const renderInlinePassage = () => {
     const state = { underscoreIdx: 0 };
@@ -162,7 +228,7 @@ export function BlankSelectRenderer({
     const cleaned = cleanWordHtml(passageSource);
     return parse(cleaned, {
       replace: (domNode: DOMNode) => {
-        if (domNode instanceof Text && placeholderRegex.test(domNode.data)) {
+        if (domNode instanceof Text && BLANK_PLACEHOLDER_TEST.test(domNode.data)) {
           return <>{renderInlineTextWithBlanks(domNode.data, state, `txt-${state.underscoreIdx}`)}</>;
         }
         if (domNode instanceof Element && domNode.name === "script") {
@@ -202,8 +268,8 @@ export function BlankSelectRenderer({
       {unplacedBlankGroups.length > 0 && (
       <div className="space-y-2.5">
         {unplacedBlankGroups.map(([blankKey, opts]) => {
-          const selectedOptId = selections[blankKey] || "";
-          const selectedOpt = opts.find((o) => o.id === selectedOptId || o.wasSelected);
+          const selectedOptId = resolveBlankSelectedValue(blankKey, opts);
+          const selectedOpt = opts.find((o) => o.id === selectedOptId);
           const correctOpt = opts.find((o) => o.isCorrect);
           const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
 
@@ -229,30 +295,16 @@ export function BlankSelectRenderer({
                   Blank {blankKey} — Select the most accurate clinical completion:
                 </label>
 
-                <select
-                  id={`blank-${question.id}-${blankKey}`}
-                  aria-label={`Blank ${blankKey} completion choice`}
+                <BlankDropdown
+                  questionId={question.id}
+                  blankKey={blankKey}
+                  options={opts}
+                  selectedValue={selectedOptId}
+                  onSelect={handleSelect}
                   disabled={disabled}
-                  value={selectedOptId || (selectedOpt?.id ?? "")}
-                  onChange={(e) => handleSelect(blankKey, e.target.value)}
-                  className={cn(
-                    "min-h-[44px] sm:min-h-0 sm:h-10 w-full sm:w-auto sm:min-w-[220px] rounded-lg border px-3 text-base sm:text-sm font-medium bg-surface text-foreground focus:outline-brand-teal",
-                    isReview
-                      ? isBlankCorrect
-                        ? "border-emerald-500 text-emerald-900 dark:text-emerald-100"
-                        : selectedOpt
-                          ? "border-rose-500 text-rose-900 dark:text-rose-100"
-                          : "border-border"
-                      : "border-border"
-                  )}
-                >
-                  <option value="">-- Select Option --</option>
-                  {opts.map((opt) => (
-                    <option key={opt.id} value={opt.id}>
-                      {opt.optionText}
-                    </option>
-                  ))}
-                </select>
+                  isReview={isReview}
+                  variant="card"
+                />
               </div>
 
               {isReview && (
