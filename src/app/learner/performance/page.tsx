@@ -17,6 +17,7 @@ import {
 import { ScoreProgressionChart } from "@/components/analytics/ScoreProgressionChart";
 import { CategoryPerformanceChart } from "@/components/analytics/CategoryPerformanceChart";
 import { AnswerBreakdownChart } from "@/components/analytics/AnswerBreakdownChart";
+import { AttemptHistoryChart } from "@/components/analytics/AttemptHistoryChart";
 import {
   AlertCircle,
   Award,
@@ -468,6 +469,8 @@ export default function PerformancePage() {
                     )}
                   </div>
                 </div>
+
+                <AttemptHistoryChart attempts={attemptHistoryList} />
 
                 {attemptHistoryList.length === 0 ? (
                   <Card className="p-6 text-center space-y-2">
