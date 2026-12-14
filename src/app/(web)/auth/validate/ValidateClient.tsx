@@ -402,7 +402,7 @@ export default function ValidateClient({ reason: reasonProp, userGuid, token }: 
     "w-full rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground placeholder:text-foreground-muted/60 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal";
 
   return (
-    <AuthShell mode="verify">
+    <AuthShell mode="verify" includeShell={false}>
       <div className="mb-4 space-y-1.5">
         <div className="inline-flex items-center gap-2 rounded-full border border-clinical-teal/30 bg-clinical-mist px-3 py-1 text-xs font-semibold text-clinical-teal">
           <ShieldCheck className="h-3.5 w-3.5" />

@@ -212,17 +212,17 @@ export interface AuthShellProps {
   children: React.ReactNode;
   customHeading?: string;
   customDescription?: string;
+  includeShell?: boolean;
 }
 
-export function AuthShell({ mode, children }: AuthShellProps) {
+export function AuthShell({ mode, children, includeShell = true }: AuthShellProps) {
   const story = AUTH_STORIES[mode] || AUTH_STORIES["sign-in"];
 
-  return (
-    <PublicShell>
-      <main
-        id="main-content"
-        className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-7xl items-center justify-center px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8"
-      >
+  const innerContent = (
+    <div
+      id={!includeShell ? "main-content" : undefined}
+      className="mx-auto flex min-h-[calc(100vh-8.5rem)] w-full max-w-7xl items-center justify-center px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8"
+    >
         {/* Unified Master Split-Screen Authentication Container */}
         <div className="relative w-full overflow-hidden rounded-3xl border border-border/80 bg-surface-elevated shadow-xl transition-all duration-300 lg:grid lg:min-h-[580px] lg:grid-cols-12 xl:min-h-[620px]">
 
@@ -443,7 +443,16 @@ export function AuthShell({ mode, children }: AuthShellProps) {
             </footer>
           </section>
         </div>
-      </main>
+      </div>
+  );
+
+  if (!includeShell) {
+    return innerContent;
+  }
+
+  return (
+    <PublicShell>
+      <main>{innerContent}</main>
     </PublicShell>
   );
 }
