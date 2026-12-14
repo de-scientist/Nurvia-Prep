@@ -8,6 +8,7 @@ import { RightSidebarProvider } from "@/lib/contexts/panel/layout/includes/sideb
 import { ThemeProvider } from "@/lib/contexts/panel/layout/theme/PanelThemeContext";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AiTutorProvider } from "@/components/ai-tutor/AiTutorContext";
+import { PwaInstallProvider } from "@/components/pwa/PwaInstallProvider";
 import { FeedbackProvider } from "@/lib/feedback/feedback-context";
 import { AppInitializationSplash, RouteTransitionBar } from "@/components/shared/feedback";
 import {
@@ -118,7 +119,9 @@ export default function RootLayout({
                     <RouteTransitionBar />
                   </Suspense>
                   <AppInitializationSplash />
-                  <AiTutorProvider>{children}</AiTutorProvider>
+                  <AiTutorProvider>
+                    <PwaInstallProvider>{children}</PwaInstallProvider>
+                  </AiTutorProvider>
                 </RightSidebarProvider>
               </LeftSidebarProvider>
             </AuthProvider>

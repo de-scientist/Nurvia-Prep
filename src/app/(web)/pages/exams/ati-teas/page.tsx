@@ -39,6 +39,7 @@ import {
 
 import AuthModal from "@/app/(web)/auth/modals/auth";
 import Contact from "@/app/(web)/components/sections/Contact";
+import { Verified2026ExamsSection } from "@/components/study/Verified2026ExamsSection";
 import { useRouter } from "next/navigation";
 
 const DASHBOARD_NAME = "ati-teas"; // Lowercase hyphened as per dashboard path expectation 
@@ -512,6 +513,9 @@ export default function AtiTeasPage() {
           </div>
         </div>
       </section>
+
+      {/* 2026 ATI TEAS Examinations */}
+      <Verified2026ExamsSection examFamily="ATI_TEAS" />
 
       {/* What is This Exam Section */}
       <section className="py-14 bg-[#F8FAFC] dark:bg-[#111C2E]/40 border-b border-slate-200 dark:border-slate-800">

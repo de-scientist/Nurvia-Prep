@@ -4,9 +4,21 @@ import React, { useState, useEffect, useRef, RefObject } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { APP_NAME } from "@/lib/config/config";
+import {
+  PUBLIC_NAV_ITEMS,
+  PUBLIC_MORE_LINKS,
+  SEGMENT_DASHBOARD_MAP,
+  FALLBACK_DASHBOARDS,
+  isPublicNavItemActive,
+  type PublicNavIconKey,
+  type PublicMoreIconKey,
+} from "@/lib/config/public-navigation";
 import SeekModal from "@/components/common/modals/seek/SeekModal";
 import { QuizNurseLogo } from "@/components/brand/QuizNurseLogo";
 import { NavbarSupportMessaging } from "@/components/support/NavbarSupportMessaging";
+import { UserAccountMenu } from "@/components/layout/user-account-menu";
+import { UserAvatar } from "@/components/shared/avatar/UserAvatar";
+import { useAuth } from "@/components/auth/auth-provider";
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
 import { useRelativeStrataPrograms } from "@/lib/hooks/nexus/strata/learning/programs/relative/useRelativeStrataPrograms";
 import { useThemeContext } from "@/lib/contexts/panel/layout/theme/PanelThemeContext";
@@ -19,12 +31,19 @@ import {
   ArrowRight,
   Sun,
   Moon,
+  Home,
+  BookOpen,
+  GraduationCap,
+  HeartHandshake,
+  Mic,
+  HelpCircle,
+  Stethoscope,
+  CheckCircle2,
+  Award,
   Info,
   HelpingHand,
   Mail,
-  HelpCircle,
   Briefcase,
-  MessageCircle,
   Heart,
   FileText,
   Shield,
@@ -32,93 +51,89 @@ import {
   Users,
   Video,
   UsersRound,
+  Star,
   LayoutDashboard,
   LogIn,
   UserPlus,
   LogOut,
   Compass,
-  Stethoscope,
-  GraduationCap,
+  ExternalLink,
 } from "lucide-react";
 
-const getIcon = (name: string) => {
-  const icons: Record<string, React.ReactNode> = {
-    info: <Info className="w-4 h-4" />,
-    "helping-hand": <HelpingHand className="w-4 h-4" />,
-    mail: <Mail className="w-4 h-4" />,
-    "help-circle": <HelpCircle className="w-4 h-4" />,
-    briefcase: <Briefcase className="w-4 h-4" />,
-    "message-circle": <MessageCircle className="w-4 h-4" />,
-    heart: <Heart className="w-4 h-4" />,
-    "file-text": <FileText className="w-4 h-4" />,
-    shield: <Shield className="w-4 h-4" />,
-    file: <File className="w-4 h-4" />,
-    users: <Users className="w-4 h-4" />,
-    video: <Video className="w-4 h-4" />,
-    "users-round": <UsersRound className="w-4 h-4" />,
-  };
-  return icons[name] || <File className="w-4 h-4" />;
-};
+function NavItemIcon({ icon, className = "w-3.5 h-3.5 shrink-0" }: { icon: PublicNavIconKey; className?: string }) {
+  switch (icon) {
+    case "home":
+      return <Home className={className} aria-hidden="true" />;
+    case "exams":
+      return <BookOpen className={className} aria-hidden="true" />;
+    case "study":
+      return <GraduationCap className={className} aria-hidden="true" />;
+    case "care-plans":
+      return <HeartHandshake className={className} aria-hidden="true" />;
+    case "mark-k":
+      return <Mic className={className} aria-hidden="true" />;
+    case "faq":
+      return <HelpCircle className={className} aria-hidden="true" />;
+    case "nclex":
+      return <Stethoscope className={className} aria-hidden="true" />;
+    case "ati-teas":
+      return <CheckCircle2 className={className} aria-hidden="true" />;
+    case "hesi-a2":
+      return <Award className={className} aria-hidden="true" />;
+  }
+}
 
-const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
-  ATI_TEAS: "ati-teas",
-  HESI_A2: "hesi-a2",
-  PRE_NURSING: "pre-nursing",
-  RN_NURSING: "rn-nursing",
-  LPN_NURSING: "lpn-nursing",
-  NCLEX_RN: "nclex-rn",
-  NCLEX_PN: "nclex-pn",
-  CERTIFICATION: "certification",
-};
-
-const DIRECT_NAV_ITEMS: Array<{ name: string; href: string; external?: boolean }> = [
-  { name: "Home", href: "/" },
-  { name: "Exams", href: "/exams" },
-  { name: "Study", href: "/study" },
-  { name: "Care Plans", href: "/care-plans" },
-  { name: "Mark K.", href: "/mark-k" },
-  { name: "FAQ", href: "/faq" },
-  { name: "NCLEX", href: "https://prepford.com", external: true },
-  { name: "ATI TEAS", href: "/teas" },
-  { name: "HESI A2", href: "/pages/exams/hesi-a2" },
-];
-
-const MORE_LINKS = [
-  { name: "All Exam Tracks", href: "/pages/entrance", icon: "briefcase" },
-  { name: "Resource Directory", href: "/pages/resources", icon: "file" },
-  { name: "Advanced Search", href: "/pages/seek", icon: "help-circle" },
-  { name: "About Us", href: "/pages/about-us", icon: "info" },
-  { name: "How We Help", href: "/pages/documentation", icon: "helping-hand" },
-  { name: "Contact Us", href: "/pages/contact-us", icon: "mail" },
-  { name: "Frequently Asked Questions", href: "/pages/faqs", icon: "help-circle" },
-  { name: "Reviews & Testimonials", href: "/pages/reviews", icon: "briefcase" },
-  { name: "Our Values", href: "/pages/values", icon: "heart" },
-  { name: "Our Team", href: "/pages/team", icon: "users" },
-  { name: "Live Sessions", href: "/pages/live-sessions", icon: "video" },
-  { name: "Social Study Groups", href: "/pages/social-groups", icon: "users-round" },
-  { name: "Blog & Articles", href: "/pages/blogs", icon: "file-text" },
-  { name: "Terms of Service", href: "/pages/terms-of-service", icon: "file-text" },
-  { name: "Privacy Policy", href: "/pages/privacy-policy", icon: "shield" },
-];
-
-const FALLBACK_DASHBOARDS = [
-  { name: "ATI TEAS Dashboard", slug: "ati-teas" },
-  { name: "HESI A2 Dashboard", slug: "hesi-a2" },
-  { name: "RN Nursing Dashboard", slug: "rn-nursing" },
-  { name: "LPN Nursing Dashboard", slug: "lpn-nursing" },
-  { name: "RN Licensure Dashboard", slug: "nclex-rn" },
-  { name: "LPN Licensure Dashboard", slug: "nclex-pn" },
-];
+function MoreLinkIcon({ icon }: { icon: PublicMoreIconKey }) {
+  const cls = "w-4 h-4";
+  switch (icon) {
+    case "info":
+      return <Info className={cls} aria-hidden="true" />;
+    case "helping-hand":
+      return <HelpingHand className={cls} aria-hidden="true" />;
+    case "mail":
+      return <Mail className={cls} aria-hidden="true" />;
+    case "help-circle":
+      return <HelpCircle className={cls} aria-hidden="true" />;
+    case "briefcase":
+      return <Briefcase className={cls} aria-hidden="true" />;
+    case "search":
+      return <Search className={cls} aria-hidden="true" />;
+    case "star":
+      return <Star className={cls} aria-hidden="true" />;
+    case "heart":
+      return <Heart className={cls} aria-hidden="true" />;
+    case "file-text":
+      return <FileText className={cls} aria-hidden="true" />;
+    case "shield":
+      return <Shield className={cls} aria-hidden="true" />;
+    case "file":
+      return <File className={cls} aria-hidden="true" />;
+    case "users":
+      return <Users className={cls} aria-hidden="true" />;
+    case "video":
+      return <Video className={cls} aria-hidden="true" />;
+    case "users-round":
+      return <UsersRound className={cls} aria-hidden="true" />;
+    default:
+      return <File className={cls} aria-hidden="true" />;
+  }
+}
 
 export default function Navbar() {
-  const { user } = useCurrentSystemUser();
+  const { status: authStatus, user: authUser, signOut } = useAuth();
+  const { user: legacyUser } = useCurrentSystemUser();
   const { programs } = useRelativeStrataPrograms();
   const { theme, toggleTheme } = useThemeContext();
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
   const [seekOpen, setSeekOpen] = useState(false);
+
+  const isAuthenticated = (authStatus === "authenticated" && Boolean(authUser)) || Boolean(legacyUser);
+  const displayName = authUser?.name || legacyUser?.userName || "My Account";
+  const displayEmail = authUser?.email || legacyUser?.email || "Active Session";
 
   const dropdownRefs: {
     more: RefObject<HTMLDivElement | null>;
@@ -129,6 +144,11 @@ export default function Navbar() {
   };
 
   const navbarRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setActiveDropdown(null);
+    setMobileMenuOpen(false);
+  }, [pathname]);
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 10);
@@ -182,9 +202,9 @@ export default function Navbar() {
   return (
     <>
       {/* Official QuizNurse Top Announcement Banner */}
-      <div className="bg-[#193B42] dark:bg-[#10262B] text-white text-xs py-1.5 px-4 text-center font-medium flex items-center justify-center gap-2 border-b border-white/10">
-        <span className="inline-flex items-center gap-1 bg-[#0A6265]/40 text-teal-300 px-2.5 py-0.5 rounded-full text-[11px] font-semibold">
-          <Sparkles className="w-3 h-3" /> QuizNurse Education
+      <div className="bg-[#193B42] dark:bg-[#10262B] text-white text-xs py-1.5 px-4 text-center font-medium flex flex-wrap items-center justify-center gap-x-2 gap-y-1 border-b border-white/10">
+        <span className="inline-flex items-center gap-1 bg-[#0A6265]/50 text-teal-200 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap">
+          <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" /> QuizNurse Education
         </span>
         <span className="hidden sm:inline">
           {APP_NAME} — Clinical judgment, ATI TEAS &amp; HESI A2 preparation.
@@ -204,29 +224,29 @@ export default function Navbar() {
         <div className="mx-auto flex h-14 sm:h-15 max-w-[1440px] items-center justify-between px-3 sm:px-6 lg:px-8 gap-1.5 min-[360px]:gap-2 sm:gap-3">
           {/* Brand Logo & Wordmark */}
           <div className="shrink-0 flex items-center" onClick={() => setActiveDropdown(null)}>
-            <QuizNurseLogo
-              size="md"
-              variant="full"
-            />
+            <span className="min-[400px]:hidden">
+              <QuizNurseLogo size="md" variant="symbol" />
+            </span>
+            <span className="hidden min-[400px]:inline-flex sm:hidden">
+              <QuizNurseLogo size="sm" variant="full" />
+            </span>
+            <span className="hidden sm:inline-flex">
+              <QuizNurseLogo size="md" variant="full" />
+            </span>
           </div>
 
-          {/* Desktop Navigation — Direct NURVIA Links + Structured More Menu */}
+          {/* Desktop Navigation — Direct QuizNurse Links + Structured More Menu */}
           <nav
-            className="hidden xl:flex items-center gap-0.5 min-[1400px]:gap-1 min-w-0"
+            className="hidden 2xl:flex items-center gap-0.5 min-[1400px]:gap-1 min-w-0"
             aria-label="Main Navigation"
           >
-            {DIRECT_NAV_ITEMS.map((item) => {
-              const isActive =
-                !item.external &&
-                (item.href === "/"
-                  ? pathname === "/"
-                  : pathname === item.href ||
-                    (pathname ? pathname.startsWith(item.href + "/") : false));
+            {PUBLIC_NAV_ITEMS.map((item) => {
+              const isActive = isPublicNavItemActive(pathname, item.href, item.external);
 
-              const classes = `px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 ${
+              const classes = `inline-flex items-center gap-1.5 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-1 ${
                 isActive
-                  ? "text-[#0D9488] dark:text-teal-400 font-bold bg-[#0D9488]/10"
-                  : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  ? "text-[#0A6265] dark:text-teal-300 font-bold bg-[#0A6265]/10 dark:bg-teal-500/15"
+                  : "text-slate-600 dark:text-slate-300 hover:text-[#193B42] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
               }`;
 
               if (item.external) {
@@ -239,7 +259,8 @@ export default function Navbar() {
                     onClick={() => setActiveDropdown(null)}
                     className={classes}
                   >
-                    {item.name}
+                    <NavItemIcon icon={item.icon} />
+                    <span>{item.name}</span>
                   </a>
                 );
               }
@@ -252,23 +273,28 @@ export default function Navbar() {
                   className={classes}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  {item.name}
+                  <NavItemIcon icon={item.icon} />
+                  <span>{item.name}</span>
                 </Link>
               );
             })}
 
             {/* More Dropdown */}
-            <div className="relative" ref={dropdownRefs.more}>
+            <div
+              className="relative"
+              ref={dropdownRefs.more}
+              onMouseEnter={() => setActiveDropdown("more")}
+              onMouseLeave={() => setActiveDropdown(null)}
+            >
               <button
                 type="button"
                 onClick={() => toggleDropdown("more")}
-                onMouseEnter={() => setActiveDropdown("more")}
                 aria-expanded={activeDropdown === "more"}
                 aria-haspopup="true"
-                className={`inline-flex items-center gap-1 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap ${
+                className={`inline-flex items-center gap-1 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-1 ${
                   activeDropdown === "more"
-                    ? "text-[#0D9488] bg-[#0D9488]/10 font-semibold"
-                    : "text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                    ? "text-[#0A6265] dark:text-teal-300 bg-[#0A6265]/10 font-semibold"
+                    : "text-slate-600 dark:text-slate-300 hover:text-[#193B42] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
                 <span>More</span>
@@ -276,34 +302,39 @@ export default function Navbar() {
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
                     activeDropdown === "more" ? "rotate-180" : ""
                   }`}
+                  aria-hidden="true"
                 />
               </button>
 
               {activeDropdown === "more" && (
-                <div
-                  className="absolute right-0 top-full pt-2 z-50"
-                  onMouseEnter={() => setActiveDropdown("more")}
-                  onMouseLeave={() => setActiveDropdown(null)}
-                >
-                  <div className="w-72 max-h-[420px] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
+                <div className="absolute right-0 top-full pt-2 z-50">
+                  <div className="w-72 max-w-[calc(100vw-2rem)] max-h-[420px] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
                     <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Platform &amp; Resources
                     </div>
                     <ul className="space-y-0.5">
-                      {MORE_LINKS.map((item) => (
-                        <li key={item.href}>
-                          <Link
-                            href={item.href}
-                            onClick={() => setActiveDropdown(null)}
-                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-[#0D9488] transition-colors group"
-                          >
-                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0D9488]/10 text-[#0D9488] group-hover:bg-[#0D9488] group-hover:text-white transition-colors">
-                              {getIcon(item.icon)}
-                            </span>
-                            <span>{item.name}</span>
-                          </Link>
-                        </li>
-                      ))}
+                      {PUBLIC_MORE_LINKS.map((item) => {
+                        const isMoreActive = pathname === item.href || pathname?.startsWith(`${item.href}/`);
+                        return (
+                          <li key={item.href}>
+                            <Link
+                              href={item.href}
+                              onClick={() => setActiveDropdown(null)}
+                              aria-current={isMoreActive ? "page" : undefined}
+                              className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] ${
+                                isMoreActive
+                                  ? "bg-[#0A6265]/10 text-[#0A6265] dark:text-teal-300 font-semibold"
+                                  : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:text-[#0A6265]"
+                              }`}
+                            >
+                              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-[#0A6265]/10 text-[#0A6265] dark:text-teal-300 group-hover:bg-[#0A6265] group-hover:text-white transition-colors">
+                                <MoreLinkIcon icon={item.icon} />
+                              </span>
+                              <span>{item.name}</span>
+                            </Link>
+                          </li>
+                        );
+                      })}
                     </ul>
                   </div>
                 </div>
@@ -322,17 +353,19 @@ export default function Navbar() {
               }}
               aria-label="Search exams and study resources (Ctrl+K)"
               title="Search (Ctrl+K)"
-              className="inline-flex h-8 min-[360px]:h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-2 min-[360px]:px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-slate-900 dark:hover:text-white"
+              className="inline-flex h-8 min-[360px]:h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 px-2 min-[360px]:px-2.5 text-xs font-medium text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0A6265]/50 hover:text-slate-900 dark:hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
             >
-              <Search className="h-4 w-4 text-[#0D9488]" />
-              <span className="hidden md:inline xl:hidden min-[1400px]:inline text-slate-500 dark:text-slate-400">Search…</span>
+              <Search className="h-4 w-4 text-[#0A6265] dark:text-teal-400" aria-hidden="true" />
+              <span className="hidden md:inline xl:hidden min-[1400px]:inline text-slate-500 dark:text-slate-400">
+                Search…
+              </span>
               <kbd className="hidden lg:inline-flex xl:hidden min-[1400px]:inline-flex items-center rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-400">
                 Ctrl K
               </kbd>
             </button>
 
             {/* Support Messaging Interface */}
-            <NavbarSupportMessaging />
+            <NavbarSupportMessaging listenForOpenEvent />
 
             {/* Theme Toggle */}
             <button
@@ -340,67 +373,72 @@ export default function Navbar() {
               onClick={() => toggleTheme("global")}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               title={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0D9488]/50 hover:text-[#0D9488]"
+              className="inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 transition-colors hover:border-[#0A6265]/50 hover:text-[#0A6265] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
             >
               {isDark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
             </button>
 
             {/* Authenticated vs Unauthenticated Controls */}
-            {!user ? (
-              <div className="hidden sm:flex items-center gap-2">
+            {!isAuthenticated ? (
+              <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/auth/login"
-                  className="inline-flex h-9 items-center justify-center rounded-lg border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] hover:border-[#A67232] active:bg-[#8E6129] px-3.5 text-xs font-semibold text-[#10262B] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="inline-flex h-8 min-[360px]:h-9 items-center justify-center rounded-lg border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] hover:border-[#A67232] active:bg-[#8E6129] px-2.5 sm:px-3.5 text-xs font-semibold text-[#10262B] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
                   Log In
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0D9488] hover:bg-[#0F766E] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex h-9 items-center justify-center rounded-lg bg-[#0A6265] hover:bg-[#193B42] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
                   Register
                 </Link>
                 <Link
-                  href="/pages/entrance"
-                  className="hidden lg:inline-flex h-9 items-center justify-center rounded-lg bg-[#142B4A] hover:bg-[#0F2036] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors whitespace-nowrap shrink-0"
+                  href="/exams"
+                  className="hidden lg:inline-flex h-9 items-center justify-center rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#193B42] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
                   Explore Exams
                 </Link>
               </div>
+            ) : authUser ? (
+              <div className="flex items-center">
+                <UserAccountMenu avatarUrl={authUser.avatarUrl ?? null} />
+              </div>
             ) : (
-              <div className="relative hidden sm:block" ref={dropdownRefs.account}>
+              <div
+                className="relative hidden sm:block"
+                ref={dropdownRefs.account}
+                onMouseEnter={() => setActiveDropdown("account")}
+                onMouseLeave={() => setActiveDropdown(null)}
+              >
                 <button
                   type="button"
                   onClick={() => toggleDropdown("account")}
-                  onMouseEnter={() => setActiveDropdown("account")}
                   aria-expanded={activeDropdown === "account"}
                   aria-haspopup="true"
-                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#142B4A] hover:bg-[#0F2036] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 text-[#2DD4BF] shrink-0" />
+                  <LayoutDashboard className="w-3.5 h-3.5 text-[#2DD4BF] shrink-0" aria-hidden="true" />
                   <span className="max-w-[110px] truncate whitespace-nowrap">
-                    {user.userName || "My Account"}
+                    {displayName}
                   </span>
                   <ChevronDown
                     className={`w-3.5 h-3.5 shrink-0 transition-transform ${
                       activeDropdown === "account" ? "rotate-180" : ""
                     }`}
+                    aria-hidden="true"
                   />
                 </button>
 
                 {activeDropdown === "account" && (
-                  <div
-                    className="absolute right-0 top-full pt-2 z-50"
-                    onMouseEnter={() => setActiveDropdown("account")}
-                    onMouseLeave={() => setActiveDropdown(null)}
-                  >
-                    <div className="w-64 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
+                  <div className="absolute right-0 top-full pt-2 z-50">
+                    <div className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
                       <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
                         <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                          {user.userName || "Learner Account"}
+                          {displayName}
                         </p>
                         <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                          {user.email || "Active Session"}
+                          {displayEmail}
                         </p>
                       </div>
 
@@ -408,13 +446,13 @@ export default function Navbar() {
                         <Link
                           href="/learner"
                           onClick={() => setActiveDropdown(null)}
-                          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-white bg-[#0D9488] hover:bg-[#0F766E] mb-2 mx-1 shadow-xs transition-colors"
+                          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-white bg-[#0A6265] hover:bg-[#193B42] mb-2 mx-1 shadow-xs transition-colors"
                         >
                           <span className="flex items-center gap-1.5">
-                            <LayoutDashboard className="w-3.5 h-3.5" />
-                            Common Dashboard
+                            <LayoutDashboard className="w-3.5 h-3.5" aria-hidden="true" />
+                            Learner Dashboard
                           </span>
-                          <ArrowRight className="w-3.5 h-3.5" />
+                          <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                         <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                           Exam Workspaces &amp; Dashboards
@@ -429,10 +467,10 @@ export default function Navbar() {
                                     <Link
                                       href={`/dashboards/${slug}`}
                                       onClick={() => setActiveDropdown(null)}
-                                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0D9488] transition-colors"
+                                      className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A6265] transition-colors"
                                     >
                                       <span>{program.name ? program.name.replace(/NCLEX-?/gi, "").trim() || program.name : "Exam Track"}</span>
-                                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                                     </Link>
                                   </li>
                                 );
@@ -442,10 +480,10 @@ export default function Navbar() {
                                   <Link
                                     href={`/dashboards/${d.slug}`}
                                     onClick={() => setActiveDropdown(null)}
-                                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0D9488] transition-colors"
+                                    className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A6265] transition-colors"
                                   >
                                     <span>{d.name}</span>
-                                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                                    <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                                   </Link>
                                 </li>
                               ))}
@@ -458,7 +496,7 @@ export default function Navbar() {
                           onClick={() => setActiveDropdown(null)}
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
-                          <Compass className="w-3.5 h-3.5 text-[#0D9488]" />
+                          <Compass className="w-3.5 h-3.5 text-[#0A6265]" aria-hidden="true" />
                           <span>Study Tracks Hub</span>
                         </Link>
                         <Link
@@ -466,7 +504,7 @@ export default function Navbar() {
                           onClick={() => setActiveDropdown(null)}
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
-                          <Mail className="w-3.5 h-3.5 text-[#0D9488]" />
+                          <Mail className="w-3.5 h-3.5 text-[#0A6265]" aria-hidden="true" />
                           <span>Contact Support</span>
                         </Link>
                         <Link
@@ -474,7 +512,7 @@ export default function Navbar() {
                           onClick={() => setActiveDropdown(null)}
                           className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30"
                         >
-                          <LogOut className="w-3.5 h-3.5" />
+                          <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                           <span>Sign Out</span>
                         </Link>
                       </div>
@@ -489,9 +527,10 @@ export default function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="xl:hidden inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
+              aria-expanded={mobileMenuOpen}
+              className="2xl:hidden inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -499,50 +538,50 @@ export default function Navbar() {
 
       {/* Mobile Drawer Backdrop and Slide-Over Navigation */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-50 2xl:hidden" role="dialog" aria-modal="true" aria-label="QuizNurse Navigation Menu">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
           />
 
-          <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 p-6 shadow-2xl flex flex-col justify-between overflow-y-auto">
-            <div className="space-y-6">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-slate-800">
+          <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 p-5 shadow-2xl flex flex-col justify-between overflow-y-auto">
+            <div className="space-y-5">
+              <div className="flex items-center justify-between pb-3.5 border-b border-slate-200 dark:border-slate-800">
                 <QuizNurseLogo size="sm" variant="full" />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Close menu"
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
 
               <nav className="flex flex-col space-y-1" aria-label="Mobile Navigation">
-                {DIRECT_NAV_ITEMS.map((item, idx) => {
-                  const isActive =
-                    !item.external &&
-                    (item.href === "/"
-                      ? pathname === "/"
-                      : pathname === item.href ||
-                        (pathname ? pathname.startsWith(item.href + "/") : false));
+                {PUBLIC_NAV_ITEMS.map((item) => {
+                  const isActive = isPublicNavItemActive(pathname, item.href, item.external);
 
-                  const classes = `flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                  const classes = `flex min-h-[44px] items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] ${
                     isActive
-                      ? "bg-[#0D9488]/10 text-[#0D9488] font-bold"
+                      ? "bg-[#0A6265]/10 text-[#0A6265] dark:text-teal-300 font-bold"
                       : "text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`;
 
                   const inner = (
                     <>
-                      <span className="flex items-center gap-2.5">
-                        <span className="w-5 text-[11px] font-mono text-slate-400">
-                          0{idx + 1}
-                        </span>
-                        <span>{item.name}</span>
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <NavItemIcon
+                          icon={item.icon}
+                          className={`w-4 h-4 shrink-0 ${isActive ? "text-[#0A6265] dark:text-teal-300" : "text-slate-400"}`}
+                        />
+                        <span className="truncate">{item.name}</span>
                       </span>
-                      <ArrowRight className="w-4 h-4 text-slate-400" />
+                      {item.external ? (
+                        <ExternalLink className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <ArrowRight className="w-4 h-4 text-slate-400 shrink-0" aria-hidden="true" />
+                      )}
                     </>
                   );
 
@@ -566,6 +605,7 @@ export default function Navbar() {
                       key={item.name}
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
                       className={classes}
                     >
                       {inner}
@@ -573,72 +613,117 @@ export default function Navbar() {
                   );
                 })}
 
+                {/* Collapsible More Resources & Support in Mobile Drawer */}
                 <div className="pt-3 mt-2 border-t border-slate-200 dark:border-slate-800">
-                  <p className="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    More Resources &amp; Support
-                  </p>
-                  {MORE_LINKS.slice(0, 8).map((item) => (
+                  <button
+                    type="button"
+                    onClick={() => setMobileMoreOpen((prev) => !prev)}
+                    aria-expanded={mobileMoreOpen}
+                    className="flex w-full min-h-[44px] items-center justify-between px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <span>More Resources &amp; Support</span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform ${mobileMoreOpen ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                  {(mobileMoreOpen ? PUBLIC_MORE_LINKS : PUBLIC_MORE_LINKS.slice(0, 6)).map((item) => (
                     <Link
                       key={item.href}
                       href={item.href}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="flex items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      className="flex min-h-[40px] items-center justify-between px-3.5 py-2 rounded-xl text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                     >
-                      <span>{item.name}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
+                      <span className="flex items-center gap-2.5">
+                        <span className="text-[#0A6265] dark:text-teal-400">
+                          <MoreLinkIcon icon={item.icon} />
+                        </span>
+                        <span>{item.name}</span>
+                      </span>
+                      <ArrowRight className="w-3.5 h-3.5 text-slate-400 shrink-0" aria-hidden="true" />
                     </Link>
                   ))}
+                  {!mobileMoreOpen && (
+                    <button
+                      type="button"
+                      onClick={() => setMobileMoreOpen(true)}
+                      className="w-full px-3.5 py-1.5 text-left text-[11px] font-semibold text-[#0A6265] dark:text-teal-300 hover:underline"
+                    >
+                      Show all {PUBLIC_MORE_LINKS.length} resources
+                    </button>
+                  )}
                 </div>
               </nav>
             </div>
 
-            <div className="pt-6 border-t border-slate-200 dark:border-slate-800 space-y-3">
-              {!user ? (
-                <div className="grid grid-cols-2 gap-2">
+            <div className="pt-5 mt-5 border-t border-slate-200 dark:border-slate-800 space-y-3">
+              {!isAuthenticated ? (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <Link
+                      href="/auth/login"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] text-xs font-semibold text-[#10262B]"
+                    >
+                      <LogIn className="w-3.5 h-3.5" aria-hidden="true" /> Log In
+                    </Link>
+                    <Link
+                      href="/auth/register"
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] text-xs font-semibold text-white"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" aria-hidden="true" /> Register
+                    </Link>
+                  </div>
                   <Link
-                    href="/auth/login"
+                    href="/exams"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] text-xs font-semibold text-[#10262B]"
+                    className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#193B42] hover:bg-[#10262B] text-xs font-semibold text-white"
                   >
-                    <LogIn className="w-3.5 h-3.5" /> Log In
-                  </Link>
-                  <Link
-                    href="/auth/register"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-[#0D9488] text-xs font-semibold text-white"
-                  >
-                    <UserPlus className="w-3.5 h-3.5" /> Register
+                    Explore Exams
                   </Link>
                 </div>
               ) : (
                 <div className="space-y-2">
+                  {authUser && (
+                    <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-100/80 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                      <UserAvatar name={displayName} avatarUrl={authUser.avatarUrl ?? null} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-sm font-semibold truncate">{displayName}</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 truncate">{displayEmail}</p>
+                      </div>
+                    </div>
+                  )}
                   <Link
-                    href="/pages/entrance"
+                    href={authUser?.role && authUser.role !== "Learner" ? "/admin" : "/learner"}
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#142B4A] text-xs font-semibold text-white"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#193B42] text-xs font-semibold text-white"
                   >
-                    <GraduationCap className="w-4 h-4 text-[#2DD4BF]" />
-                    Open Programme Dashboards
+                    <GraduationCap className="w-4 h-4 text-[#2DD4BF]" aria-hidden="true" />
+                    {authUser?.role && authUser.role !== "Learner" ? "Workspace" : "Learner Dashboard"}
                   </Link>
-                  <Link
-                    href="/auth/logout"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-rose-200 text-xs font-semibold text-rose-600"
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      await signOut();
+                      setMobileMenuOpen(false);
+                    }}
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 dark:border-rose-900 text-xs font-semibold text-rose-600 dark:text-rose-400"
                   >
-                    <LogOut className="w-3.5 h-3.5" /> Sign Out
-                  </Link>
+                    <LogOut className="w-3.5 h-3.5" aria-hidden="true" /> Sign Out
+                  </button>
                 </div>
               )}
 
               <div className="flex items-center justify-between text-xs text-slate-500 pt-2">
                 <span className="flex items-center gap-1.5">
-                  <Stethoscope className="w-3.5 h-3.5 text-[#0D9488]" />
+                  <Stethoscope className="w-3.5 h-3.5 text-[#0A6265]" aria-hidden="true" />
                   {APP_NAME} Platform
                 </span>
                 <Link
                   href="/explore"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="text-[#0D9488] font-semibold hover:underline"
+                  className="text-[#0A6265] dark:text-teal-300 font-semibold hover:underline"
                 >
                   Directory
                 </Link>

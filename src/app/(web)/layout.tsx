@@ -1,8 +1,6 @@
 import Navbar from "@/app/(web)/includes/navbar";
 import Footer from "@/app/(web)/includes/footer";
 import type { Metadata } from "next";
-import ScrollToTopButton from "@/components/common/ScrollToTopButton";
-import Whastapp from "@/app/(web)/includes/partials/Whastapp";
 import { APP_NAME } from "@/lib/config/config";
 import { SITE_URL, SITE_LINKS } from "@/lib/config/siteLinks";
 
@@ -55,8 +53,6 @@ export default function WebLayout({ children }: { children: React.ReactNode }) {
       <Navbar />
       <main className="flex-1 w-full">{children}</main>
       <Footer />
-      <ScrollToTopButton />
-      <Whastapp />
     </div>
   );
 }

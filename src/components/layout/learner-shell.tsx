@@ -145,7 +145,7 @@ export const learnerNavigation: NavSection[] = [
     title: "RESOURCES",
     items: [
       { name: "Study Hub", href: "/learner/hub", icon: Layers },
-      { name: "Licensure Prep Hub", href: "https://www.prepford.com/", icon: GraduationCap, badge: "PrepFord", external: true },
+      { name: "NCLEX Prep Hub", href: "https://www.prepford.com/", icon: GraduationCap, badge: "PrepFord", external: true },
       { name: "Study Guides", href: "/study-guides", icon: FileText },
       { name: "Flashcards", href: "/learner/flashcards", icon: Layers, badge: "SRS" },
       { name: "Care Plans", href: "/care-plans", icon: HeartHandshake },

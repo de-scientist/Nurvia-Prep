@@ -237,7 +237,8 @@ function ExamSessionContent() {
   const hasMountedQuestionNavRef = React.useRef(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [flags, setFlags] = React.useState<Record<string, boolean>>({});
-  const [secondsRemaining, setSecondsRemaining] = React.useState<number>(5400);
+  const [secondsRemaining, setSecondsRemaining] = React.useState<number | undefined>(undefined);
+  const [examInstructions, setExamInstructions] = React.useState<string | undefined>(undefined);
   const [deliveryMode, setDeliveryMode] = React.useState<DeliveryMode>(
     modeParam === "Tutor" ? "Tutor" : modeParam === "Preview" ? "Review" : modeParam || "Exam"
   );
@@ -286,6 +287,7 @@ function ExamSessionContent() {
   const [trialQuestionsRemaining, setTrialQuestionsRemaining] = React.useState<number | null>(null);
   const [isTrialGateOpen, setIsTrialGateOpen] = React.useState<boolean>(false);
   const [isFreeLimited, setIsFreeLimited] = React.useState<boolean>(false);
+  const [freeAccessLimit, setFreeAccessLimit] = React.useState<number>(10);
   const [totalExamQuestions, setTotalExamQuestions] = React.useState<number | null>(null);
   const hasTriggeredTenthGateRef = React.useRef<boolean>(false);
   const [unfinishedChoiceAttemptId, setUnfinishedChoiceAttemptId] = React.useState<string | null>(null);
@@ -590,6 +592,7 @@ function ExamSessionContent() {
 
     setAttemptId(data.attemptId);
     setExamTitle(data.examTitle);
+    setExamInstructions(data.instructions || undefined);
     setPathway(data.pathway ? String(data.pathway) : undefined);
     setExamCategory(data.examCategory ? String(data.examCategory) : undefined);
     setIsTimed(data.isTimed ?? ((data.timeLimitMinutes ?? 0) > 0));
@@ -755,6 +758,7 @@ function ExamSessionContent() {
 
     setAttemptId(data.attemptId);
     setExamTitle(data.examTitle);
+    setExamInstructions(data.instructions || undefined);
     setPathway(data.pathway ? String(data.pathway) : undefined);
     setExamCategory(data.examCategory ? String(data.examCategory) : undefined);
     setIsTimed(data.isTimed ?? ((data.timeLimitMinutes ?? 0) > 0));
@@ -788,6 +792,9 @@ function ExamSessionContent() {
     if (data.modePermissions) setModePermissions(data.modePermissions);
     if (data.configuredQuestionCount) setConfiguredQuestionCount(data.configuredQuestionCount);
     setIsFreeLimited(Boolean(data.isFreeLimited));
+    if (typeof data.freeAccessLimit === "number" && data.freeAccessLimit > 0) {
+      setFreeAccessLimit(data.freeAccessLimit);
+    }
     setTotalExamQuestions(typeof data.totalExamQuestions === "number" ? data.totalExamQuestions : null);
     if (Array.isArray(data.integrityWarnings)) setIntegrityWarnings(data.integrityWarnings);
 
@@ -1351,10 +1358,14 @@ function ExamSessionContent() {
     return true;
   };
 
+  const isSubmittingRef = React.useRef<boolean>(false);
+
   const handleSubmitExam = async () => {
-    if (isSubmitting) return;
+    if (isSubmitting || isSubmittingRef.current) return;
+    isSubmittingRef.current = true;
     setSubmissionError(null);
     if (!attemptId) {
+      isSubmittingRef.current = false;
       setSubmissionError("There is no persisted exam attempt to submit.");
       return;
     }
@@ -1392,6 +1403,7 @@ function ExamSessionContent() {
     } catch (error) {
       setSubmissionError(error instanceof Error ? error.message : "The exam could not be submitted.");
     } finally {
+      isSubmittingRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -1890,19 +1902,6 @@ function ExamSessionContent() {
                     <span>Clear</span>
                   </Button>
 
-                  {deliveryMode !== "Exam" && stageAvailability.tutor.canEnter && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => transitionToStage("tutor", q.id)}
-                      className="h-8 px-2.5 text-xs gap-1 border-[#C58B43]/50 text-[#C58B43] hover:bg-[#F5EDE2]/60"
-                    >
-                      <Lightbulb className="w-3.5 h-3.5" />
-                      <span>Show Hint</span>
-                    </Button>
-                  )}
-
                   {/* Desktop Marker Icons (Star, Pin, Bookmark, Flag) */}
                   <div className="hidden sm:flex items-center gap-1 ml-1">
                     <Button
@@ -2047,10 +2046,13 @@ function ExamSessionContent() {
   return (
     <ExamShell
       examTitle={examTitle}
+      instructions={examInstructions}
       pathway={pathway}
       examCategory={examCategory}
       isTimed={isTimed}
-      totalQuestions={questions.length}
+      totalQuestions={totalExamQuestions ?? configuredQuestionCount ?? questions.length}
+      provisionedQuestions={questions.length}
+      freeAccessLimit={freeAccessLimit}
       configuredQuestionCount={configuredQuestionCount}
       currentQuestion={Math.min(currentIndex + 1, Math.max(questions.length, 1))}
       mode={deliveryMode}
@@ -2235,21 +2237,25 @@ function ExamSessionContent() {
               : undefined
       }
       stageBar={
-        <StageProgressBar
-          currentStage={stage}
-          availability={stageAvailability}
-          onSelectStage={(next) => transitionToStage(next)}
-          tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
-        />
+        stage !== "assessment" ? (
+          <StageProgressBar
+            currentStage={stage}
+            availability={stageAvailability}
+            onSelectStage={(next) => transitionToStage(next)}
+            tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
+          />
+        ) : undefined
       }
       desktopStageBar={
-        <StageProgressBar
-          compact
-          currentStage={stage}
-          availability={stageAvailability}
-          onSelectStage={(next) => transitionToStage(next)}
-          tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
-        />
+        stage !== "assessment" ? (
+          <StageProgressBar
+            compact
+            currentStage={stage}
+            availability={stageAvailability}
+            onSelectStage={(next) => transitionToStage(next)}
+            tutorQuestionNumber={stage === "tutor" ? activeTutorEntry?.questionNumber : undefined}
+          />
+        ) : undefined
       }
     >
       <div className="space-y-4">

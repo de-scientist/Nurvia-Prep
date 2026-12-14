@@ -9,19 +9,18 @@ import { ResponsiveModal } from "@/components/ui/responsive-modal";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { UserAccountMenu } from "@/components/layout/user-account-menu";
 import { ExamExitConfirmationModal } from "@/components/exam/ExamExitConfirmationModal";
+import { ExamInstructionsModal } from "@/components/exam/ExamInstructionsModal";
 import { CustomMiniCalculator } from "@/components/panel/exam/tools/CustomMiniCalculator";
 import { useOptionalAuth } from "@/components/auth/auth-provider";
 import { evaluateCountdownTick } from "@/lib/attempts/autosave-tracker.mjs";
 import type { ExamLayout, ExamModePermissionsDto } from "@/lib/api-types";
 import {
-  Clock,
   Pause,
   Play,
   Bookmark,
   Calculator,
   AlertTriangle,
   CheckCircle2,
-  FileText,
   LogOut,
   Lock,
   Rows3,
@@ -37,7 +36,10 @@ import { cn } from "@/lib/utils";
 interface ExamShellProps {
   children: React.ReactNode;
   examTitle?: string;
+  instructions?: string;
   totalQuestions?: number;
+  provisionedQuestions?: number;
+  freeAccessLimit?: number;
   configuredQuestionCount?: number;
   currentQuestion?: number;
   mode?: "Review" | "Exam" | "Tutor";
@@ -74,7 +76,10 @@ interface ExamShellProps {
 export function ExamShell({
   children,
   examTitle = "QuizNurse Clinical Examination",
+  instructions,
   totalQuestions = 0,
+  provisionedQuestions,
+  freeAccessLimit = 10,
   configuredQuestionCount,
   currentQuestion = 1,
   mode = "Review",
@@ -110,10 +115,11 @@ export function ExamShell({
   const router = useRouter();
   const auth = useOptionalAuth();
   const user = auth?.user;
-  const [internalSeconds, setInternalSeconds] = React.useState(propSecondsRemaining ?? 5400);
+  const [internalSeconds, setInternalSeconds] = React.useState(propSecondsRemaining ?? 0);
   const [isPaused, setIsPaused] = React.useState(false);
   const [internalElapsed, setInternalElapsed] = React.useState(propElapsedSeconds);
   const [showCalculator, setShowCalculator] = React.useState(false);
+  const [showInstructions, setShowInstructions] = React.useState(false);
   const [showMobileTools, setShowMobileTools] = React.useState(false);
   const [modeNotice, setModeNotice] = React.useState<string | null>(null);
 
@@ -123,6 +129,9 @@ export function ExamShell({
   const [exitError, setExitError] = React.useState<string | null>(null);
   const isExitingRef = React.useRef(false);
   const hasExitedRef = React.useRef(false);
+  const hasExpiredRef = React.useRef(false);
+  const onTimerExpiredRef = React.useRef(onTimerExpired);
+  onTimerExpiredRef.current = onTimerExpired;
 
   const shouldConfirmExit = Boolean(isActiveAttempt && (mode === "Exam" || mode === "Tutor"));
 
@@ -180,6 +189,9 @@ export function ExamShell({
   React.useEffect(() => {
     if (propSecondsRemaining !== undefined) {
       setInternalSeconds(propSecondsRemaining);
+      if (propSecondsRemaining > 0) {
+        hasExpiredRef.current = false;
+      }
     }
   }, [propSecondsRemaining]);
 
@@ -192,6 +204,7 @@ export function ExamShell({
       }, 1000);
       return () => clearInterval(elapsedInterval);
     }
+    if (propSecondsRemaining === undefined) return;
     const interval = setInterval(() => {
       setInternalSeconds((prev) => {
         const tick = evaluateCountdownTick({
@@ -201,13 +214,29 @@ export function ExamShell({
         });
         if (tick.shouldExpire) {
           clearInterval(interval);
-          onTimerExpired?.();
         }
         return tick.nextSeconds;
       });
     }, 1000);
     return () => clearInterval(interval);
-  }, [isPaused, isExiting, isTimed, onTimerExpired, showTimer]);
+  }, [isPaused, isExiting, isTimed, showTimer, propSecondsRemaining]);
+
+  React.useEffect(() => {
+    if (
+      isTimed &&
+      showTimer &&
+      !isPaused &&
+      !isExiting &&
+      !hasExitedRef.current &&
+      propSecondsRemaining !== undefined &&
+      propSecondsRemaining > 0 &&
+      internalSeconds === 0 &&
+      !hasExpiredRef.current
+    ) {
+      hasExpiredRef.current = true;
+      onTimerExpiredRef.current?.();
+    }
+  }, [internalSeconds, isTimed, showTimer, isPaused, isExiting, propSecondsRemaining]);
 
   React.useEffect(() => {
     setInternalElapsed(propElapsedSeconds);
@@ -224,9 +253,16 @@ export function ExamShell({
       .padStart(2, "0")}:${remainingSecs.toString().padStart(2, "0")}`;
   };
 
+  const totalExamCount = Math.max(totalQuestions, configuredQuestionCount ?? 0, provisionedQuestions ?? 0);
+  const provisionedCount = provisionedQuestions ?? totalQuestions;
+  const doneCount = Math.max(0, answeredCount ?? 0);
+  const questionsLeft = Math.max(0, provisionedCount - doneCount);
+  const freeNumerator = Math.min(freeAccessLimit, totalExamCount);
+  const currentPos = provisionedCount > 0 ? Math.min(Math.max(1, currentQuestion), provisionedCount) : 0;
+
   const progressPct =
-    totalQuestions > 0
-      ? Math.min(100, Math.max(0, (((answeredCount !== undefined ? answeredCount : currentQuestion) / totalQuestions) * 100)))
+    provisionedCount > 0
+      ? Math.min(100, Math.max(0, (doneCount / provisionedCount) * 100))
       : 0;
 
 
@@ -265,8 +301,6 @@ export function ExamShell({
     onModeChange?.(opt.key);
   };
 
-  const questionsLeft = Math.max(0, totalQuestions - (answeredCount ?? 0));
-
   return (
     <div
       className="flex min-h-[100dvh] flex-col bg-background text-foreground"
@@ -274,17 +308,17 @@ export function ExamShell({
     >
       {/* Focused Compact Exam Top Header */}
       <header className="sticky top-0 z-40 border-b border-border bg-surface/95 backdrop-blur-md pt-safe">
-        {/* Primary Header Bar: Branding, Exam Title & Total Questions (left) | Account, Questions Left & Time Left (right) */}
+        {/* Primary Header Bar: Left (Logo + Exam Info) | Middle (4 Metrics + Position on lg+) | Right (Profile + Timer) */}
         <div className="mx-auto flex min-h-12 max-w-7xl items-center justify-between gap-2 sm:gap-3 px-3 py-1.5 sm:px-5">
-          {/* Left: Brand Identity, Exam Title & Total Question Count */}
-          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 overflow-hidden">
+          {/* Left: Brand Identity & Exam Title */}
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 lg:flex-initial lg:max-w-[34%] overflow-hidden">
             <button
               type="button"
               onClick={handleRequestExit}
               aria-label={shouldConfirmExit ? "Exit examination to dashboard" : "Return to Learner Dashboard"}
-              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal flex items-center gap-1.5"
+              className="shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal flex items-center"
             >
-              <Logo size="sm" variant="symbol" withLink={false} />
+              <Logo size="md" variant="symbol" withLink={false} />
             </button>
             <div className="flex flex-col min-w-0 flex-1 overflow-hidden">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -307,13 +341,42 @@ export function ExamShell({
               <h1 className="text-[11px] sm:text-xs font-semibold text-[#0A6265] dark:text-teal-300 truncate">
                 {examTitle}
               </h1>
-              <span className="text-[10px] sm:text-[11px] font-medium text-foreground-secondary">
-                Total Questions : {totalQuestions}
+            </div>
+          </div>
+
+          {/* Middle (Desktop lg+): Current Position & Four Examination Metrics */}
+          <div
+            data-testid="exam-navbar-metrics-desktop"
+            className="hidden lg:flex items-center justify-center gap-2 xl:gap-3 flex-1 min-w-0 px-2"
+          >
+            {provisionedCount > 0 && (
+              <span
+                data-testid="exam-current-position"
+                className="inline-flex items-center rounded-lg border border-[#0A6265]/25 bg-[#F1F6F4] dark:bg-[#193B42]/70 px-2.5 py-1 text-[11px] font-bold text-[#193B42] dark:text-[#F1F6F4] whitespace-nowrap shrink-0"
+              >
+                Question {currentPos} of {provisionedCount}
+              </span>
+            )}
+            <div className="inline-flex items-center gap-2.5 xl:gap-3.5 rounded-lg border border-border/80 bg-surface-muted/50 px-3 py-1 text-[11px] whitespace-nowrap">
+              <span className="text-foreground-secondary">
+                Total: <strong className="font-bold text-foreground">{totalExamCount}</strong>
+              </span>
+              <span className="h-3 w-px bg-border" aria-hidden="true" />
+              <span className="text-foreground-secondary">
+                Free: <strong className="font-bold text-[#0A6265] dark:text-teal-300">{freeNumerator} / {totalExamCount}</strong>
+              </span>
+              <span className="h-3 w-px bg-border" aria-hidden="true" />
+              <span className="text-foreground-secondary">
+                Left: <strong className="font-bold text-foreground">{questionsLeft}</strong>
+              </span>
+              <span className="h-3 w-px bg-border" aria-hidden="true" />
+              <span className="text-foreground-secondary">
+                Done: <strong className="font-bold text-emerald-700 dark:text-emerald-300">{doneCount}</strong>
               </span>
             </div>
           </div>
 
-          {/* Right: Learner/Guest Indicator, Questions Left, Time Left & Autosave */}
+          {/* Right: Learner/Guest Indicator, Autosave & Time Left */}
           <div className="flex flex-col items-end gap-0.5 shrink-0">
             <div className="flex items-center gap-1.5">
               {autosaveStatus !== "idle" && (
@@ -356,26 +419,42 @@ export function ExamShell({
               )}
             </div>
 
-            <div className="flex flex-col items-end text-[10px] sm:text-[11px] leading-tight">
-              <span className="font-semibold text-foreground">
-                Questions Left : {questionsLeft}
+            {showTimer && (
+              <span className="text-[10px] sm:text-[11px] leading-tight font-mono font-bold text-rose-600 dark:text-rose-400">
+                Time Left : {isTimed ? formatTime(secondsRemaining) : formatTime(internalElapsed)}
               </span>
-              {showTimer && (
-                <span className="font-mono font-bold text-rose-600 dark:text-rose-400">
-                  Time Left : {isTimed ? formatTime(secondsRemaining) : formatTime(internalElapsed)}
-                </span>
-              )}
+            )}
+          </div>
+        </div>
+
+        {/* Mobile/Tablet (<lg) Compact Responsive Metrics Strip */}
+        <div
+          data-testid="exam-navbar-metrics-mobile"
+          className="lg:hidden border-t border-border/50 bg-surface-muted/40 px-3 py-1"
+        >
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[10px] sm:text-[11px]">
+            {provisionedCount > 0 && (
+              <span className="font-bold text-[#193B42] dark:text-[#F1F6F4]">
+                Question {currentPos} of {provisionedCount}
+              </span>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-foreground-secondary">
+              <span>Total: <strong className="text-foreground">{totalExamCount}</strong></span>
+              <span>Free: <strong className="text-[#0A6265] dark:text-teal-300">{freeNumerator}/{totalExamCount}</strong></span>
+              <span>Left: <strong className="text-foreground">{questionsLeft}</strong></span>
+              <span>Done: <strong className="text-emerald-700 dark:text-emerald-300">{doneCount}</strong></span>
             </div>
           </div>
         </div>
 
-        {/* Secondary Toolbar (Reference Desktop & Mobile): Left (Question List, Settings, Standard Calculator) | Right (Dark Mode, Pause, End) */}
+        {/* Secondary Toolbar: Controls, Mode/Layout Switchers, Progress, Pause & End */}
         <div
           data-testid="exam-secondary-toolbar"
           className="border-t border-[#0A6265]/15 bg-[#D6E9E3]/60 dark:bg-[#193B42]/70"
         >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-3 py-1.5 sm:px-5">
-            <div className="flex items-center gap-1.5">
+            {/* Left & Middle Controls */}
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               {onOpenQuestionGrid && (
                 <Button
                   type="button"
@@ -384,19 +463,23 @@ export function ExamShell({
                   onClick={onOpenQuestionGrid}
                   aria-label="Open Question List"
                   title="Question List"
-                  className="h-8 w-8 sm:h-8 sm:w-9 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300"
+                  className="h-8 px-2 sm:px-2.5 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300 gap-1 shrink-0"
                 >
                   <ListChecks className="w-4 h-4" />
+                  <span className="hidden xl:inline text-xs font-semibold">
+                    List ({doneCount}/{provisionedCount})
+                  </span>
                 </Button>
               )}
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setShowMobileTools(true)}
-                aria-label="Exam tools and settings"
-                title="Settings"
-                className="h-8 w-8 sm:h-8 sm:w-9 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300"
+                onClick={() => setShowInstructions(true)}
+                aria-label="Open exam instructions and help"
+                data-testid="exam-settings-instructions-button"
+                title="Exam Instructions & Help"
+                className="h-8 w-8 sm:h-8 sm:w-9 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300 shrink-0"
               >
                 <Settings className="w-4 h-4" />
               </Button>
@@ -406,17 +489,122 @@ export function ExamShell({
                 size="sm"
                 onClick={() => setShowCalculator(!showCalculator)}
                 aria-label="Open Standard Calculator"
+                data-testid="exam-calculator-button"
                 title="Standard Calculator"
                 className={cn(
-                  "h-8 w-8 sm:h-8 sm:w-9 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300",
+                  "h-8 w-8 sm:h-8 sm:w-9 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300 shrink-0",
                   showCalculator && "ring-2 ring-[#0A6265]/40"
                 )}
               >
                 <Calculator className="w-4 h-4" />
               </Button>
+
+              {/* Mobile/Tablet (<lg) Tools Drawer Trigger for Mode/Layout */}
+              {(onModeChange || (onLayoutChange && allowLayoutSwitching)) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowMobileTools(true)}
+                  aria-label="Open mode and layout controls"
+                  title="Mode & Layout"
+                  className="lg:hidden h-8 w-8 p-0 bg-surface border-[#0A6265]/30 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300 shrink-0"
+                >
+                  <SlidersHorizontal className="w-4 h-4" />
+                </Button>
+              )}
+
+              {/* Desktop (lg+) Mode Switcher & Layout Controls */}
+              <div className="hidden lg:flex items-center gap-2 ml-2 min-w-0">
+                {onModeChange && (
+                  <div
+                    role="group"
+                    aria-label="Examination Mode Switcher"
+                    className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
+                  >
+                    {modeOptions.map((opt) => {
+                      const isActive = mode === opt.key;
+                      const locked = !opt.allowed && !isActive;
+                      return (
+                        <button
+                          key={opt.key}
+                          type="button"
+                          aria-disabled={locked}
+                          title={locked ? opt.reason : `Switch to ${opt.key} mode`}
+                          onClick={() => handleModeClick(opt)}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
+                            isActive
+                              ? "bg-brand-teal text-white shadow-xs"
+                              : locked
+                                ? "text-foreground-muted/60 hover:text-foreground-secondary cursor-not-allowed"
+                                : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
+                          )}
+                        >
+                          {locked && <Lock className="w-3 h-3 opacity-70" />}
+                          <span>{opt.key}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {onLayoutChange && allowLayoutSwitching && (
+                  <div
+                    role="group"
+                    aria-label="Question Layout"
+                    data-testid="desktop-layout-controls"
+                    className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onLayoutChange("Sequential")}
+                      aria-label="Sequential layout: one question per step"
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
+                        layoutMode === "Sequential"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
+                          : "text-foreground-secondary hover:text-foreground"
+                      )}
+                      title="One question per step (Sequential)"
+                    >
+                      <Rows3 className="w-3 h-3 text-brand-teal" />
+                      <span>Sequential</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onLayoutChange("AllInOne")}
+                      aria-label="All-in-One layout: all questions scrollable together"
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
+                        layoutMode === "AllInOne"
+                          ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
+                          : "text-foreground-secondary hover:text-foreground"
+                      )}
+                      title="All questions scrollable together (All-in-One)"
+                    >
+                      <LayoutList className="w-3 h-3 text-brand-teal" />
+                      <span>All-in-One</span>
+                    </button>
+                  </div>
+                )}
+
+                <div className="hidden xl:flex items-center gap-2 w-36 shrink-0 ml-1">
+                  <span className="text-[11px] text-foreground-secondary font-medium whitespace-nowrap">
+                    Progress {Math.round(progressPct)}%
+                  </span>
+                  <div className="flex-1 h-2 rounded-full bg-surface border border-border/60 overflow-hidden">
+                    <div
+                      className="h-full bg-primary transition-all duration-300"
+                      style={{ width: `${progressPct}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            {/* Right Controls */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <ThemeToggle />
               {showTimer && (
                 <Button
@@ -426,10 +614,10 @@ export function ExamShell({
                   onClick={() => setIsPaused(!isPaused)}
                   aria-label={isPaused ? "Resume timer" : "Pause timer"}
                   title={isPaused ? "Resume" : "Pause"}
-                  className="h-8 px-2.5 text-xs font-semibold bg-[#F5EDE2] hover:bg-[#F5EDE2]/80 border-[#C58B43]/50 text-[#193B42] dark:bg-[#193B42] dark:text-[#F5EDE2] gap-1"
+                  className="h-8 px-2 sm:px-2.5 text-xs font-semibold bg-[#F5EDE2] hover:bg-[#F5EDE2]/80 border-[#C58B43]/50 text-[#193B42] dark:bg-[#193B42] dark:text-[#F5EDE2] gap-1"
                 >
                   {isPaused ? <Play className="w-3.5 h-3.5 text-emerald-600" /> : <Pause className="w-3.5 h-3.5 text-[#C58B43]" />}
-                  <span>{isPaused ? "Resume" : "Pause"}</span>
+                  <span className="hidden sm:inline">{isPaused ? "Resume" : "Pause"}</span>
                 </Button>
               )}
               <Button
@@ -440,7 +628,7 @@ export function ExamShell({
                 aria-label={showSubmitExam ? "End examination" : "Exit examination"}
                 data-testid="exam-exit-button"
                 title={showSubmitExam ? "End Examination" : shouldConfirmExit ? "Save & Exit" : "Exit"}
-                className="h-8 px-2.5 text-xs font-semibold bg-surface hover:bg-rose-50 border-rose-500/45 text-rose-700 dark:text-rose-300 dark:hover:bg-rose-950/40 gap-1"
+                className="h-8 px-2 sm:px-2.5 text-xs font-semibold bg-surface hover:bg-rose-50 border-rose-500/45 text-rose-700 dark:text-rose-300 dark:hover:bg-rose-950/40 gap-1"
               >
                 <Power className="w-3.5 h-3.5" />
                 <span>End</span>
@@ -449,160 +637,17 @@ export function ExamShell({
           </div>
         </div>
 
-        {/* Desktop Secondary Exam Toolbar (lg+) — Flag -> Assessment -> Results -> Review -> Tutor -> Layout Controls -> Question List */}
-        <div
-          data-testid="desktop-exam-toolbar"
-          className="hidden lg:block border-t border-border/70 bg-surface-muted/40"
-        >
-          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-5 py-1.5">
-            <div
-              data-testid="desktop-exam-control-sequence"
-              className="flex items-center gap-1.5 min-w-0 flex-wrap"
-            >
-              {onModeChange && (
-                <div
-                  role="group"
-                  aria-label="Examination Mode Switcher"
-                  className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
-                >
-                  {modeOptions.map((opt) => {
-                    const isActive = mode === opt.key;
-                    const locked = !opt.allowed && !isActive;
-                    return (
-                      <button
-                        key={opt.key}
-                        type="button"
-                        aria-disabled={locked}
-                        title={locked ? opt.reason : `Switch to ${opt.key} mode`}
-                        onClick={() => handleModeClick(opt)}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-md px-2 py-1 font-semibold transition-all",
-                          isActive
-                            ? "bg-brand-teal text-white shadow-xs"
-                            : locked
-                              ? "text-foreground-muted/60 hover:text-foreground-secondary cursor-not-allowed"
-                              : "text-foreground-secondary hover:bg-surface-muted hover:text-foreground"
-                        )}
-                      >
-                        {locked && <Lock className="w-3 h-3 opacity-70" />}
-                        <span>{opt.key}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowCalculator(!showCalculator)}
-                aria-label="Open Clinical Dosage and IV Calculator"
-                className={cn(
-                  "text-xs h-7 px-2 shrink-0 bg-surface",
-                  showCalculator && "border-brand-teal text-brand-teal"
-                )}
-                title="Clinical Dosage & IV Calculator"
-              >
-                <Calculator className="w-3.5 h-3.5 mr-1" />
-                <span>Calc</span>
-              </Button>
-
-              {/* 1. Flag */}
-              {showFlag && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="desktop-flag-button"
-                  onClick={onToggleFlag}
-                  aria-label={isFlagged ? "Unflag question" : "Flag question for review"}
-                  className={cn(
-                    "text-xs h-7 px-2.5 shrink-0 bg-surface",
-                    isFlagged &&
-                      "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400 font-semibold"
-                  )}
-                  title="Flag question for review"
-                >
-                  <Bookmark className={cn("w-3.5 h-3.5 mr-1", isFlagged && "fill-amber-500")} />
-                  <span>{isFlagged ? "Flagged" : "Flag"}</span>
-                </Button>
-              )}
-
-              {/* 2-5. Assessment -> Results -> Review -> Tutor */}
+        {/* Post-submission Stage Progress Bar (only when stageBar is provided) */}
+        {desktopStageBar && (
+          <div
+            data-testid="desktop-exam-toolbar"
+            className="hidden lg:block border-t border-border/70 bg-surface-muted/40"
+          >
+            <div className="mx-auto flex max-w-7xl items-center justify-center px-5 py-1.5">
               {desktopStageBar}
-
-              {/* 6. Layout-Switching Controls */}
-              {onLayoutChange && allowLayoutSwitching && (
-                <div
-                  role="group"
-                  aria-label="Question Layout"
-                  data-testid="desktop-layout-controls"
-                  className="inline-flex items-center rounded-lg border border-border bg-surface p-0.5 text-[11px] shrink-0"
-                >
-                  <button
-                    type="button"
-                    onClick={() => onLayoutChange("Sequential")}
-                    aria-label="Sequential layout: one question per step"
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
-                      layoutMode === "Sequential"
-                        ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
-                        : "text-foreground-secondary hover:text-foreground"
-                    )}
-                    title="One question per step (Sequential)"
-                  >
-                    <Rows3 className="w-3 h-3 text-brand-teal" />
-                    <span>Sequential</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onLayoutChange("AllInOne")}
-                    aria-label="All-in-One layout: all questions scrollable together"
-                    className={cn(
-                      "inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-semibold transition-all",
-                      layoutMode === "AllInOne"
-                        ? "bg-surface-muted text-foreground shadow-xs border border-border/60"
-                        : "text-foreground-secondary hover:text-foreground"
-                    )}
-                    title="All questions scrollable together (All-in-One)"
-                  >
-                    <LayoutList className="w-3 h-3 text-brand-teal" />
-                    <span>All-in-One</span>
-                  </button>
-                </div>
-              )}
-
-              {/* 7. Question List */}
-              {onOpenQuestionGrid && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  data-testid="desktop-question-list-button"
-                  onClick={onOpenQuestionGrid}
-                  aria-label="Open Question List"
-                  className="text-xs h-7 px-2.5 shrink-0 bg-surface text-foreground"
-                  title="Open Question List"
-                >
-                  <FileText className="w-3.5 h-3.5 mr-1 text-brand-teal" />
-                  <span>
-                    Question List{answeredCount !== undefined ? ` (${answeredCount}/${totalQuestions})` : ""}
-                  </span>
-                </Button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 w-36 xl:w-44 shrink-0">
-              <span className="text-[11px] text-foreground-muted font-medium whitespace-nowrap">
-                Progress {Math.round(progressPct)}%
-              </span>
-              <div className="flex-1 h-2 rounded-full bg-surface border border-border/60 overflow-hidden">
-                <div
-                  className="h-full bg-primary transition-all duration-300"
-                  style={{ width: `${progressPct}%` }}
-                />
-              </div>
             </div>
           </div>
-        </div>
+        )}
 
         {/* Thin compact mobile/tablet progress hairline (<lg) */}
         <div className="lg:hidden h-0.5 w-full bg-surface-muted overflow-hidden" aria-hidden="true">
@@ -733,38 +778,6 @@ export function ExamShell({
           </div>
         )}
 
-        <div className="grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              setShowMobileTools(false);
-              setShowCalculator(true);
-            }}
-            className="min-h-[44px] text-xs justify-center gap-1.5"
-          >
-            <Calculator className="w-4 h-4 text-brand-teal" />
-            <span>Calculator</span>
-          </Button>
-          {showFlag && (
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => {
-                onToggleFlag?.();
-                setShowMobileTools(false);
-              }}
-              className={cn(
-                "min-h-[44px] text-xs justify-center gap-1.5",
-                isFlagged && "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-400"
-              )}
-            >
-              <Bookmark className={cn("w-4 h-4", isFlagged && "fill-amber-500")} />
-              <span>{isFlagged ? "Flagged" : "Flag Item"}</span>
-            </Button>
-          )}
-        </div>
-
         <div className="flex items-center justify-between border-t border-border pt-3">
           <div className="flex items-center gap-2">
             {user && <UserAccountMenu avatarUrl={user.avatarUrl ?? null} />}
@@ -805,6 +818,13 @@ export function ExamShell({
 
         <CustomMiniCalculator />
       </ResponsiveModal>
+
+      {/* Exam Instructions & Help Modal (opened via Settings gear icon) */}
+      <ExamInstructionsModal
+        open={showInstructions}
+        onClose={() => setShowInstructions(false)}
+        instructions={instructions}
+      />
 
       {/* Explicit Exit Confirmation Modal for Active Exam/Tutor Attempts */}
       <ExamExitConfirmationModal
