@@ -19,8 +19,8 @@ const PANELS: Record<string, string> = {
   "pre-nursing": "Pre Nursing",
   "rn-nursing": "RN Nursing",
   "lpn-nursing": "LPN Nursing",
-  "nclex-rn": "RN Licensure",
-  "nclex-pn": "LPN Licensure",
+  "nclex-rn": "RN NCLEX",
+  "nclex-pn": "LPN NCLEX",
   certification: "Certification",
 };
 

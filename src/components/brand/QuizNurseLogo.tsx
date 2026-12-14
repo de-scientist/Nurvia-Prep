@@ -86,10 +86,10 @@ export function QuizNurseLogo({
   alt = "QuizNurse",
 }: QuizNurseLogoProps) {
   const sizeMap = {
-    sm: { symbol: 28, icon: 30, lockupH: 28, lockupW: 91, sub: "text-[9px]" },
-    md: { symbol: 34, icon: 38, lockupH: 36, lockupW: 117, sub: "text-[10px]" },
-    lg: { symbol: 44, icon: 50, lockupH: 46, lockupW: 150, sub: "text-xs" },
-    xl: { symbol: 56, icon: 64, lockupH: 58, lockupW: 189, sub: "text-sm" },
+    sm: { symbol: 34, icon: 36, lockupH: 34, lockupW: 111, sub: "text-[10px]" },
+    md: { symbol: 42, icon: 44, lockupH: 40, lockupW: 130, sub: "text-[11px]" },
+    lg: { symbol: 52, icon: 56, lockupH: 54, lockupW: 176, sub: "text-xs" },
+    xl: { symbol: 64, icon: 72, lockupH: 66, lockupW: 215, sub: "text-sm" },
   };
 
   const { symbol: symbolSize, icon: iconSize, lockupH, lockupW, sub: subSize } = sizeMap[size];

@@ -3,24 +3,31 @@
 import * as React from "react";
 import {
   BotMessageSquare,
+  Calendar,
+  Check,
+  CheckCircle2,
+  Layers,
   Loader2,
   RotateCcw,
   Send,
   Sparkles,
   Trash2,
   AlertCircle,
+  X,
+  XCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { useAiTutor } from "./AiTutorContext";
+import { useAiTutor, type AiTutorMessageItem } from "./AiTutorContext";
 import { SafeMarkdown } from "./SafeMarkdown";
 
 export const AI_TUTOR_STARTER_PROMPTS = [
   "How does QuizNurse work?",
-  "Help me prepare for ATI.",
-  "Explain a nursing concept.",
-  "Create a study plan for me.",
-  "Help me understand HESI exams.",
+  "Create a 2-week Med-Surg study plan for me.",
+  "Give me today's Question of the Day.",
+  "How am I doing and what should I revise?",
+  "Generate flashcards for heart failure.",
 ] as const;
 
 interface AiTutorChatPanelProps {
@@ -38,14 +45,41 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
     sendMessage,
     retryLastMessage,
     clearConversation,
+    approvePendingAction,
+    cancelPendingAction,
+    submitQotdChallengeOption,
   } = useAiTutor();
 
   const [inputValue, setInputValue] = React.useState("");
+  const [qotdSelections, setQotdSelections] = React.useState<Record<string, string>>({});
   const scrollEndRef = React.useRef<HTMLDivElement>(null);
+  const messageRefs = React.useRef<Record<string, HTMLDivElement | null>>({});
+  const prevLastMessageIdRef = React.useRef<string | null>(null);
 
+  // Workstream G: Start newly rendered AI responses at their beginning (top),
+  // never force-scrolling the learner to the bottom while reading or streaming.
   React.useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [messages, isLoading]);
+    const lastMsg = messages[messages.length - 1];
+    if (!lastMsg) {
+      prevLastMessageIdRef.current = null;
+      return;
+    }
+    if (lastMsg.id === prevLastMessageIdRef.current) {
+      return;
+    }
+    prevLastMessageIdRef.current = lastMsg.id;
+
+    requestAnimationFrame(() => {
+      if (lastMsg.role === "assistant") {
+        const el = messageRefs.current[lastMsg.id];
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
+        }
+      }
+      scrollEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    });
+  }, [messages]);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -146,11 +180,15 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
             </div>
           </div>
         ) : (
-          messages.map((msg) => (
+          messages.map((msg: AiTutorMessageItem) => (
             <div
               key={msg.id}
+              ref={(el) => {
+                messageRefs.current[msg.id] = el;
+              }}
+              data-testid={`ai-message-${msg.role}`}
               className={cn(
-                "flex flex-col max-w-[92%] sm:max-w-[88%] space-y-1 min-w-0",
+                "flex flex-col max-w-[92%] sm:max-w-[88%] space-y-1.5 min-w-0 scroll-mt-3",
                 msg.role === "user" ? "ml-auto items-end" : "mr-auto items-start"
               )}
             >
@@ -168,6 +206,211 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
                   msg.content
                 )}
               </div>
+
+              {/* Controlled Frontend Action Preview & Approval Card */}
+              {msg.pendingAction && (
+                <div
+                  data-testid="ai-pending-action-card"
+                  className="w-full rounded-xl border border-brand-teal/35 bg-surface p-3 space-y-2.5 text-xs shadow-2xs"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2 font-bold text-foreground">
+                      {msg.pendingAction.type === "add_flashcards" ? (
+                        <Layers className="w-4 h-4 text-brand-teal shrink-0" />
+                      ) : (
+                        <Calendar className="w-4 h-4 text-brand-teal shrink-0" />
+                      )}
+                      <span>{msg.pendingAction.title}</span>
+                    </div>
+                    <Badge
+                      variant={
+                        msg.pendingAction.status === "approved"
+                          ? "success"
+                          : msg.pendingAction.status === "cancelled"
+                            ? "outline"
+                            : msg.pendingAction.status === "failed"
+                              ? "warning"
+                              : "teal"
+                      }
+                      className="text-[10px] shrink-0"
+                    >
+                      {msg.pendingAction.status === "pending"
+                        ? "Awaiting Approval"
+                        : msg.pendingAction.status === "approved"
+                          ? "Saved"
+                          : msg.pendingAction.status === "cancelled"
+                            ? "Cancelled"
+                            : "Failed"}
+                    </Badge>
+                  </div>
+
+                  <p className="text-[11px] text-foreground-secondary">{msg.pendingAction.summary}</p>
+
+                  {msg.pendingAction.type === "save_study_plan" && (
+                    <div className="rounded-lg border border-border bg-background p-2 space-y-1 max-h-40 overflow-y-auto text-[11px]">
+                      {msg.pendingAction.plan.weeks.map((week) => (
+                        <div key={week.weekNumber} className="space-y-0.5">
+                          <div className="font-semibold text-brand-tealDark dark:text-teal-300">
+                            {week.title}
+                          </div>
+                          {week.days.map((d) => (
+                            <div key={d.id} className="text-foreground-secondary pl-2">
+                              • <span className="font-medium text-foreground">{d.dayOfWeek}:</span>{" "}
+                              {d.isRestDay
+                                ? d.restReason || "Rest Day"
+                                : `${d.studyFocus} (${d.activities.map((a) => a.title).join(", ")})`}
+                            </div>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {msg.pendingAction.type === "reschedule_study_plan" && (
+                    <ul className="rounded-lg border border-border bg-background p-2 space-y-1 text-[11px] text-foreground-secondary">
+                      {msg.pendingAction.moves.map((m) => (
+                        <li key={m.activityId}>
+                          • <span className="font-medium text-foreground">{m.activityTitle}</span> (from{" "}
+                          {m.fromDate})
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {msg.pendingAction.type === "add_flashcards" &&
+                    msg.pendingAction.cards.length > 0 && (
+                      <div className="rounded-lg border border-border bg-background p-2 space-y-1.5 max-h-44 overflow-y-auto text-[11px]">
+                        {msg.pendingAction.cards.map((card, i) => (
+                          <div key={i} className="border-b border-border/50 last:border-0 pb-1 last:pb-0">
+                            <div className="font-semibold text-foreground">Q: {card.front}</div>
+                            <div className="text-foreground-secondary">A: {card.back}</div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  {msg.pendingAction.status === "pending" ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => approvePendingAction(msg.id)}
+                        className="h-7 text-[11px] bg-brand-teal hover:bg-brand-tealDark text-white"
+                      >
+                        <Check className="w-3 h-3 mr-1" />
+                        Approve &amp; Save
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => cancelPendingAction(msg.id)}
+                        className="h-7 text-[11px]"
+                      >
+                        <X className="w-3 h-3 mr-1" />
+                        Cancel
+                      </Button>
+                    </div>
+                  ) : (
+                    msg.pendingAction.resultMessage && (
+                      <p className="text-[11px] font-medium text-brand-tealDark dark:text-teal-300">
+                        {msg.pendingAction.resultMessage}
+                      </p>
+                    )
+                  )}
+                </div>
+              )}
+
+              {/* Interactive Question of the Day Card */}
+              {msg.qotdChallenge && (
+                <div
+                  data-testid="ai-qotd-card"
+                  className="w-full rounded-xl border border-brand-teal/35 bg-surface p-3.5 space-y-3 text-xs shadow-2xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <Badge variant="teal" className="text-[10px]">
+                      {msg.qotdChallenge.question.category}
+                    </Badge>
+                    <span className="text-[10px] text-foreground-muted">
+                      {msg.qotdChallenge.question.examContext}
+                    </span>
+                  </div>
+                  <p className="font-semibold text-foreground leading-relaxed">
+                    {msg.qotdChallenge.question.stem}
+                  </p>
+                  <div className="space-y-1.5">
+                    {msg.qotdChallenge.question.options.map((opt) => {
+                      const sub = msg.qotdChallenge?.submission;
+                      const isChosen = qotdSelections[msg.id] === opt.id;
+                      const isCorrectOpt = sub && sub.correctOptionId === opt.id;
+                      const isWrongChosen = sub && isChosen && !sub.isCorrect;
+
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={Boolean(sub)}
+                          onClick={() =>
+                            setQotdSelections((prev) => ({ ...prev, [msg.id]: opt.id }))
+                          }
+                          className={cn(
+                            "w-full text-left rounded-lg border p-2 text-[11px] transition-colors flex items-start gap-2",
+                            sub
+                              ? isCorrectOpt
+                                ? "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/30"
+                                : isWrongChosen
+                                  ? "border-rose-500 bg-rose-50/70 dark:bg-rose-950/30"
+                                  : "border-border bg-background opacity-75"
+                              : isChosen
+                                ? "border-brand-teal bg-brand-teal/10 font-medium"
+                                : "border-border bg-background hover:border-brand-teal/45"
+                          )}
+                        >
+                          <span className="font-bold shrink-0">{opt.letter}.</span>
+                          <span className="flex-1">{opt.text}</span>
+                          {sub && isCorrectOpt && (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                          )}
+                          {sub && isWrongChosen && (
+                            <XCircle className="w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5" />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {!msg.qotdChallenge.submission ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={!qotdSelections[msg.id]}
+                      onClick={() =>
+                        submitQotdChallengeOption(msg.id, qotdSelections[msg.id])
+                      }
+                      className="h-7 text-[11px] bg-brand-teal hover:bg-brand-tealDark text-white"
+                    >
+                      Submit Answer
+                    </Button>
+                  ) : (
+                    <div className="rounded-lg border border-border bg-background p-2.5 space-y-1.5 text-[11px]">
+                      <div className="font-bold text-foreground">
+                        {msg.qotdChallenge.submission.isCorrect ? "Correct!" : "Incorrect"} ·
+                        Streak: {msg.qotdChallenge.submission.userStreak} · Accuracy:{" "}
+                        {msg.qotdChallenge.submission.overallAccuracyPercentage}%
+                      </div>
+                      <p className="text-foreground-secondary leading-relaxed">
+                        {msg.qotdChallenge.submission.explanation}
+                      </p>
+                      {msg.qotdChallenge.followUpRecommendation && (
+                        <p className="text-brand-tealDark dark:text-teal-300 font-medium pt-1">
+                          {msg.qotdChallenge.followUpRecommendation}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               <span className="text-[10px] text-foreground-muted px-1">
                 {msg.role === "user" ? "You" : "QuizNurse AI"} ·{" "}
                 {new Date(msg.createdAt).toLocaleTimeString([], {

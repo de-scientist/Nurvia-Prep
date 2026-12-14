@@ -2,13 +2,26 @@
 
 import * as React from "react";
 import { useAuth } from "@/components/auth/auth-provider";
+import { nurviaApi } from "@/lib/api-client";
+import type { ExamAttemptSummaryDto } from "@/lib/api-types";
+import { getAuthAccountKey } from "@/lib/auth/verification-state";
+import {
+  buildGroundedLearningContext,
+  evaluateAiQotdAnswer,
+  executeAiPendingAction,
+  orchestrateQuizNurseAiMessage,
+  type AiPendingAction,
+  type AiQotdChallenge,
+} from "@/lib/ai-tutor/ai-action-layer";
 
 export interface AiTutorMessageItem {
   id: string;
   role: "user" | "assistant";
   content: string;
   createdAt: number;
-  mode?: "llm" | "grounded-fallback";
+  mode?: "llm" | "grounded-fallback" | "action-orchestrator";
+  pendingAction?: AiPendingAction;
+  qotdChallenge?: AiQotdChallenge;
 }
 
 export type AiTutorProviderStatus = "loading" | "configured" | "unavailable" | "error";
@@ -26,6 +39,9 @@ interface AiTutorContextValue {
   sendMessage: (content: string) => Promise<void>;
   retryLastMessage: () => Promise<void>;
   clearConversation: () => void;
+  approvePendingAction: (messageId: string) => void;
+  cancelPendingAction: (messageId: string) => void;
+  submitQotdChallengeOption: (messageId: string, optionId: string) => void;
 }
 
 const AiTutorContext = React.createContext<AiTutorContextValue | null>(null);
@@ -43,7 +59,10 @@ function createId(): string {
 
 export function AiTutorProvider({ children }: { children: React.ReactNode }) {
   const { user, status } = useAuth();
+  const accountKey = getAuthAccountKey(user) || "";
   const storageKey = React.useMemo(() => getStorageKey(user?.id), [user?.id]);
+  const [attemptHistory, setAttemptHistory] = React.useState<ExamAttemptSummaryDto[]>([]);
+  const attemptsLoadedForRef = React.useRef<string | null>(null);
 
   const [messages, setMessages] = React.useState<AiTutorMessageItem[]>([]);
   const [isLoading, setIsLoading] = React.useState(false);
@@ -95,6 +114,20 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
         if (controller.signal.aborted || err?.name === "AbortError") return;
         setProviderStatus("error");
       });
+
+    if (attemptsLoadedForRef.current !== user.id) {
+      attemptsLoadedForRef.current = user.id;
+      void nurviaApi
+        .getAttemptHistory()
+        .then((res) => {
+          if (res.success && Array.isArray(res.data)) {
+            setAttemptHistory(res.data);
+          }
+        })
+        .catch(() => {
+          // Leave empty when unavailable
+        });
+    }
 
     return () => {
       controller.abort();
@@ -161,6 +194,30 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
         setMessages((prev) => [...prev, userMsg]);
       }
 
+      // Check if the controlled Frontend AI Action Layer handles this request
+      const learnerPathway =
+        (user as { pathway?: string | null } | null)?.pathway ?? user?.dashboardName ?? "RN";
+      const learningContext = buildGroundedLearningContext(accountKey, {
+        pathway: learnerPathway,
+        attempts: attemptHistory,
+      });
+      const orchestrated = orchestrateQuizNurseAiMessage(trimmed, learningContext);
+      if (orchestrated.handledLocally && orchestrated.reply) {
+        const assistantMsg: AiTutorMessageItem = {
+          id: createId(),
+          role: "assistant",
+          content: orchestrated.reply,
+          createdAt: Date.now(),
+          mode: "action-orchestrator",
+          pendingAction: orchestrated.pendingAction,
+          qotdChallenge: orchestrated.qotdChallenge,
+        };
+        setMessages((prev) => [...prev, assistantMsg]);
+        inFlightRef.current = false;
+        setIsLoading(false);
+        return;
+      }
+
       const controller = new AbortController();
       activeRequestAbortRef.current = controller;
       let timedOut = false;
@@ -223,7 +280,67 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
         setIsLoading(false);
       }
     },
-    [messages]
+    [messages, accountKey, attemptHistory, user]
+  );
+
+  const approvePendingAction = React.useCallback(
+    (messageId: string) => {
+      setMessages((prev) =>
+        prev.map((msg) => {
+          if (msg.id !== messageId || !msg.pendingAction || msg.pendingAction.status !== "pending") {
+            return msg;
+          }
+          const executed = executeAiPendingAction(accountKey, msg.pendingAction);
+          return { ...msg, pendingAction: executed };
+        })
+      );
+    },
+    [accountKey]
+  );
+
+  const cancelPendingAction = React.useCallback((messageId: string) => {
+    setMessages((prev) =>
+      prev.map((msg) => {
+        if (msg.id !== messageId || !msg.pendingAction || msg.pendingAction.status !== "pending") {
+          return msg;
+        }
+        return {
+          ...msg,
+          pendingAction: {
+            ...msg.pendingAction,
+            status: "cancelled",
+            resultMessage: "Action cancelled. No changes were saved.",
+          },
+        };
+      })
+    );
+  }, []);
+
+  const submitQotdChallengeOption = React.useCallback(
+    (messageId: string, optionId: string) => {
+      setMessages((prev) =>
+        prev.map((msg) => {
+          if (msg.id !== messageId || !msg.qotdChallenge || msg.qotdChallenge.submission) {
+            return msg;
+          }
+          const evaluated = evaluateAiQotdAnswer(
+            accountKey || "guest",
+            msg.qotdChallenge.question.id,
+            optionId
+          );
+          if (!evaluated) return msg;
+          return {
+            ...msg,
+            qotdChallenge: {
+              ...msg.qotdChallenge,
+              submission: evaluated.result,
+              followUpRecommendation: evaluated.followUpRecommendation,
+            },
+          };
+        })
+      );
+    },
+    [accountKey]
   );
 
   const sendMessage = React.useCallback(
@@ -265,6 +382,9 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
       sendMessage,
       retryLastMessage,
       clearConversation,
+      approvePendingAction,
+      cancelPendingAction,
+      submitQotdChallengeOption,
     }),
     [
       messages,
@@ -276,6 +396,9 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
       sendMessage,
       retryLastMessage,
       clearConversation,
+      approvePendingAction,
+      cancelPendingAction,
+      submitQotdChallengeOption,
     ]
   );
 
