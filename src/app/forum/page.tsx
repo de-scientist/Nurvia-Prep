@@ -79,14 +79,6 @@ function ForumContent() {
   React.useEffect(() => {
     void fetchCategories();
   }, [fetchCategories]);
-    const res = await nurviaApi.toggleCommunityVote(postId, direction);
-    if (res.success && res.data) {
-      const { voteScore, userVote } = res.data;
-      setPosts((prev) =>
-        prev.map((p) => (p.id === postId ? { ...p, voteScore, userVote } : p))
-      );
-    }
-  };
 
   const [creatingPost, setCreatingPost] = React.useState(false);
 
@@ -146,6 +138,20 @@ function ForumContent() {
     }
   };
 
+  async function handleVote(postId: string, direction: "up" | "down") {
+    try {
+      const res = await nurviaApi.toggleCommunityVote(postId, direction);
+      if (res.success && res.data) {
+        const { voteScore, userVote } = res.data;
+        setPosts((prev) =>
+          prev.map((p) => (p.id === postId ? { ...p, voteScore, userVote } : p))
+        );
+      }
+    } catch (error) {
+      setToastMessage("Failed to update vote. Please try again.");
+      setTimeout(() => setToastMessage(null), 3000);
+    }
+  }
   return (
     <PublicShell>
       <div className="bg-background text-foreground min-h-screen">
