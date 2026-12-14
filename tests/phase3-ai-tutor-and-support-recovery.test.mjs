@@ -48,9 +48,11 @@ test('AI Tutor route enforces auth, exam-mode lock, validation, honest provider 
 
 test('Homepage exposes both Navbar Message Support and Floating Message Support connected to same implementation', () => {
   const publicShellSrc = readSrc('src/components/layout/public-shell.tsx');
+  const webNavbarSrc = readSrc('src/app/(web)/includes/navbar/index.tsx');
   const supportSrc = readSrc('src/components/support/NavbarSupportMessaging.tsx');
 
-  assert.match(publicShellSrc, /<NavbarSupportMessaging listenForOpenEvent \/>/);
+  assert.match(publicShellSrc, /includes\/navbar/);
+  assert.match(webNavbarSrc, /<NavbarSupportMessaging listenForOpenEvent \/>/);
   assert.match(publicShellSrc, /<FloatingSupportButton \/>/);
   assert.match(supportSrc, /export const OPEN_SUPPORT_MESSAGING_EVENT/);
   assert.match(supportSrc, /export function FloatingSupportButton/);

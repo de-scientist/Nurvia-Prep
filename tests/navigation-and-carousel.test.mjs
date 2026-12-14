@@ -45,7 +45,8 @@ test('1. Centralized Route Registry defines the approved public and authenticati
 });
 
 // 2. Exact 9 Navbar Items in Exact Order
-test('2. Public shell defines approved 9 navigation items in exact approved order', async () => {
+test('2. Shared public navbar defines approved 9 navigation items in exact approved order', async () => {
+  const navConfigFile = fs.readFileSync(path.join(webRoot, 'lib', 'config', 'public-navigation.ts'), 'utf8');
   const shellFile = fs.readFileSync(path.join(webRoot, 'components', 'layout', 'public-shell.tsx'), 'utf8');
   const expectedItems = [
     'Home',
@@ -59,19 +60,20 @@ test('2. Public shell defines approved 9 navigation items in exact approved orde
     'HESI A2',
   ];
 
-  assert(!shellFile.includes('name: "Community"'), 'Community nav item must be removed from public-shell.tsx');
+  assert(shellFile.includes('includes/navbar'), 'PublicShell must render the shared public navbar');
+  assert(!navConfigFile.includes('name: "Community"'), 'Community nav item must be removed from public-navigation.ts');
   const routesFile = fs.readFileSync(path.join(webRoot, 'lib', 'routes.ts'), 'utf8');
   assert(
-    shellFile.includes('https://prepford.com') ||
-      (shellFile.includes('ROUTES.nclexExternal') && routesFile.includes('https://prepford.com')),
+    navConfigFile.includes('https://prepford.com') ||
+      (navConfigFile.includes('ROUTES.nclexExternal') && routesFile.includes('https://prepford.com')),
     'NCLEX nav item must point to https://prepford.com'
   );
 
   let lastIndex = -1;
   for (const item of expectedItems) {
     const itemMatch = `name: "${item}"`;
-    const foundIdx = shellFile.indexOf(itemMatch);
-    assert(foundIdx > -1, `Navbar item "${item}" not found in public-shell.tsx`);
+    const foundIdx = navConfigFile.indexOf(itemMatch);
+    assert(foundIdx > -1, `Navbar item "${item}" not found in public-navigation.ts`);
     assert(foundIdx > lastIndex, `Navbar item "${item}" is out of order`);
     lastIndex = foundIdx;
   }

@@ -22,11 +22,14 @@ function createMemoryStorage({ throwOnSet = false } = {}) {
 
 test("1. Navigation updates & scoped 2026 examination filtering", async () => {
   const publicShell = read("src/components/layout/public-shell.tsx");
+  const navConfig = read("src/lib/config/public-navigation.ts");
   const webNavbar = read("src/app/(web)/includes/navbar/index.tsx");
 
+  assert(publicShell.includes("includes/navbar"), "public-shell.tsx must use shared navbar");
+  assert(webNavbar.includes("PUBLIC_NAV_ITEMS"), "(web)/includes/navbar/index.tsx must use PUBLIC_NAV_ITEMS");
+
   for (const [label, src] of [
-    ["public-shell.tsx", publicShell],
-    ["(web)/includes/navbar/index.tsx", webNavbar],
+    ["public-navigation.ts", navConfig],
   ]) {
     assert(!src.includes('name: "Community"'), `${label}: Community must be removed`);
     assert(!src.includes('name: "Licensure"'), `${label}: Licensure must be renamed to NCLEX`);

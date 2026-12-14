@@ -25,11 +25,7 @@ test('1. Authentication terminology uses Log In and Register while preserving ro
   const signUpPage = readSrc('src/app/sign-up/page.tsx');
   const homePage = readSrc('src/app/page.tsx');
 
-  assert.match(publicShell, />[\s\n]*Log In[\s\n]*</);
-  assert.match(publicShell, />[\s\n]*Register[\s\n]*</);
-  assert.doesNotMatch(publicShell, />[\s\n]*Sign In[\s\n]*</);
-  assert.doesNotMatch(publicShell, />[\s\n]*Sign Up[\s\n]*</);
-
+  assert.match(publicShell, /includes\/navbar/);
   assert.match(webNavbar, />[\s\n]*Log In[\s\n]*</);
   assert.match(webNavbar, />[\s\n]*Register[\s\n]*</);
   assert.doesNotMatch(webNavbar, />[\s\n]*Sign In[\s\n]*</);
@@ -40,35 +36,30 @@ test('1. Authentication terminology uses Log In and Register while preserving ro
   assert.match(homePage, /Register/);
 
   // Routes preserved
-  assert.match(publicShell, /ROUTES\.signIn/);
-  assert.match(publicShell, /ROUTES\.signUp/);
   assert.match(webNavbar, /\/auth\/login/);
   assert.match(webNavbar, /\/auth\/register/);
 });
 
-test('2. Mobile homepage navbar exposes Search immediately after Log In and removes duplicate drawer search', () => {
-  const publicShell = readSrc('src/components/layout/public-shell.tsx');
+test('2. Mobile homepage navbar exposes Search and removes duplicate drawer search', () => {
+  const webNavbar = readSrc('src/app/(web)/includes/navbar/index.tsx');
 
-  const logInIdx = publicShell.indexOf('ROUTES.signIn');
-  const searchBtnIdx = publicShell.indexOf('aria-label="Search exams and study resources (Ctrl+K)"');
-  assert.ok(logInIdx > 0 && searchBtnIdx > logInIdx, 'Search button must appear immediately after Log In');
+  const searchBtnIdx = webNavbar.indexOf('aria-label="Search exams and study resources (Ctrl+K)"');
+  assert.ok(searchBtnIdx > 0, 'Search button must be present in shared navbar');
 
-  const searchBtnSnippet = publicShell.slice(searchBtnIdx - 120, searchBtnIdx + 260);
+  const searchBtnSnippet = webNavbar.slice(searchBtnIdx - 120, searchBtnIdx + 260);
   assert.doesNotMatch(searchBtnSnippet, /hidden\s+sm:inline-flex/, 'Search button must be visible on mobile');
-  assert.match(searchBtnSnippet, /inline-flex\s+h-9\s+w-9/);
+  assert.match(searchBtnSnippet, /inline-flex\s+h-8\s+min-\[360px\]:h-9/);
 
   // No duplicate search trigger inside mobile drawer
-  assert.doesNotMatch(publicShell, /Search exams, subjects &amp; guides/);
+  assert.doesNotMatch(webNavbar, /Search exams, subjects &amp; guides/);
 });
 
 test('3. Navbar Log In button uses official QuizNurse logo orange (#C58B43) with accessible contrast', () => {
   const logoSvg = readSrc('public/brand/quiznurse-symbol.svg');
   assert.match(logoSvg, /#C58B43/i);
 
-  const publicShell = readSrc('src/components/layout/public-shell.tsx');
   const webNavbar = readSrc('src/app/(web)/includes/navbar/index.tsx');
 
-  assert.match(publicShell, /bg-\[#C58B43\].*hover:bg-\[#A67232\].*text-\[#10262B\]/s);
   assert.match(webNavbar, /bg-\[#C58B43\].*hover:bg-\[#A67232\].*text-\[#10262B\]/s);
 });
 

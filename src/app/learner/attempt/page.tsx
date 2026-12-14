@@ -67,9 +67,19 @@ export default function LearnerAttemptWorkspacePage() {
       if (queryAttemptId) {
         setSelectedAttemptId(queryAttemptId);
       } else {
-        const firstCompleted = items.find((item) => item.status !== "InProgress");
-        if (firstCompleted) {
-          setSelectedAttemptId(firstCompleted.attemptId);
+        const completedItems = items
+          .filter((item) => item.status !== "InProgress")
+          .sort((a, b) => {
+            const timeB = new Date(b.submittedAtUtc ?? b.startedAtUtc ?? 0).getTime();
+            const timeA = new Date(a.submittedAtUtc ?? a.startedAtUtc ?? 0).getTime();
+            const safeB = Number.isFinite(timeB) ? timeB : 0;
+            const safeA = Number.isFinite(timeA) ? timeA : 0;
+            if (safeB !== safeA) return safeB - safeA;
+            return (b.attemptNumber ?? 0) - (a.attemptNumber ?? 0);
+          });
+        const latestCompleted = completedItems[0];
+        if (latestCompleted) {
+          setSelectedAttemptId(latestCompleted.attemptId);
         }
       }
       setLoadingHistory(false);

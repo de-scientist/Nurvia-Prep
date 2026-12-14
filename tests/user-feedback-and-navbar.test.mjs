@@ -112,19 +112,24 @@ console.log("--- NURVIA USER FEEDBACK & NAVBAR INTEGRATION TEST SUITE ---");
   console.log("[PASS] 4. UserAccountMenu provides email verification status, resend action, and Superadmin switcher");
 }
 
-// Test 5: PublicShell integration of UserAccountMenu
+// Test 5: Shared public navbar & PublicShell integration of UserAccountMenu
 {
   const publicShellSource = fs.readFileSync("src/components/layout/public-shell.tsx", "utf8");
+  const webNavbarSource = fs.readFileSync("src/app/(web)/includes/navbar/index.tsx", "utf8");
   assert.ok(
-    publicShellSource.includes("<UserAccountMenu avatarUrl={user.avatarUrl ?? null} />"),
-    "PublicShell renders UserAccountMenu for authenticated desktop users"
+    publicShellSource.includes("includes/navbar"),
+    "PublicShell delegates header navigation to shared public navbar"
   );
   assert.ok(
-    publicShellSource.includes("UserAvatar"),
-    "PublicShell renders UserAvatar in mobile navigation drawer"
+    webNavbarSource.includes("<UserAccountMenu avatarUrl={authUser.avatarUrl ?? null} />"),
+    "Shared public navbar renders UserAccountMenu for authenticated desktop users"
+  );
+  assert.ok(
+    webNavbarSource.includes("UserAvatar"),
+    "Shared public navbar renders UserAvatar in mobile navigation drawer"
   );
 
-  console.log("[PASS] 5. PublicShell harmonizes navigation with UserAccountMenu and UserAvatar");
+  console.log("[PASS] 5. PublicShell and shared navbar harmonize navigation with UserAccountMenu and UserAvatar");
 }
 
 console.log("\nAll 5 User Feedback and Navbar test suites PASSED (5/5)!");
