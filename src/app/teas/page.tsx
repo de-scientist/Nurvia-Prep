@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   GraduationCap,
 } from "lucide-react";
+import { Verified2026ExamsSection } from "@/components/study/Verified2026ExamsSection";
 
 interface TeasSubject {
   title: string;
@@ -87,28 +88,28 @@ export default function TeasPage() {
     <PublicShell>
       <div className="bg-background text-foreground">
         {/* Hero Section */}
-        <section className="border-b border-border bg-gradient-to-b from-surface/80 via-background to-background py-16 sm:py-24">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 text-center">
+        <section className="border-b border-border bg-gradient-to-b from-surface/80 via-background to-background py-8 sm:py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-4 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal/10 text-brand-teal text-xs font-bold uppercase tracking-wider">
               <GraduationCap className="w-3.5 h-3.5" />
               <span>Pre-Nursing Admission Exam</span>
             </div>
-            <h1 className="font-brand text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
-              TEAS Examination Preparation
+            <h1 className="font-brand text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
+              ATI TEAS 2026 Examination Preparation
             </h1>
-            <p className="text-foreground-secondary text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-foreground-secondary text-sm sm:text-base max-w-2xl mx-auto leading-relaxed">
               Build the academic foundation required for nursing school admission. Master Science, Reading, Math, and English with structured practice.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <Link href="/exams?category=ATI">
-                <Button size="lg" className="h-12 px-7 text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navyDeep dark:bg-brand-teal">
+                <Button size="lg" className="h-10 px-6 text-sm font-semibold bg-brand-navy text-white hover:bg-brand-navyDeep dark:bg-brand-teal">
                   Explore Pre-Nursing Practice Sets
                   <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               </Link>
               <Link href="/learner/library">
-                <Button variant="outline" size="lg" className="h-12 px-7 text-sm font-semibold">
+                <Button variant="outline" size="lg" className="h-10 px-6 text-sm font-semibold">
                   Study Library
                 </Button>
               </Link>
@@ -116,9 +117,12 @@ export default function TeasPage() {
           </div>
         </section>
 
+        {/* Verified 2026 ATI TEAS Examinations */}
+        <Verified2026ExamsSection examFamily="ATI_TEAS" />
+
         {/* 4 Subjects Grid */}
-        <section className="py-16 sm:py-20">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-12">
+        <section className="py-10 sm:py-12">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
             <div className="text-center max-w-2xl mx-auto space-y-3">
               <span className="text-xs font-bold uppercase tracking-widest text-brand-teal">
                 TEST CONTENT OUTLINE

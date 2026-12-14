@@ -39,6 +39,7 @@ import {
 
 import AuthModal from "@/app/(web)/auth/modals/auth";
 import Contact from "@/app/(web)/components/sections/Contact";
+import { Verified2026ExamsSection } from "@/components/study/Verified2026ExamsSection";
 import { useRouter } from "next/navigation";
 
 const DASHBOARD_NAME = "hesi-a2"; // Lowercase hyphened as per dashboard path expectation 
@@ -364,7 +365,7 @@ export default function HesiA2Page() {
   };
 
   return (
-    <main className="bg-white dark:bg-[#0B1220] text-[#0F172A] dark:text-slate-100">
+    <div className="bg-white dark:bg-[#0B1220] text-[#0F172A] dark:text-slate-100">
       {/* {PROGRAM_NAME} Hero Section */}
       <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-gradient-to-b from-[#F8FAFC] to-white dark:from-[#111C2E] dark:to-[#0B1220] py-12 lg:py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -524,7 +525,9 @@ export default function HesiA2Page() {
       </section>
 
       {/* What is This Exam Section */}
-      <section className="py-14 bg-[#F8FAFC] dark:bg-[#111C2E]/40 border-b border-slate-200 dark:border-slate-800">
+      <Verified2026ExamsSection examFamily="HESI_A2" />
+
+      <section className="py-10 bg-[#F8FAFC] dark:bg-[#111C2E]/40 border-b border-slate-200 dark:border-slate-800">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center max-w-3xl mx-auto mb-10">
             <h2 className="text-2xl md:text-3xl font-bold text-[#0F172A] dark:text-white mb-3">
@@ -618,7 +621,7 @@ export default function HesiA2Page() {
         initialTab={authTab}
         redirectPath={`/dashboards/${DASHBOARD_NAME}`}
       />
-    </main>
+    </div>
   );
 }
 
