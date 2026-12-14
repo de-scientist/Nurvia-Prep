@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { StudentTestimonialCarousel } from "@/components/home/student-testimonial-carousel";
 import { PracticeQuestionPreview } from "@/components/home/practice-question-preview";
 import { HeroBackgroundVideo } from "@/components/home/hero-background-video";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { ROUTES } from "@/lib/routes";
 import {
   initialStudySets,
@@ -187,17 +188,20 @@ export default function HomePage() {
                   Explore the Exam Library
                 </Link>
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:justify-start" aria-label="Rated 4.9 out of 5 by more than 2,000 students">
-                <span className="flex items-center gap-0.5" aria-hidden="true">
-                  {Array.from({ length: 5 }).map((_, index) => (
-                    <Star
-                      key={index}
-                      className="h-4 w-4 fill-amber-500 text-amber-500"
-                    />
-                  ))}
-                </span>
-                <span className="text-sm font-bold text-foreground">4.9/5</span>
-                <span className="text-sm text-foreground-secondary">shared by 2,000+ students</span>
+              <div className="flex flex-wrap items-center justify-center gap-3 pt-0.5 sm:justify-start">
+                <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-start" aria-label="Rated 4.9 out of 5 by more than 2,000 students">
+                  <span className="flex items-center gap-0.5" aria-hidden="true">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <Star
+                        key={index}
+                        className="h-4 w-4 fill-amber-500 text-amber-500"
+                      />
+                    ))}
+                  </span>
+                  <span className="text-sm font-bold text-foreground">4.9/5</span>
+                  <span className="text-sm text-foreground-secondary">shared by 2,000+ students</span>
+                </div>
+                <InstallAppButton />
               </div>
             </div>
 

@@ -42,13 +42,13 @@ export default function RNExamPathwayPage() {
           {/* Hero Banner */}
           <div className="rounded-3xl bg-gradient-to-r from-teal-900 via-slate-900 to-teal-950 p-8 sm:p-10 text-white shadow-xl mb-10">
             <Badge className="bg-teal-500/20 text-teal-300 border-teal-500/30 font-semibold mb-3">
-              Registered Nurse (RN) Licensure & Exit Suite
+              Registered Nurse (RN) NCLEX & Exit Suite
             </Badge>
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
               RN Examination & Clinical Judgment Hub
             </h1>
             <p className="mt-3 text-base text-slate-300 max-w-2xl leading-relaxed">
-              Master high-stakes RN licensure and exit predictor examinations with full case studies, bowtie items, and clinical decision models.
+              Master high-stakes RN NCLEX and exit predictor examinations with full case studies, bowtie items, and clinical decision models.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
@@ -64,7 +64,7 @@ export default function RNExamPathwayPage() {
               </Link>
               <Link href="/nclex/study">
                 <Button variant="outline" className="rounded-xl border-teal-300 text-teal-100 hover:bg-teal-800/40 font-semibold px-5 py-2.5">
-                  Licensure Study Hub
+                  NCLEX Study Hub
                 </Button>
               </Link>
             </div>

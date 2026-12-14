@@ -15,7 +15,7 @@ import {
 interface ExamDirectoryItem {
   id: string;
   name: string;
-  category: "Licensure" | "Exit & Predictor" | "Entrance" | "Certification";
+  category: "NCLEX" | "Exit & Predictor" | "Entrance" | "Certification";
   tagline: string;
   format: string;
   questionCount: string;
@@ -30,9 +30,9 @@ interface ExamDirectoryItem {
 const EXAM_DIRECTORY: ExamDirectoryItem[] = [
   {
     id: "nclex-rn",
-    name: "RN Licensure Examination (Next Generation)",
-    category: "Licensure",
-    tagline: "Licensure Examination for Registered Nurses",
+    name: "RN NCLEX Examination (Next Generation)",
+    category: "NCLEX",
+    tagline: "NCLEX Examination for Registered Nurses",
     format: "Computerized Adaptive Testing (CAT)",
     questionCount: "85 – 150 Questions",
     timeLimit: "5 Hours",
@@ -44,9 +44,9 @@ const EXAM_DIRECTORY: ExamDirectoryItem[] = [
   },
   {
     id: "nclex-pn",
-    name: "LPN Licensure Examination (Practical Nurse)",
-    category: "Licensure",
-    tagline: "Licensure Examination for Practical/Vocational Nurses",
+    name: "LPN NCLEX Examination (Practical Nurse)",
+    category: "NCLEX",
+    tagline: "NCLEX Examination for Practical/Vocational Nurses",
     format: "Computerized Adaptive Testing (CAT)",
     questionCount: "85 – 150 Questions",
     timeLimit: "5 Hours",
@@ -78,7 +78,7 @@ const EXAM_DIRECTORY: ExamDirectoryItem[] = [
     format: "Proctored Computer-Based Assessment",
     questionCount: "180 Questions (150 Scored)",
     timeLimit: "3 Hours 45 Min",
-    passingStandard: "Predictability Probability (90%+ Licensure Probability)",
+    passingStandard: "Predictability Probability (90%+ NCLEX Probability)",
     description: "High-stakes end-of-program examination assessing mastery of Nursing Care of Children, Adult Med-Surg, Maternal Newborn, Pharmacology, Leadership, and Mental Health.",
     workspaceUrl: "/learner/rn-exit",
     studyTrack: "ATI Predictor",

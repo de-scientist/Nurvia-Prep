@@ -26,12 +26,12 @@ function LearnerExamsContent() {
       subtitle: "Focused ATI Practical exams, HESI PN benchmarks, and core skills assessments.",
     },
     RN_Exit: {
-      title: "RN Exit & Licensure Predictor Exams",
+      title: "RN Exit & NCLEX Predictor Exams",
       subtitle: "High-stakes benchmark simulations for ATI Comprehensive Predictor and HESI Exit assessments.",
     },
     PN_Exit: {
       title: "LPN Exit & Benchmark Predictor Exams",
-      subtitle: "Predictive exit examinations assessing readiness for LPN licensure.",
+      subtitle: "Predictive exit examinations assessing readiness for LPN NCLEX.",
     },
     NursingMath: {
       title: "Nursing Math & Dosage Calculation Exams",

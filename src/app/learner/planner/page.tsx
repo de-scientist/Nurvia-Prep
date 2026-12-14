@@ -22,23 +22,47 @@ import type { ExamDto } from "@/lib/api-types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { getAuthAccountKey } from "@/lib/auth/verification-state";
 import {
+  addStudyPlanActivity,
   classifyPlannerTask,
   createLocalPlannerTask,
   deleteLocalPlannerTask,
+  deleteLocalStudyPlan,
   isPlannerFeatureUnprovisioned,
   listLocalPlannerTasks,
+  listLocalStudyPlans,
+  removeStudyPlanActivity,
+  rescheduleStudyPlanActivity,
+  saveLocalStudyPlan,
   sortPlannerTasks,
+  toggleStudyPlanPause,
   updateLocalPlannerTask,
+  updateStudyPlanActivityStatus,
   type LocalPlannerTask,
+  type StudyActivityStatus,
+  type StudyActivityType,
+  type StudyPlanRecord,
 } from "@/lib/planner/local-planner-store";
+import { StudyPlanWizard } from "@/components/planner/StudyPlanWizard";
+import { StudyPlanDetailView } from "@/components/planner/StudyPlanDetailView";
+import { useAiTutor } from "@/components/ai-tutor/AiTutorContext";
+import { Sparkles } from "lucide-react";
 
 type PlannerTab = "all" | "upcoming" | "overdue" | "completed";
 
 export default function StudyPlannerPage() {
   const { status: authStatus, user } = useAuth();
+  const { setFloatingOpen, sendMessage: sendAiMessage } = useAiTutor();
   const userKey = getAuthAccountKey(user);
   const learnerPathway =
     (user as { pathway?: string | null } | null)?.pathway ?? user?.dashboardName ?? null;
+  const defaultProgramme =
+    learnerPathway && (learnerPathway.includes("LPN") || learnerPathway.includes("PN"))
+      ? "LPN"
+      : "RN";
+
+  const [studyPlans, setStudyPlans] = React.useState<StudyPlanRecord[]>([]);
+  const [selectedPlanId, setSelectedPlanId] = React.useState<string | null>(null);
+  const [showPlanWizard, setShowPlanWizard] = React.useState(false);
 
   const [tasks, setTasks] = React.useState<LocalPlannerTask[]>([]);
   const [exams, setExams] = React.useState<ExamDto[]>([]);
@@ -61,6 +85,9 @@ export default function StudyPlannerPage() {
   // Isolate in-memory state when account changes or logs out
   React.useEffect(() => {
     setTasks([]);
+    setStudyPlans([]);
+    setSelectedPlanId(null);
+    setShowPlanWizard(false);
     setError(null);
     setNotice(null);
     setEditingTaskId(null);
@@ -89,6 +116,14 @@ export default function StudyPlannerPage() {
 
     if (examsRes.success && examsRes.data) {
       setExams(examsRes.data.items);
+    }
+
+    const plansRes = listLocalStudyPlans(userKey);
+    if (plansRes.ok) {
+      setStudyPlans(plansRes.data);
+      setSelectedPlanId((prev) =>
+        prev && plansRes.data.some((p) => p.id === prev) ? prev : plansRes.data[0]?.id ?? null
+      );
     }
 
     if (tasksRes.success && tasksRes.data) {
@@ -318,6 +353,125 @@ export default function StudyPlannerPage() {
     }
   };
 
+  const activeStudyPlan = React.useMemo(
+    () => studyPlans.find((p) => p.id === selectedPlanId) ?? studyPlans[0] ?? null,
+    [studyPlans, selectedPlanId]
+  );
+
+  const handleSaveStudyPlan = async (plan: StudyPlanRecord): Promise<boolean> => {
+    if (!userKey) return false;
+    const saved = saveLocalStudyPlan(userKey, plan);
+    if (!saved.ok) {
+      setError(saved.error);
+      return false;
+    }
+    setStudyPlans((prev) => {
+      const exists = prev.some((p) => p.id === saved.data.id);
+      return exists ? prev.map((p) => (p.id === saved.data.id ? saved.data : p)) : [saved.data, ...prev];
+    });
+    setSelectedPlanId(saved.data.id);
+    setShowPlanWizard(false);
+    setNotice("Study plan saved locally in this browser for your account.");
+    return true;
+  };
+
+  const handleTogglePlanActivity = (
+    dayId: string,
+    activityId: string,
+    nextStatus: StudyActivityStatus
+  ) => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = updateStudyPlanActivityStatus(
+      userKey,
+      activeStudyPlan.id,
+      dayId,
+      activityId,
+      nextStatus
+    );
+    if (res.ok) {
+      setStudyPlans((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleReschedulePlanActivity = (
+    fromDayId: string,
+    activityId: string,
+    toDateStr?: string
+  ) => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = rescheduleStudyPlanActivity(
+      userKey,
+      activeStudyPlan.id,
+      fromDayId,
+      activityId,
+      toDateStr
+    );
+    if (res.ok) {
+      setStudyPlans((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+      setNotice("Activity rescheduled without disrupting the rest of your schedule.");
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleAddPlanActivity = (
+    dayId: string,
+    input: {
+      title: string;
+      activityType: StudyActivityType;
+      subject: string;
+      durationMinutes: number;
+    }
+  ) => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = addStudyPlanActivity(userKey, activeStudyPlan.id, dayId, input);
+    if (res.ok) {
+      setStudyPlans((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleRemovePlanActivity = (dayId: string, activityId: string) => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = removeStudyPlanActivity(userKey, activeStudyPlan.id, dayId, activityId);
+    if (res.ok) {
+      setStudyPlans((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleTogglePlanPause = () => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = toggleStudyPlanPause(userKey, activeStudyPlan.id);
+    if (res.ok) {
+      setStudyPlans((prev) => prev.map((p) => (p.id === res.data.id ? res.data : p)));
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleDeleteStudyPlan = () => {
+    if (!userKey || !activeStudyPlan) return;
+    const res = deleteLocalStudyPlan(userKey, activeStudyPlan.id);
+    if (res.ok) {
+      setStudyPlans((prev) => prev.filter((p) => p.id !== activeStudyPlan.id));
+      setSelectedPlanId(null);
+    } else {
+      setError(res.error);
+    }
+  };
+
+  const handleOpenAiPlanner = (prompt?: string) => {
+    setFloatingOpen(true);
+    if (prompt) {
+      void sendAiMessage(prompt);
+    }
+  };
+
   const now = new Date();
   const upcomingCount = tasks.filter((t) => classifyPlannerTask(t, now) === "upcoming").length;
   const overdueCount = tasks.filter((t) => classifyPlannerTask(t, now) === "overdue").length;
@@ -347,9 +501,37 @@ export default function StudyPlannerPage() {
               Study Planner
             </h1>
             <p className="text-xs sm:text-sm text-foreground-secondary">
-              Create, track, and link your personal study milestones to published examinations.
+              Create structured week-by-week study plans, schedule practice and revision, and track daily milestones.
             </p>
           </div>
+          {apiState === "ready" && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="primary"
+                onClick={() => setShowPlanWizard((prev) => !prev)}
+                className="text-xs"
+              >
+                <Plus className="w-3.5 h-3.5 mr-1.5" />
+                {showPlanWizard ? "Close Plan Builder" : "New Study Plan"}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  handleOpenAiPlanner(
+                    "I want to create a personalized nursing study plan. Can you help me build one?"
+                  )
+                }
+                className="text-xs border-brand-teal/40 text-brand-tealDark dark:text-teal-300"
+              >
+                <Sparkles className="w-3.5 h-3.5 mr-1.5" />
+                Plan with QuizNurse AI
+              </Button>
+            </div>
+          )}
         </div>
 
         {storageMode === "local" && (
@@ -377,6 +559,53 @@ export default function StudyPlannerPage() {
             className="rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-800 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200"
           >
             {error}
+          </div>
+        )}
+
+        {apiState === "ready" && showPlanWizard && (
+          <StudyPlanWizard
+            defaultProgramme={defaultProgramme}
+            onSavePlan={handleSaveStudyPlan}
+            onCancel={() => setShowPlanWizard(false)}
+            onOpenAiTutor={(prompt) => handleOpenAiPlanner(prompt)}
+          />
+        )}
+
+        {apiState === "ready" && studyPlans.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-brand text-lg font-bold text-foreground">
+                Your Structured Study Plans ({studyPlans.length})
+              </h2>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {studyPlans.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => setSelectedPlanId(plan.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+                      activeStudyPlan?.id === plan.id
+                        ? "bg-brand-teal text-white border-brand-teal"
+                        : "bg-surface text-foreground-secondary border-border hover:border-brand-teal/40"
+                    }`}
+                  >
+                    {plan.config.title}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {activeStudyPlan && (
+              <StudyPlanDetailView
+                plan={activeStudyPlan}
+                onToggleActivity={handleTogglePlanActivity}
+                onRescheduleActivity={handleReschedulePlanActivity}
+                onAddActivity={handleAddPlanActivity}
+                onRemoveActivity={handleRemovePlanActivity}
+                onTogglePause={handleTogglePlanPause}
+                onDeletePlan={handleDeleteStudyPlan}
+              />
+            )}
           </div>
         )}
 

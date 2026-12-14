@@ -56,10 +56,10 @@ export default function LPNExamPathwayPage() {
               Practical & Vocational Nurse (LPN / LVN) Suite
             </Badge>
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
-              LPN/LVN Licensure & Scope Hub
+              LPN/LVN NCLEX & Scope Hub
             </h1>
             <p className="mt-3 text-base text-slate-300 max-w-2xl leading-relaxed">
-              Targeted preparation for NextGen LPN licensure, LPN exit examinations, pharmacology math, and scope-of-practice decision questions.
+              Targeted preparation for NextGen LPN NCLEX, LPN exit examinations, pharmacology math, and scope-of-practice decision questions.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
