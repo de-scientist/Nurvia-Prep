@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { nurviaApi } from "@/lib/api-client";
-import type { CommunityPostDetailDto, CommunityCategoryGroupDto } from "@/lib/api-types";
+import type { CommunityPostDetailDto, CommunityCategoryGroupDto, CreateCommunityPostRequest } from "@/lib/api-types";
 import {
   MessageSquare,
   ThumbsUp,
