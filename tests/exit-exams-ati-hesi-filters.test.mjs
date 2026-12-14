@@ -328,9 +328,9 @@ assert.ok(
   "PATHWAY_LABELS in CategoryTabs preserves LPN"
 );
 
-// Exam bodies scroller in CategoryTabs
+// Exam bodies scroller in CategoryTabs (backend-driven)
 assert.ok(
-  categoryTabsSrc.includes("getPathwayExamBodyCategories(selectedPathway)"),
+  categoryTabsSrc.includes("examBodyOptions.map"),
   "Examination library horizontal scroller for exam bodies remains preserved"
 );
 console.log("[PASS] 10. RN/LPN pathway filters outside this section remain unchanged.");

@@ -128,7 +128,7 @@ function normalizeQueryTrack(raw: string | null | undefined, fallback = "All"): 
 function normalizeQueryCategory(raw: string | null | undefined, fallback = "All"): string {
   const candidate = String(raw ?? "").trim();
   if (!candidate) return fallback;
-  return VALID_LIBRARY_CATEGORIES.get(candidate.toLowerCase()) ?? fallback;
+  return VALID_LIBRARY_CATEGORIES.get(candidate.toLowerCase()) ?? candidate;
 }
 
 export function StudyLibraryView({
@@ -183,6 +183,7 @@ export function StudyLibraryView({
   const [totalPages, setTotalPages] = React.useState(1);
   const [filtersData, setFiltersData] = React.useState<StudyLibraryFiltersDto | null>(null);
   const [filtersLoading, setFiltersLoading] = React.useState(true);
+  const [filtersError, setFiltersError] = React.useState<string | null>(null);
   const [summary, setSummary] = React.useState<StudyLibrarySummaryDto | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
@@ -282,6 +283,9 @@ export function StudyLibraryView({
       if (!active) return;
       if (filtersRes.success && filtersRes.data) {
         setFiltersData(filtersRes.data);
+        setFiltersError(null);
+      } else {
+        setFiltersError(filtersRes.message || "Unable to load exam-body filters from backend.");
       }
       if (summaryRes.success && summaryRes.data) setSummary(summaryRes.data);
       setFiltersLoading(false);
@@ -1170,6 +1174,8 @@ export function StudyLibraryView({
             rnSubjects={filtersData?.rnSubjects ?? []}
             lpnSubjects={filtersData?.lpnSubjects ?? []}
             courses={filtersData?.courses}
+            filtersLoading={filtersLoading}
+            filtersError={filtersError}
             onSelectPathway={handleSelectPathway}
             onSelectCategory={(nextCat) => {
               setCategory(nextCat);

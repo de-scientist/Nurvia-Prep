@@ -16,6 +16,8 @@ interface StudyLibraryCategoryTabsProps {
   rnSubjects?: string[];
   lpnSubjects?: string[];
   courses?: Array<{ id: string; name: string; programId?: string }>;
+  filtersLoading?: boolean;
+  filtersError?: string | null;
   onSelectPathway: (pathway: string) => void;
   onSelectCategory: (category: string) => void;
   onSelectSubject?: (subject: string) => void;
@@ -108,6 +110,8 @@ export function StudyLibraryCategoryTabs({
   rnSubjects,
   lpnSubjects,
   courses,
+  filtersLoading = false,
+  filtersError = null,
   onSelectPathway,
   onSelectCategory,
   onSelectSubject,
@@ -122,32 +126,46 @@ export function StudyLibraryCategoryTabs({
   ];
 
   const examBodyOptions = React.useMemo(() => {
-    const cats =
-      availableCategories && availableCategories.length > 0
-        ? availableCategories
-        : (["ATI", "HESI", "RegularCourse", "ExitPredictor"] as ExamCategory[]);
+    const items: Array<{
+      id: string;
+      label: string;
+      displayLabel: string;
+      type: "all" | "category" | "course";
+    }> = [{ id: "All", label: "All Exam Bodies", displayLabel: "All", type: "all" }];
 
-    const uniqueCats = Array.from(new Set(cats));
-    const items: Array<{ id: string; label: string; displayLabel: string; type: "category" | "course" }> = [
-      { id: "All", label: "All Exam Bodies", displayLabel: "All", type: "category" },
-      ...uniqueCats.map((cat) => ({
-        id: cat,
-        label: getExamBodyLabel(cat),
-        displayLabel: simplifyExamBodyLabel(getExamBodyLabel(cat)),
-        type: "category" as const,
-      })),
-    ];
+    const seenLabels = new Set<string>(["all", "all exam bodies"]);
 
+    // 1. Authoritative backend courses (preserve backend IDs & names)
     if (courses && courses.length > 0) {
       for (const c of courses) {
-        if (!items.some((item) => item.label.toLowerCase() === c.name.toLowerCase())) {
-          items.push({
-            id: c.name,
-            label: c.name,
-            displayLabel: simplifyExamBodyLabel(c.name),
-            type: "course",
-          });
-        }
+        const name = (c.name || "").trim();
+        if (!name) continue;
+        const key = name.toLowerCase();
+        if (seenLabels.has(key)) continue;
+        seenLabels.add(key);
+        items.push({
+          id: c.id || name,
+          label: name,
+          displayLabel: name,
+          type: "course",
+        });
+      }
+    }
+
+    // 2. Authoritative backend categories (if not already represented by a course)
+    if (availableCategories && availableCategories.length > 0) {
+      for (const cat of availableCategories) {
+        const label = getExamBodyLabel(cat);
+        const key = label.toLowerCase();
+        if (seenLabels.has(key) || seenLabels.has(String(cat).toLowerCase())) continue;
+        seenLabels.add(key);
+        seenLabels.add(String(cat).toLowerCase());
+        items.push({
+          id: cat,
+          label,
+          displayLabel: simplifyExamBodyLabel(label),
+          type: "category",
+        });
       }
     }
 
@@ -229,54 +247,68 @@ export function StudyLibraryCategoryTabs({
         </div>
       )}
 
-      {/* 2. Visible Exam Bodies Filters — For Examination Library (Horizontal scrolling filter strip) */}
+      {/* 2. Visible Exam Bodies Filters — Sourced dynamically from backend */}
       {isExamView && (
         <div className="w-full min-w-0 relative" aria-label="Exam Bodies filter chips">
-          <div
-            className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-1 scroll-smooth focus:outline-none"
-            role="tablist"
-            aria-label="Filter examinations by category"
-          >
-            {["All", ...getPathwayExamBodyCategories(selectedPathway)].map((catName) => {
-              const isAllOption = catName === "All";
-              const isActive = isAllOption
-                ? !selectedCategory || selectedCategory === "All" || selectedCategory.toLowerCase() === "all"
-                : selectedCategory === catName ||
-                  (catName === "ATI EXAMS" && selectedCategory === "ATI") ||
-                  (catName === "HESI EXAMS" && selectedCategory === "HESI") ||
-                  (catName === "GENERAL EXAMS" && (selectedCategory === "RegularCourse" || selectedCategory === "Core")) ||
-                  (catName === "KAP-LAN EXAMS" && selectedCategory === "Kaplan") ||
-                  (catName === "ATI EXIT EXAMS" && (selectedCategory === "ATI Exit" || selectedCategory === "ExitPredictor")) ||
-                  (catName === "HESI EXIT EXAMS" && selectedCategory === "HESI Exit");
+          {filtersLoading && examBodyOptions.length <= 1 ? (
+            <div className="flex items-center gap-2 py-1">
+              <span className="h-7 w-16 rounded-lg bg-surface-muted animate-pulse" />
+              <span className="h-7 w-24 rounded-lg bg-surface-muted animate-pulse" />
+              <span className="h-7 w-24 rounded-lg bg-surface-muted animate-pulse" />
+            </div>
+          ) : filtersError && examBodyOptions.length <= 1 ? (
+            <div
+              role="status"
+              className="rounded-lg border border-amber-500/30 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200"
+            >
+              {filtersError}
+            </div>
+          ) : (
+            <div
+              className="flex w-full min-w-0 flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden py-1 scroll-smooth focus:outline-none"
+              role="tablist"
+              aria-label="Filter examinations by category"
+            >
+              {examBodyOptions.map((opt) => {
+                const isAllOption = opt.type === "all";
+                const isActive = isAllOption
+                  ? (!selectedCategory || selectedCategory === "All" || selectedCategory.toLowerCase() === "all") &&
+                    !selectedCourse
+                  : opt.type === "course"
+                    ? selectedCourse === opt.label || selectedCourse === opt.id || selectedCategory === opt.label
+                    : selectedCategory === opt.id || selectedCategory === opt.label;
 
-              const displayLabel = isAllOption ? "All" : catName;
-
-              return (
-                <button
-                  key={catName}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => {
-                    if (isAllOption || isActive) {
-                      onSelectCategory("All");
-                    } else {
-                      onSelectCategory(catName);
-                    }
-                    if (onSelectCourse) onSelectCourse("");
-                  }}
-                  className={cn(
-                    "rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-semibold transition-all border whitespace-nowrap shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
-                    isActive
-                      ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
-                      : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
-                  )}
-                >
-                  {displayLabel}
-                </button>
-              );
-            })}
-          </div>
+                return (
+                  <button
+                    key={`${opt.type}-${opt.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => {
+                      if (isAllOption || isActive) {
+                        onSelectCategory("All");
+                        if (onSelectCourse) onSelectCourse("");
+                      } else if (opt.type === "course") {
+                        onSelectCategory("All");
+                        if (onSelectCourse) onSelectCourse(opt.label);
+                      } else {
+                        onSelectCategory(opt.id);
+                        if (onSelectCourse) onSelectCourse("");
+                      }
+                    }}
+                    className={cn(
+                      "rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-semibold transition-all border whitespace-nowrap shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal",
+                      isActive
+                        ? "bg-brand-teal text-white border-brand-teal shadow-xs font-bold"
+                        : "bg-surface text-foreground-secondary border-border hover:bg-surface-muted hover:text-foreground"
+                    )}
+                  >
+                    {opt.displayLabel}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
 

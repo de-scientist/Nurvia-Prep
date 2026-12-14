@@ -137,7 +137,6 @@ test("6. StudyLibraryView and StudyLibraryCategoryTabs safely synchronize and va
   assert.ok(studyLibraryViewSrc.includes("VALID_LIBRARY_CATEGORIES"));
   assert.ok(studyLibraryViewSrc.includes("router.replace(nextUrl, { scroll: false })"));
 
-  assert.ok(categoryTabsSrc.includes('catName === "ATI EXIT EXAMS"'));
-  assert.ok(categoryTabsSrc.includes('catName === "HESI EXIT EXAMS"'));
+  assert.ok(categoryTabsSrc.includes("examBodyOptions.map"));
   assert.ok(categoryTabsSrc.includes("if (isAllOption || isActive)"));
 });
