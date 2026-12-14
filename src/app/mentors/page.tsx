@@ -17,7 +17,7 @@ import {
 
 const SPECIALTY_PILLS = [
   "All",
-  "Licensure prep",
+  "NCLEX prep",
   "Med-Surg",
   "ICU",
   "ER",
@@ -41,7 +41,7 @@ export default function MentorsPage() {
   // Modal state
   const [selectedMentor, setSelectedMentor] = React.useState<MentorProfileDto | null>(null);
   const [requestTopic, setRequestTopic] = React.useState("Clinical Transition Guidance");
-  const [requestTrack, setRequestTrack] = React.useState("RN Licensure");
+  const [requestTrack, setRequestTrack] = React.useState("RN NCLEX");
   const [requestMessage, setRequestMessage] = React.useState("");
   const [submittingRequest, setSubmittingRequest] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
@@ -268,8 +268,8 @@ export default function MentorsPage() {
                     onChange={(e) => setRequestTrack(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl border border-border bg-background text-foreground"
                   >
-                    <option value="RN Licensure">RN Licensure</option>
-                    <option value="LPN Licensure">LPN Licensure</option>
+                    <option value="RN NCLEX">RN NCLEX</option>
+                    <option value="LPN NCLEX">LPN NCLEX</option>
                     <option value="ATI Predictor">ATI Comprehensive Predictor</option>
                     <option value="HESI Exit">HESI Exit</option>
                     <option value="TEAS 7">ATI TEAS 7</option>

@@ -14,7 +14,7 @@ import { MessageSquare, Heart, Plus, Send, Trash2 } from "lucide-react";
 
 const CHANNELS = [
   { id: "all", label: "All Channels" },
-  { id: "nclex-cohorts", label: "Licensure 2026 Cohorts" },
+  { id: "nclex-cohorts", label: "NCLEX 2026 Cohorts" },
   { id: "ati-hesi-debriefs", label: "ATI & HESI Debriefs" },
   { id: "clinical-cases", label: "NGN Case Studies" },
   { id: "wellness-support", label: "Resilience & Wellness" },
@@ -29,7 +29,7 @@ export default function CommunityPage() {
 
   const [showCreate, setShowCreate] = React.useState(false);
   const [newChannel, setNewChannel] = React.useState("nclex-cohorts");
-  const [newCohort, setNewCohort] = React.useState("RN Pre-Licensure Track");
+  const [newCohort, setNewCohort] = React.useState("RN NCLEX Track");
   const [newTitle, setNewTitle] = React.useState("");
   const [newContent, setNewContent] = React.useState("");
   const [posting, setPosting] = React.useState(false);
