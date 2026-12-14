@@ -6,14 +6,18 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export const QUIZNURSE_BRAND_ASSETS = {
-  monogramSvg: "/brand/quiznurse-qn-monogram.svg",
-  monogramPng: "/brand/quiznurse-qn-monogram.png",
+  logoFull: "/brand/quiznurse-logo-full.png",
+  logoTransparent: "/brand/quiznurse-logo-transparent.png",
+  logoLightBg: "/brand/quiznurse-logo-light-bg.png",
+  logoDarkBg: "/brand/quiznurse-logo-dark-bg.png",
+  logoHorizontal: "/brand/quiznurse-logo-horizontal.png",
+  logoCompact: "/brand/quiznurse-logo-compact.png",
+  symbolPng: "/brand/quiznurse-symbol.png",
   symbolSvg: "/brand/quiznurse-symbol.svg",
-  appIconSvg: "/brand/quiznurse-app-icon.svg",
-  logoLightSvg: "/brand/quiznurse-logo-light.svg",
-  logoDarkSvg: "/brand/quiznurse-logo-dark.svg",
-  logoStackedSvg: "/brand/quiznurse-logo-stacked.svg",
-  faviconSvg: "/brand/favicon.svg",
+  appIconPng: "/icons/icon-192.png",
+  faviconSvg: "/icons/favicon.svg",
+  appleTouchIcon: "/icons/apple-touch-icon.png",
+  ogImage: "/social/quiznurse-og-image.png",
 } as const;
 
 export interface QuizNurseLogoProps {
@@ -48,8 +52,8 @@ export function QuizNurseSymbol({
 }: QuizNurseSymbolProps) {
   const src =
     variant === "icon"
-      ? QUIZNURSE_BRAND_ASSETS.appIconSvg
-      : QUIZNURSE_BRAND_ASSETS.symbolSvg;
+      ? QUIZNURSE_BRAND_ASSETS.appIconPng
+      : QUIZNURSE_BRAND_ASSETS.symbolPng;
 
   return (
     <Image
@@ -63,10 +67,8 @@ export function QuizNurseSymbol({
       draggable={false}
       className={cn(
         "shrink-0 aspect-square object-contain transition-transform group-hover:scale-105",
-        variant === "icon" ? "rounded-lg shadow-xs" : "rounded-[4px]",
-        inverted
-          ? "ring-1 ring-white/20"
-          : "ring-1 ring-black/5 dark:ring-white/15",
+        variant === "icon" ? "rounded-xl shadow-xs" : "rounded-full",
+        variant === "symbol" && (inverted ? "bg-[#F1F6F4] p-0.5 ring-1 ring-white/25" : "dark:bg-[#F1F6F4] dark:p-0.5 dark:ring-1 dark:ring-white/25"),
         className
       )}
     />
@@ -84,37 +86,26 @@ export function QuizNurseLogo({
   alt = "QuizNurse",
 }: QuizNurseLogoProps) {
   const sizeMap = {
-    sm: { symbol: 24, icon: 28, text: "text-base sm:text-lg", sub: "text-[8px]" },
-    md: { symbol: 32, icon: 36, text: "text-lg sm:text-xl md:text-2xl", sub: "text-[9px]" },
-    lg: { symbol: 40, icon: 48, text: "text-2xl sm:text-3xl", sub: "text-xs" },
-    xl: { symbol: 52, icon: 64, text: "text-3xl sm:text-4xl", sub: "text-sm" },
+    sm: { symbol: 28, icon: 30, lockupH: 28, lockupW: 91, sub: "text-[9px]" },
+    md: { symbol: 34, icon: 38, lockupH: 36, lockupW: 117, sub: "text-[10px]" },
+    lg: { symbol: 44, icon: 50, lockupH: 46, lockupW: 150, sub: "text-xs" },
+    xl: { symbol: 56, icon: 64, lockupH: 58, lockupW: 189, sub: "text-sm" },
   };
 
-  const { symbol: symbolSize, icon: iconSize, text: textSize, sub: subSize } = sizeMap[size];
+  const { symbol: symbolSize, icon: iconSize, lockupH, lockupW, sub: subSize } = sizeMap[size];
 
-  if (variant === "stacked") {
-    const stackedSymbolSize = Math.round(symbolSize * 1.3);
-    const stackedContent = (
-      <div className={cn("inline-flex flex-col items-center text-center select-none", className)}>
-        <QuizNurseSymbol size={stackedSymbolSize} inverted={inverted} decorative={true} />
-        <div className="mt-2 flex flex-col items-center leading-none">
-          <span className={cn("font-brand font-extrabold tracking-tight", textSize)}>
-            <span className={inverted ? "text-white" : "text-[#193B42] dark:text-white"}>Quiz</span>
-            <span className={inverted ? "text-teal-300" : "text-[#0A6265] dark:text-teal-400"}>Nurse</span>
-          </span>
-          {Boolean(subtitle) && (
-            <span
-              className={cn(
-                "font-semibold tracking-wider uppercase mt-1",
-                subSize,
-                inverted ? "text-slate-300" : "text-slate-500 dark:text-slate-400"
-              )}
-            >
-              {subtitle}
-            </span>
-          )}
-        </div>
-      </div>
+  if (variant === "symbol" || variant === "icon") {
+    const resolvedSize = variant === "icon" ? iconSize : symbolSize;
+    const standalone = (
+      <span className={cn("inline-flex items-center select-none", className)}>
+        <QuizNurseSymbol
+          size={resolvedSize}
+          inverted={inverted}
+          variant={variant}
+          decorative={false}
+          alt={alt}
+        />
+      </span>
     );
 
     if (withLink) {
@@ -123,44 +114,75 @@ export function QuizNurseLogo({
           href={href}
           className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded-lg"
         >
-          {stackedContent}
+          {standalone}
         </Link>
       );
     }
-    return stackedContent;
+    return standalone;
   }
 
-  const isStandalone = variant === "symbol" || variant === "icon";
-  const resolvedSize = variant === "icon" ? iconSize : symbolSize;
+  const resolvedH = variant === "compact" ? Math.round(lockupH * 0.85) : lockupH;
+  const resolvedW = variant === "compact" ? Math.round(lockupW * 0.85) : lockupW;
+
+  const lightSrc =
+    variant === "compact"
+      ? QUIZNURSE_BRAND_ASSETS.logoCompact
+      : QUIZNURSE_BRAND_ASSETS.logoHorizontal;
 
   const content = (
-    <div className={cn("inline-flex items-center gap-2 sm:gap-2.5 select-none", className)}>
-      <QuizNurseSymbol
-        size={resolvedSize}
-        inverted={inverted}
-        variant={variant === "icon" ? "icon" : "symbol"}
-        decorative={!isStandalone}
-        alt={alt}
-      />
+    <div
+      className={cn(
+        "inline-flex flex-col select-none",
+        variant === "stacked" ? "items-center text-center" : "items-start",
+        className
+      )}
+    >
+      {inverted ? (
+        <Image
+          src={QUIZNURSE_BRAND_ASSETS.logoDarkBg}
+          alt={alt}
+          width={Math.round(resolvedW * 1.04)}
+          height={Math.round(resolvedH * 1.13)}
+          unoptimized
+          draggable={false}
+          style={{ height: `${resolvedH}px`, width: "auto" }}
+          className="object-contain transition-transform group-hover:scale-[1.02]"
+        />
+      ) : (
+        <>
+          <Image
+            src={lightSrc}
+            alt={alt}
+            width={resolvedW}
+            height={resolvedH}
+            unoptimized
+            draggable={false}
+            style={{ height: `${resolvedH}px`, width: "auto" }}
+            className="object-contain dark:hidden transition-transform group-hover:scale-[1.02]"
+          />
+          <Image
+            src={QUIZNURSE_BRAND_ASSETS.logoDarkBg}
+            alt={alt}
+            width={Math.round(resolvedW * 1.04)}
+            height={Math.round(resolvedH * 1.13)}
+            unoptimized
+            draggable={false}
+            style={{ height: `${resolvedH}px`, width: "auto" }}
+            className="hidden dark:block object-contain transition-transform group-hover:scale-[1.02]"
+          />
+        </>
+      )}
 
-      {!isStandalone && (
-        <div className="flex flex-col justify-center leading-none">
-          <span className={cn("font-brand font-extrabold tracking-tight transition-colors", textSize)}>
-            <span className={inverted ? "text-white" : "text-[#193B42] dark:text-white"}>Quiz</span>
-            <span className={inverted ? "text-teal-300" : "text-[#0A6265] dark:text-teal-400"}>Nurse</span>
-          </span>
-          {Boolean(subtitle) && variant === "full" && (
-            <span
-              className={cn(
-                "hidden min-[400px]:inline-block font-semibold tracking-wider uppercase mt-1 transition-colors whitespace-nowrap",
-                subSize,
-                inverted ? "text-slate-300" : "text-slate-500 dark:text-slate-400"
-              )}
-            >
-              {subtitle}
-            </span>
+      {Boolean(subtitle) && (variant === "full" || variant === "stacked") && (
+        <span
+          className={cn(
+            "hidden min-[400px]:inline-block font-semibold tracking-wider uppercase mt-1 transition-colors whitespace-nowrap",
+            subSize,
+            inverted ? "text-slate-200" : "text-slate-500 dark:text-slate-400"
           )}
-        </div>
+        >
+          {subtitle}
+        </span>
       )}
     </div>
   );

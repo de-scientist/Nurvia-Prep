@@ -79,7 +79,7 @@ export default function DesignSystemShowcasePage() {
             <Card className="p-6 flex flex-col items-center justify-center text-center space-y-3">
               <Logo size="lg" variant="symbol" withLink={false} />
               <div className="text-xs text-foreground-muted font-medium">
-                Official Geometric QN Monogram
+                Official QuizNurse Symbol
               </div>
             </Card>
 
