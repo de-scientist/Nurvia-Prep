@@ -52,10 +52,10 @@ export default function NclexStudyPage() {
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal/10 text-brand-teal text-xs font-bold uppercase tracking-wider">
-              QuizNurse Licensure Study Hub
+              NCLEX Study Hub
             </span>
             <h1 className="font-brand text-3xl sm:text-5xl font-extrabold tracking-tight">
-              RN &amp; LPN Licensure Study Hub
+              RN & NCLEX Study Hub
             </h1>
             <p className="text-foreground-secondary text-base leading-relaxed">
               Access structured study guides, flashcards, lecture summaries, and practice exam tracks directly on QuizNurse.
@@ -68,7 +68,7 @@ export default function NclexStudyPage() {
                 </Button>
               </Link>
               <Link href="/nclex">
-                <Button variant="outline">Back to Licensure Overview</Button>
+                <Button variant="outline">Back to NCLEX Overview</Button>
               </Link>
             </div>
           </div>

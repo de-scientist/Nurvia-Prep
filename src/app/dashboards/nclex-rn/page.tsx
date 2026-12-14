@@ -53,7 +53,7 @@ import RegisterModal from "@/app/(web)/auth/modals/Register";
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const TARGET_NAME = "RN Licensure";
+const TARGET_NAME = "RN NCLEX";
 const TARGET_PANEL = "nclex-rn";
 const TARGET_SEGMENT = "NCLEX_RN";
 const REPORTS_ROUTE = `/dashboards/${TARGET_PANEL}/vista/assessment/exams/reports/relative`;

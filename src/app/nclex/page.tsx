@@ -51,7 +51,7 @@ export default function NclexPage() {
 
   const pathways = [
     {
-      badge: "RN Licensure & Exit",
+      badge: "NCLEX & Exit",
       title: "RN Clinical & Exit Predictor Track",
       description:
         "Comprehensive RN-level clinical judgment scenarios, Med-Surg, Pharmacology, Maternal-Newborn, Pediatrics, and Mental Health.",
@@ -60,7 +60,7 @@ export default function NclexPage() {
       secondaryLabel: "RN Exam Overview",
     },
     {
-      badge: "LPN / LVN Licensure & Exit",
+      badge: "LPN / LVN NCLEX & Exit",
       title: "LPN Clinical & Exit Track",
       description:
         "Focused practical nursing scope-of-practice questions, safe medication administration, and LPN Exit Predictor readiness.",
@@ -78,10 +78,10 @@ export default function NclexPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-6 text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brand-teal/10 text-brand-teal text-xs font-bold uppercase tracking-wider">
               <GraduationCap className="w-3.5 h-3.5" />
-              <span>RN &amp; LPN Licensure Readiness</span>
+              <span>RN & NCLEX Readiness</span>
             </div>
             <h1 className="font-brand text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground max-w-4xl mx-auto leading-tight">
-              RN &amp; LPN Licensure Preparation
+              RN & NCLEX Preparation
             </h1>
             <p className="text-foreground-secondary text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
               Build clinical judgment mastery for RN and LPN nursing school exit predictors and licensure readiness with structured Next-Gen case studies, adaptive practice, and evidence-based rationales.
@@ -95,7 +95,7 @@ export default function NclexPage() {
               </Link>
               <Link href="/nclex/study">
                 <Button variant="outline" size="lg" className="h-11 px-6 text-xs font-semibold">
-                  Open Licensure Study Hub
+                  Open NCLEX Study Hub
                 </Button>
               </Link>
             </div>

@@ -6,9 +6,9 @@ import {
 } from "@/lib/seo/quiznurse-seo";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 
-const title = "Nursing Licensure & NGN Clinical Judgment Preparation";
+const title = "NCLEX & NGN Clinical Judgment Preparation";
 const description =
-  "Prepare for nursing licensure and Next Generation (NGN) clinical judgment examinations across RN and LPN pathways with QuizNurse.";
+  "Prepare for NCLEX and Next Generation (NGN) clinical judgment examinations across RN and LPN pathways with QuizNurse.";
 
 export const metadata: Metadata = buildPageMetadata({
   title,
@@ -36,7 +36,7 @@ export default function NclexLayout({
     }),
     buildBreadcrumbJsonLd([
       { name: "Home", path: "/" },
-      { name: "Licensure Preparation", path: "/nclex" },
+      { name: "NCLEX Preparation", path: "/nclex" },
     ]),
   ];
 
