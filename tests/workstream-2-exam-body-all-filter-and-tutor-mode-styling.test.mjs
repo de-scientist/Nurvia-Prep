@@ -27,7 +27,7 @@ const libraryViewSrc = fs.readFileSync(
 
 // 1. All appears in the filter strip
 assert.ok(
-  categoryTabsSrc.includes('["All", ...getPathwayExamBodyCategories(selectedPathway)]'),
+  categoryTabsSrc.includes('{ id: "All", label: "All Exam Bodies", displayLabel: "All", type: "all" }'),
   "Exam Body category strip must include an explicit 'All' option"
 );
 console.log("[PASS] 1. 'All' option explicitly included in Exam Body filter chips.");
@@ -128,9 +128,9 @@ console.log("[PASS] 9. Exam Mode and Tutor Mode remain visually distinguishable.
 
 // Accessible and compact dimensions preserved
 assert.ok(
-  cardActionsSrc.includes("min-h-[38px] sm:min-h-0 sm:h-7.5") &&
-    cardActionsSrc.includes("text-[11px] sm:text-xs font-semibold"),
-  "Tutor Mode maintains compact sm:h-7.5 dimensions and accessible typography"
+  cardActionsSrc.includes("h-8 sm:h-7") &&
+    cardActionsSrc.includes("text-[10px] sm:text-[11px] font-semibold"),
+  "Tutor Mode maintains compact h-8/h-7 dimensions and accessible typography"
 );
 console.log("[PASS] 10. Button dimensions and typography remain compact and accessible.");
 

@@ -88,18 +88,18 @@ describe("Final Assessment Experience, Free 10-Question Access, Review Mode & Ca
     assert.ok(subPage.includes("handleProceedCheckout") && subPage.includes("isCheckoutInFlightRef"));
   });
 
-  it("4. Dedicated Review Mode: Exam Mode -> Review -> Tutor Mode order, faint blue styling, and first-10 restriction", () => {
+  it("4. Dedicated Review Mode: Tutor Mode -> Exam Mode -> Review Mode order, faint blue styling, and first-10 restriction", () => {
     const actionsSrc = read("src/components/study/StudySetCardActions.tsx");
     const gridSlice = actionsSrc.slice(actionsSrc.indexOf("grid-cols-3"));
-    const examIdx = gridSlice.indexOf("Exam Mode");
-    const reviewIdx = gridSlice.indexOf("Review");
-    const tutorIdx = gridSlice.indexOf("Tutor Mode");
-    assert.ok(examIdx !== -1 && reviewIdx > examIdx && tutorIdx > reviewIdx, "Button order must be Exam Mode -> Review -> Tutor Mode");
+    const tutorIdx = gridSlice.indexOf('"Tutor Mode"');
+    const examIdx = gridSlice.indexOf('"Exam Mode"');
+    const reviewIdx = gridSlice.indexOf('"Review Mode"');
+    assert.ok(tutorIdx !== -1 && examIdx > tutorIdx && reviewIdx > examIdx, "Button order must be Tutor Mode -> Exam Mode -> Review Mode");
     assert.ok(actionsSrc.includes("bg-blue-500/10"), "Review button uses faint blue styling");
 
     const reviewContentRoute = read("src/app/api/exams/[examId]/review-content/route.ts");
     assert.ok(reviewContentRoute.includes("loaded.questions.slice(0, 10)"), "Free learners only receive first 10 questions in Review Mode");
-    assert.ok(reviewContentRoute.includes("hasSavedResponses"), "Empty attempt state handled without fabricating results");
+    assert.ok(!reviewContentRoute.includes("hasSavedResponses"), "Independent Review Mode must not require previous saved responses");
 
     const attemptReviewRoute = read("src/app/api/attempts/[attemptId]/review/route.ts");
     assert.ok(attemptReviewRoute.includes("reviewQuestions.slice(0, 10)"), "Attempt review route enforces first-10 limit for free learners");
@@ -162,7 +162,7 @@ describe("Final Assessment Experience, Free 10-Question Access, Review Mode & Ca
 
     const modalSrc = read("src/components/exam/TrialSubscriptionGateModal.tsx");
     assert.ok(modalSrc.includes("completed your 10 free questions"));
-    assert.ok(modalSrc.includes("Review 10 Questions"));
+    assert.ok(modalSrc.includes("Review Results"));
     assert.ok(modalSrc.includes("Subscribe Now"));
     assert.ok(modalSrc.includes("Return to Library"));
 
