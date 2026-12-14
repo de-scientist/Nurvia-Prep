@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { nurviaApi } from "@/lib/api-client";
-import type { CommunityPostDetailDto } from "@/lib/api-types";
+import type { CommunityPostDetailDto, CommunityCategoryGroupDto } from "@/lib/api-types";
 import {
   MessageSquare,
   ThumbsUp,
@@ -23,6 +23,7 @@ import {
   Sparkles,
   Flame,
 } from "lucide-react";
+import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 
 function ForumContent() {
   const searchParams = useSearchParams();
@@ -37,6 +38,10 @@ function ForumContent() {
   const [replyInput, setReplyInput] = React.useState<Record<string, string>>({});
   const [submittingReply, setSubmittingReply] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
+  const [categories, setCategories] = React.useState<CommunityCategoryGroupDto[]>([]);
+  const [loadingCategories, setLoadingCategories] = React.useState(true);
+  const [newPostTitle, setNewPostTitle] = React.useState<string>("");
+  const [newPostContent, setNewPostContent] = React.useState<string>("");
 
   const fetchPosts = React.useCallback(async () => {
     setLoading(true);
@@ -54,7 +59,26 @@ function ForumContent() {
     void fetchPosts();
   }, [fetchPosts]);
 
-  const handleVote = async (postId: string, direction: "up" | "down") => {
+  React.useEffect(() => {
+    void fetchCategories();
+  }, []);
+
+  const fetchCategories = React.useCallback(async () => {
+    setLoadingCategories(true);
+    try {
+      const res = await nurviaApi.getCommunityCategoryGroups();
+      if (res.success && res.data) {
+        setCategories(res.data);
+      }
+    } catch {
+      // Categories fetch failure is non-critical; keep existing state.
+    }
+    setLoadingCategories(false);
+  }, []);
+
+  React.useEffect(() => {
+    void fetchCategories();
+  }, [fetchCategories]);
     const res = await nurviaApi.toggleCommunityVote(postId, direction);
     if (res.success && res.data) {
       const { voteScore, userVote } = res.data;
@@ -63,6 +87,8 @@ function ForumContent() {
       );
     }
   };
+
+  const [creatingPost, setCreatingPost] = React.useState(false);
 
   const handleReplySubmit = async (postId: string) => {
     const content = replyInput[postId]?.trim();
@@ -85,6 +111,31 @@ function ForumContent() {
       setTimeout(() => setToastMessage(null), 3000);
     }
     setSubmittingReply(false);
+  };
+
+  const handleCreatePost = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setCreatingPost(true);
+    const channelId = (selectedCategory || "general").replace(/\s+/g, "") || "general";
+    const payload: CreateCommunityPostRequest = {
+      channelId,
+      title: newPostTitle.trim(),
+      content: newPostContent.trim(),
+      postType: "Discussion",
+    };
+    const res = await nurviaApi.createCommunityPost(payload);
+    if (res.success && res.data) {
+      setPosts((prev) => [res.data!, ...prev]);
+      setNewPostTitle("");
+      setNewPostContent("");
+      setCreatingPost(false);
+      setToastMessage("Your discussion was published to the community.");
+      setTimeout(() => setToastMessage(null), 3000);
+    } else {
+      setToastMessage(res.message || "Failed to publish discussion. Please try again.");
+      setTimeout(() => setToastMessage(null), 3000);
+      setCreatingPost(false);
+    }
   };
 
   const handleReport = async (postId: string) => {
@@ -120,11 +171,10 @@ function ForumContent() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
-                  <Badge variant="teal">r/NursingPlex</Badge>
-                  <span className="text-xs text-foreground-muted">2.4k members · 67 forums</span>
+                  <Badge variant="teal">QuizNurse Community</Badge>
                 </div>
                 <h1 className="font-brand text-2xl sm:text-3xl font-extrabold text-foreground">
-                  Nursing Learner Community Forum
+                  Community Forum
                 </h1>
                 <p className="text-xs sm:text-sm text-foreground-secondary max-w-2xl">
                   A moderated, supportive space for nursing students and nurses. Ask clinical questions, dissect NGN cases, share exam outcomes, and find study accountability partners.
@@ -146,20 +196,22 @@ function ForumContent() {
             </div>
 
             {/* Quick Composer Bar */}
-            <Link
-              href="/new"
+            <form
+              onSubmit={handleCreatePost}
               className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background hover:border-brand-teal/50 transition-colors"
             >
               <div className="flex items-center gap-2.5 text-xs text-foreground-muted">
-                <div className="w-6 h-6 rounded-full bg-brand-teal/20 text-brand-teal flex items-center justify-center text-[10px] font-bold">
-                  N
-                </div>
                 <span>Ask a question, share an exam experience, or start a study group…</span>
               </div>
-              <Button size="sm" variant="secondary" className="text-xs h-7">
+              <Button
+                type="submit"
+                disabled={creatingPost || !newPostTitle.trim() || !newPostContent.trim()}
+                className="text-xs px-4"
+              >
+                <Send className="w-3.5 h-3.5 mr-1" />
                 Post
               </Button>
-            </Link>
+            </form>
           </div>
         </section>
 
@@ -196,6 +248,25 @@ function ForumContent() {
                   >
                     Clear filter
                   </Button>
+                </div>
+              )}
+
+              {/* Category Pill Filter */}
+              {!selectedCategory && categories.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {categories.map((group) => (
+                    group.categories.map((cat) => (
+                      <Button
+                        key={cat.id}
+                        size="sm"
+                        variant={selectedCategory === cat.slug ? "primary" : "outline"}
+                        onClick={() => setSelectedCategory(cat.slug)}
+                        className="text-xs"
+                      >
+                        {cat.name}
+                      </Button>
+                    ))
+                  ))}
                 </div>
               )}
             </div>
