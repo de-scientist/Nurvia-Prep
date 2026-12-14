@@ -963,6 +963,8 @@ export function isCarePlanEligibleForCatalogue(plan: CarePlanRecord): boolean {
   if (plan.clinicalReviewStatus && plan.clinicalReviewStatus !== 'reviewed') {
     return false;
   }
+  // Local plans from NURVIA Clinical Library are always eligible for catalog display
+  if (plan.source === 'NURVIA Local Clinical Library') return true;
   return true;
 }
 
@@ -977,8 +979,8 @@ export function mergeCarePlans(
       ...plan,
       lifecycleStatus: plan.lifecycleStatus ?? 'Published',
       clinicalReviewStatus: plan.clinicalReviewStatus ?? 'reviewed',
-      ownership: plan.ownership ?? 'NURVIA-authored',
-      author: plan.author ?? 'NURVIA Clinical Nursing Team',
+      ownership: plan.ownership ?? 'QuizNurse',
+      author: plan.author ?? 'QuizNurse Clinical Team',
     });
   }
   for (const dto of remoteDtos) {

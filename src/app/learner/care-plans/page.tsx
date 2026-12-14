@@ -11,6 +11,7 @@ import { nurviaApi } from "@/lib/api-client";
 import { CARE_PLAN_BODY_SYSTEMS, type CarePlanRecord } from "@/lib/content/care-plans-data";
 import { loadCarePlansCatalogue } from "@/lib/content/care-plans-service";
 import { ArrowRight, Search } from "lucide-react";
+import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 
 export default function LearnerCarePlansPage() {
   const [plans, setPlans] = React.useState<CarePlanRecord[]>([]);
@@ -27,7 +28,7 @@ export default function LearnerCarePlansPage() {
       if (!active) return;
       setPlans(result.plans);
       if (result.remoteStatus === "not_provisioned") {
-        setRemoteNote("Serving verified local care-plan library (custom remote care-plan creation is not yet provisioned on the shared backend).");
+        setRemoteNote("Serving verified local care-plan library. Remote care-plan endpoint is not yet provisioned on the shared backend.");
       } else if (result.remoteStatus === "error") {
         setRemoteNote(result.remoteMessage ?? null);
       }
@@ -56,12 +57,12 @@ export default function LearnerCarePlansPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <Badge variant="teal">Clinical Framework</Badge>
+            <Badge variant="teal">QuizNurse Clinical</Badge>
             <h1 className="font-brand text-2xl sm:text-3xl font-bold text-foreground">
-              Clinical Nursing Care Plans
+              Care Plans
             </h1>
             <p className="text-xs sm:text-sm text-foreground-secondary">
-              Structured NANDA-I nursing diagnoses with evidence-based interventions and evaluative outcomes.
+              NANDA-I nursing diagnoses with evidence-based interventions and evaluative outcomes.
             </p>
           </div>
           <Link href="/care-plans">
@@ -70,6 +71,8 @@ export default function LearnerCarePlansPage() {
             </Button>
           </Link>
         </div>
+
+        <AiTutorChatPanel compact />
 
         {remoteNote && (
           <div className="rounded-lg border border-border bg-surface-muted/50 px-3.5 py-2.5 text-xs text-foreground-secondary">
@@ -120,7 +123,9 @@ export default function LearnerCarePlansPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="teal">{plan.bodySystem}</Badge>
-                    <span className="text-[10px] text-foreground-muted">{plan.source}</span>
+                    <span className="text-[10px] text-foreground-muted">
+                      {plan.source === 'Verified Remote Backend' && 'Remote Backend' || plan.source === 'NURVIA Local Clinical Library' && 'Local Library' || plan.source}
+                    </span>
                   </div>
                   <h2 className="font-brand text-base font-bold text-foreground">{plan.title}</h2>
                   <p className="text-xs text-foreground-secondary">{plan.shortSummary}</p>
