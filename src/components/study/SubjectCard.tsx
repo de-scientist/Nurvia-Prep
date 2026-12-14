@@ -17,6 +17,7 @@ import {
   buildSubjectCardPresentation,
   buildSubjectSelectionContext,
   getVerifiedPathwayMetrics,
+  splitSubjectTitlePathway,
 } from "@/lib/study-library/subject-card-presentation";
 
 export interface SubjectSelectionContext {
@@ -189,9 +190,17 @@ export function SubjectCard({
             type="button"
             onClick={() => selectPathway(defaultTargetPathway)}
             title={`View Examinations: ${subject.title}`}
-            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-brand-tealDark dark:text-teal-300 break-words transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
+            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-normal leading-snug text-brand-tealDark dark:text-teal-300 break-words transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
           >
-            {subject.title}
+            {splitSubjectTitlePathway(subject.title).map((seg, idx) =>
+              seg.isPathwayLabel ? (
+                <strong key={idx} className="font-bold">
+                  {seg.text}
+                </strong>
+              ) : (
+                <React.Fragment key={idx}>{seg.text}</React.Fragment>
+              )
+            )}
           </button>
         </h3>
 

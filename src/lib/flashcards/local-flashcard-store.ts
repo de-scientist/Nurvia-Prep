@@ -346,3 +346,70 @@ export function reviewLocalFlashcard(
   writeData(accountKey, data, storage);
   return applyReviewState(card, state);
 }
+
+export interface LocalFlashcardDeckSummary {
+  category: string;
+  pathway: "RN" | "PN";
+  totalCards: number;
+  dueCards: number;
+  reviewedCards: number;
+}
+
+export function listLocalFlashcardDecks(
+  accountKey: string,
+  now = new Date(),
+  storage: FlashcardStorage = browserStorage()
+): LocalFlashcardDeckSummary[] {
+  const cards = listLocalFlashcards(accountKey, { now }, storage);
+  const deckMap = new Map<string, LocalFlashcardDeckSummary>();
+
+  for (const card of cards) {
+    const pathway = normalizeFlashcardPathway(card.pathway) ?? "RN";
+    const key = `${pathway}::${card.category.toLowerCase()}`;
+    const existing = deckMap.get(key) ?? {
+      category: card.category,
+      pathway,
+      totalCards: 0,
+      dueCards: 0,
+      reviewedCards: 0,
+    };
+    existing.totalCards += 1;
+    if (new Date(card.nextReviewAtUtc).getTime() <= now.getTime()) {
+      existing.dueCards += 1;
+    }
+    if (card.lastReviewedAtUtc) {
+      existing.reviewedCards += 1;
+    }
+    deckMap.set(key, existing);
+  }
+
+  return Array.from(deckMap.values()).sort((a, b) => a.category.localeCompare(b.category));
+}
+
+export function addAiFlashcardsBatch(
+  accountKey: string,
+  inputs: LocalFlashcardInput[],
+  now = new Date(),
+  storage: FlashcardStorage = browserStorage()
+): { added: FlashcardDto[]; skippedDuplicates: number } {
+  const existing = listLocalFlashcards(accountKey, { now }, storage);
+  const existingFronts = new Set(
+    existing.map((c) => c.front.trim().toLowerCase().replace(/\s+/g, " "))
+  );
+
+  const added: FlashcardDto[] = [];
+  let skippedDuplicates = 0;
+
+  for (const input of inputs) {
+    const normFront = input.front.trim().toLowerCase().replace(/\s+/g, " ");
+    if (!normFront || existingFronts.has(normFront)) {
+      skippedDuplicates += 1;
+      continue;
+    }
+    const created = createLocalFlashcard(accountKey, input, now, storage);
+    existingFronts.add(normFront);
+    added.push(created);
+  }
+
+  return { added, skippedDuplicates };
+}

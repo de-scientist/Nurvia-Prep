@@ -1,4 +1,54 @@
 import type { ApiResponse } from "../api-types";
+import type {
+  StudyActivityStatus,
+  StudyActivityType,
+  StudyPlanActivity,
+  StudyPlanRecord,
+  WeekdayName,
+} from "./study-plan-types";
+
+export type {
+  PracticeFrequency,
+  RevisionFrequency,
+  StudyActivityStatus,
+  StudyActivityType,
+  StudyPlanActivity,
+  StudyPlanConfig,
+  StudyPlanDay,
+  StudyPlanProgramme,
+  StudyPlanProgressSummary,
+  StudyPlanRecord,
+  StudyPlanStatus,
+  StudyPlanWeek,
+  WeekdayName,
+} from "./study-plan-types";
+
+const JS_DAY_NAMES: readonly WeekdayName[] = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+];
+
+function addDaysToDateStr(dateStr: string, days: number): string {
+  const base = new Date(`${dateStr}T00:00:00.000Z`);
+  if (Number.isNaN(base.getTime())) {
+    const fallback = new Date();
+    fallback.setUTCDate(fallback.getUTCDate() + days);
+    return fallback.toISOString().slice(0, 10);
+  }
+  base.setUTCDate(base.getUTCDate() + days);
+  return base.toISOString().slice(0, 10);
+}
+
+function getWeekdayName(dateStr: string): WeekdayName {
+  const dt = new Date(`${dateStr}T00:00:00.000Z`);
+  if (Number.isNaN(dt.getTime())) return "Monday";
+  return JS_DAY_NAMES[dt.getUTCDay()] ?? "Monday";
+}
 
 const STORAGE_PREFIX = "quiznurse:study-planner:v1:";
 
@@ -41,6 +91,7 @@ export interface LocalPlannerTaskPatch {
 interface StoredPlannerData {
   version: 1;
   tasks: LocalPlannerTask[];
+  plans?: StudyPlanRecord[];
 }
 
 export type PlannerStorage = Pick<Storage, "getItem" | "setItem">;
@@ -113,13 +164,28 @@ function sanitizeTask(raw: unknown): LocalPlannerTask | null {
   };
 }
 
+function sanitizeStudyPlan(raw: unknown): StudyPlanRecord | null {
+  if (!raw || typeof raw !== "object") return null;
+  const obj = raw as Record<string, unknown>;
+  if (
+    typeof obj.id !== "string" ||
+    !obj.id.trim() ||
+    !obj.config ||
+    typeof obj.config !== "object" ||
+    !Array.isArray(obj.weeks)
+  ) {
+    return null;
+  }
+  return raw as StudyPlanRecord;
+}
+
 function readStore(
   accountKey: string,
   storage?: PlannerStorage | null
 ): { data: StoredPlannerData; warning?: string } {
   const store = resolveStorage(storage);
   if (!store) {
-    return { data: { version: 1, tasks: [] } };
+    return { data: { version: 1, tasks: [], plans: [] } };
   }
 
   const key = getStorageKey(accountKey);
@@ -128,24 +194,24 @@ function readStore(
     raw = store.getItem(key);
   } catch {
     return {
-      data: { version: 1, tasks: [] },
+      data: { version: 1, tasks: [], plans: [] },
       warning: "Browser storage is restricted; planner changes cannot be persisted.",
     };
   }
 
   if (!raw) {
-    return { data: { version: 1, tasks: [] } };
+    return { data: { version: 1, tasks: [], plans: [] } };
   }
 
   try {
     const parsed = JSON.parse(raw) as Partial<StoredPlannerData> | unknown[];
     if (Array.isArray(parsed)) {
       const tasks = parsed.map(sanitizeTask).filter((t): t is LocalPlannerTask => t !== null);
-      return { data: { version: 1, tasks } };
+      return { data: { version: 1, tasks, plans: [] } };
     }
     if (!parsed || typeof parsed !== "object") {
       return {
-        data: { version: 1, tasks: [] },
+        data: { version: 1, tasks: [], plans: [] },
         warning: "Stored planner data was unreadable and has been safely reset in memory.",
       };
     }
@@ -155,15 +221,22 @@ function readStore(
         ? (parsed as { tasks: unknown[] }).tasks
         : [];
       const tasks = rawTasks.map(sanitizeTask).filter((t): t is LocalPlannerTask => t !== null);
-      return { data: { version: 1, tasks } };
+      const rawPlans = Array.isArray((parsed as { plans?: unknown[] }).plans)
+        ? (parsed as { plans: unknown[] }).plans
+        : [];
+      const plans = rawPlans.map(sanitizeStudyPlan).filter((p): p is StudyPlanRecord => p !== null);
+      return { data: { version: 1, tasks, plans } };
     }
     const tasks = Array.isArray(parsed.tasks)
       ? parsed.tasks.map(sanitizeTask).filter((t): t is LocalPlannerTask => t !== null)
       : [];
-    return { data: { version: 1, tasks } };
+    const plans = Array.isArray(parsed.plans)
+      ? parsed.plans.map(sanitizeStudyPlan).filter((p): p is StudyPlanRecord => p !== null)
+      : [];
+    return { data: { version: 1, tasks, plans } };
   } catch {
     return {
-      data: { version: 1, tasks: [] },
+      data: { version: 1, tasks: [], plans: [] },
       warning: "Stored planner data was corrupted and could not be parsed.",
     };
   }
@@ -274,6 +347,7 @@ export function createLocalPlannerTask(
   const nextData: StoredPlannerData = {
     version: 1,
     tasks: [task, ...data.tasks],
+    plans: data.plans ?? [],
   };
   const persisted = writeStore(accountKey, nextData, storage);
   if (!persisted.ok) {
@@ -344,7 +418,11 @@ export function updateLocalPlannerTask(
 
   const nextTasks = [...data.tasks];
   nextTasks[index] = updated;
-  const persisted = writeStore(accountKey, { version: 1, tasks: nextTasks }, storage);
+  const persisted = writeStore(
+    accountKey,
+    { version: 1, tasks: nextTasks, plans: data.plans ?? [] },
+    storage
+  );
   if (!persisted.ok) {
     return { ok: false, error: persisted.error };
   }
@@ -364,9 +442,361 @@ export function deleteLocalPlannerTask(
   if (nextTasks.length === data.tasks.length) {
     return { ok: false, error: "Study task not found." };
   }
-  const persisted = writeStore(accountKey, { version: 1, tasks: nextTasks }, storage);
+  const persisted = writeStore(
+    accountKey,
+    { version: 1, tasks: nextTasks, plans: data.plans ?? [] },
+    storage
+  );
   if (!persisted.ok) {
     return { ok: false, error: persisted.error };
   }
   return { ok: true, data: taskId };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Structured Study Plans Persistence (v1-compatible extension)                */
+/* -------------------------------------------------------------------------- */
+
+function createActivityId(): string {
+  if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+    return `act-${crypto.randomUUID()}`;
+  }
+  return `act-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+export function listLocalStudyPlans(
+  accountKey: string,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord[]> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data, warning } = readStore(accountKey, storage);
+  const plans = [...(data.plans ?? [])].sort(
+    (a, b) => new Date(b.updatedAtUtc).getTime() - new Date(a.updatedAtUtc).getTime()
+  );
+  return {
+    ok: true,
+    data: plans,
+    ...(warning ? { warning } : {}),
+  };
+}
+
+export function saveLocalStudyPlan(
+  accountKey: string,
+  plan: StudyPlanRecord,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const nowIso = new Date().toISOString();
+  const normalizedPlan: StudyPlanRecord = {
+    ...plan,
+    ownerKey: accountKey,
+    updatedAtUtc: nowIso,
+    createdAtUtc: plan.createdAtUtc || nowIso,
+  };
+  const existingPlans = data.plans ?? [];
+  const idx = existingPlans.findIndex((p) => p.id === normalizedPlan.id);
+  const nextPlans =
+    idx >= 0
+      ? existingPlans.map((p, i) => (i === idx ? normalizedPlan : p))
+      : [normalizedPlan, ...existingPlans];
+
+  const persisted = writeStore(
+    accountKey,
+    { version: 1, tasks: data.tasks, plans: nextPlans },
+    storage
+  );
+  if (!persisted.ok) {
+    return { ok: false, error: persisted.error };
+  }
+  return { ok: true, data: normalizedPlan };
+}
+
+export function deleteLocalStudyPlan(
+  accountKey: string,
+  planId: string,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<string> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const existingPlans = data.plans ?? [];
+  const nextPlans = existingPlans.filter((p) => p.id !== planId);
+  if (nextPlans.length === existingPlans.length) {
+    return { ok: false, error: "Study plan not found." };
+  }
+  const persisted = writeStore(
+    accountKey,
+    { version: 1, tasks: data.tasks, plans: nextPlans },
+    storage
+  );
+  if (!persisted.ok) {
+    return { ok: false, error: persisted.error };
+  }
+  return { ok: true, data: planId };
+}
+
+export function toggleStudyPlanPause(
+  accountKey: string,
+  planId: string,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const existingPlans = data.plans ?? [];
+  const target = existingPlans.find((p) => p.id === planId);
+  if (!target) {
+    return { ok: false, error: "Study plan not found." };
+  }
+  const nextStatus = target.status === "paused" ? "active" : "paused";
+  const updated: StudyPlanRecord = {
+    ...target,
+    status: nextStatus,
+    updatedAtUtc: new Date().toISOString(),
+  };
+  return saveLocalStudyPlan(accountKey, updated, storage);
+}
+
+export function updateStudyPlanActivityStatus(
+  accountKey: string,
+  planId: string,
+  dayId: string,
+  activityId: string,
+  status: StudyActivityStatus,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const target = (data.plans ?? []).find((p) => p.id === planId);
+  if (!target) {
+    return { ok: false, error: "Study plan not found." };
+  }
+
+  const nowIso = new Date().toISOString();
+  let found = false;
+  const nextWeeks = target.weeks.map((week) => ({
+    ...week,
+    days: week.days.map((day) => {
+      if (day.id !== dayId) return day;
+      return {
+        ...day,
+        activities: day.activities.map((act) => {
+          if (act.id !== activityId) return act;
+          found = true;
+          return {
+            ...act,
+            status,
+            completedAtUtc: status === "completed" ? nowIso : null,
+          };
+        }),
+      };
+    }),
+  }));
+
+  if (!found) {
+    return { ok: false, error: "Study activity not found." };
+  }
+
+  return saveLocalStudyPlan(
+    accountKey,
+    { ...target, weeks: nextWeeks, updatedAtUtc: nowIso },
+    storage
+  );
+}
+
+export function addStudyPlanActivity(
+  accountKey: string,
+  planId: string,
+  dayId: string,
+  input: {
+    title: string;
+    activityType: StudyActivityType;
+    subject: string;
+    topics?: string[];
+    durationMinutes: number;
+    scheduledTime?: string | null;
+    notes?: string | null;
+  },
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const title = input.title.trim();
+  if (!title) {
+    return { ok: false, error: "Activity title is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const target = (data.plans ?? []).find((p) => p.id === planId);
+  if (!target) {
+    return { ok: false, error: "Study plan not found." };
+  }
+
+  const newActivity: StudyPlanActivity = {
+    id: createActivityId(),
+    title,
+    activityType: input.activityType,
+    subject: input.subject.trim() || target.config.subjects[0] || "Nursing",
+    topics: input.topics ?? [],
+    durationMinutes: Math.max(5, Math.min(480, Math.round(input.durationMinutes || 30))),
+    scheduledTime: input.scheduledTime ?? null,
+    status: "pending",
+    notes: input.notes ?? null,
+  };
+
+  let added = false;
+  const nextWeeks = target.weeks.map((week) => ({
+    ...week,
+    days: week.days.map((day) => {
+      if (day.id !== dayId) return day;
+      added = true;
+      return {
+        ...day,
+        isRestDay: input.activityType === "rest" ? day.isRestDay : false,
+        activities: [...day.activities, newActivity],
+      };
+    }),
+  }));
+
+  if (!added) {
+    return { ok: false, error: "Target study day not found." };
+  }
+
+  return saveLocalStudyPlan(
+    accountKey,
+    { ...target, weeks: nextWeeks, updatedAtUtc: new Date().toISOString() },
+    storage
+  );
+}
+
+export function removeStudyPlanActivity(
+  accountKey: string,
+  planId: string,
+  dayId: string,
+  activityId: string,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const target = (data.plans ?? []).find((p) => p.id === planId);
+  if (!target) {
+    return { ok: false, error: "Study plan not found." };
+  }
+
+  let removed = false;
+  const nextWeeks = target.weeks.map((week) => ({
+    ...week,
+    days: week.days.map((day) => {
+      if (day.id !== dayId) return day;
+      const filtered = day.activities.filter((a) => a.id !== activityId);
+      if (filtered.length !== day.activities.length) removed = true;
+      return { ...day, activities: filtered };
+    }),
+  }));
+
+  if (!removed) {
+    return { ok: false, error: "Study activity not found." };
+  }
+
+  return saveLocalStudyPlan(
+    accountKey,
+    { ...target, weeks: nextWeeks, updatedAtUtc: new Date().toISOString() },
+    storage
+  );
+}
+
+export function rescheduleStudyPlanActivity(
+  accountKey: string,
+  planId: string,
+  fromDayId: string,
+  activityId: string,
+  toDateStr?: string,
+  storage?: PlannerStorage | null
+): LocalPlannerResult<StudyPlanRecord> {
+  if (!accountKey.trim()) {
+    return { ok: false, error: "Authenticated learner account is required." };
+  }
+  const { data } = readStore(accountKey, storage);
+  const target = (data.plans ?? []).find((p) => p.id === planId);
+  if (!target) {
+    return { ok: false, error: "Study plan not found." };
+  }
+
+  let movedActivity: StudyPlanActivity | null = null;
+  let fromDateStr = "";
+
+  const weeksWithoutActivity = target.weeks.map((week) => ({
+    ...week,
+    days: week.days.map((day) => {
+      if (day.id !== fromDayId) return day;
+      fromDateStr = day.dateStr;
+      const found = day.activities.find((a) => a.id === activityId);
+      if (found) movedActivity = found;
+      return {
+        ...day,
+        activities: day.activities.filter((a) => a.id !== activityId),
+      };
+    }),
+  }));
+
+  if (!movedActivity) {
+    return { ok: false, error: "Study activity not found." };
+  }
+
+  // Pick explicit target date or next non-rest day after fromDateStr (or tomorrow)
+  let destinationDate = toDateStr?.trim();
+  if (!destinationDate) {
+    const allDays = weeksWithoutActivity.flatMap((w) => w.days);
+    const nextStudyDay = allDays.find((d) => !d.isRestDay && d.dateStr > fromDateStr);
+    destinationDate = nextStudyDay?.dateStr ?? addDaysToDateStr(fromDateStr || new Date().toISOString().slice(0, 10), 1);
+  }
+
+  const rescheduledAct: StudyPlanActivity = {
+    ...(movedActivity as StudyPlanActivity),
+    status: "pending",
+    notes: `Rescheduled from ${fromDateStr || "previous day"}.`,
+  };
+
+  let placed = false;
+  const nextWeeks = weeksWithoutActivity.map((week) => ({
+    ...week,
+    days: week.days.map((day) => {
+      if (day.dateStr !== destinationDate) return day;
+      placed = true;
+      return {
+        ...day,
+        activities: [...day.activities, rescheduledAct],
+      };
+    }),
+  }));
+
+  if (!placed && nextWeeks.length > 0) {
+    const lastWeek = nextWeeks[nextWeeks.length - 1];
+    lastWeek.days.push({
+      id: `day-ext-${Date.now()}`,
+      dateStr: destinationDate,
+      dayOfWeek: getWeekdayName(destinationDate),
+      weekNumber: lastWeek.weekNumber,
+      isRestDay: false,
+      studyFocus: rescheduledAct.subject,
+      activities: [rescheduledAct],
+    });
+  }
+
+  return saveLocalStudyPlan(
+    accountKey,
+    { ...target, weeks: nextWeeks, updatedAtUtc: new Date().toISOString() },
+    storage
+  );
 }

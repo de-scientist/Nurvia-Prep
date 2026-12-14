@@ -315,3 +315,8 @@ export function formatExclusiveCtaLabel(subject: SubjectCardDto, primaryPathway:
   const shortLabel = formatPathwayShortLabel(primaryPathway);
   return `View ${shortLabel} Examinations (${subject.totalExams})`;
 }
+
+export {
+  splitSubjectTitlePathway,
+  type SubjectTitleSegment,
+} from './pathway-label-typography';

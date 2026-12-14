@@ -162,6 +162,135 @@ const SEED_QUESTIONS: InternalQotdRecord[] = [
     totalAnswers: 420,
     correctAnswers: 365,
   },
+  {
+    id: 'qotd-cardio-hf-01',
+    dateStr: '2026-11-15',
+    title: 'Left-Sided Heart Failure Priority Assessment',
+    stem: 'A client with chronic left-sided heart failure reports sudden weight gain of 2.2 kg (4.8 lb) over 48 hours and increasing dyspnea when lying flat. Which assessment finding requires immediate nursing priority?',
+    category: 'Medical-Surgical & Cardiovascular',
+    examContext: 'RN / Med-Surg',
+    cognitiveSkill: 'RecognizeCues',
+    clientNeedCategory: 'PhysiologicalIntegrity',
+    options: [
+      {
+        id: 'opt-hf-a',
+        letter: 'A',
+        text: 'Pink, frothy sputum with bilateral crackles in the lung bases.',
+        isCorrect: true,
+        specificRationale: 'Correct. Pink, frothy sputum and crackles indicate acute pulmonary edema from worsening left ventricular failure, an immediate airway and oxygenation emergency.',
+      },
+      {
+        id: 'opt-hf-b',
+        letter: 'B',
+        text: 'Mild 1+ pitting edema in the lower ankles.',
+        isCorrect: false,
+        specificRationale: 'Peripheral edema is more characteristic of right-sided heart failure or chronic fluid retention and is less immediately life-threatening than pulmonary edema.',
+      },
+      {
+        id: 'opt-hf-c',
+        letter: 'C',
+        text: 'Report of nocturia twice nightly.',
+        isCorrect: false,
+        specificRationale: 'Nocturia occurs with fluid redistribution at night and should be monitored, but it is not an acute airway emergency.',
+      },
+      {
+        id: 'opt-hf-d',
+        letter: 'D',
+        text: 'Mild fatigue after ambulating in the hallway.',
+        isCorrect: false,
+        specificRationale: 'Activity intolerance is expected in heart failure and requires pacing, not immediate emergency intervention.',
+      },
+    ],
+    generalRationale: 'Left-sided heart failure causes pulmonary venous congestion. Acute orthopnea, rapid weight gain, and pink frothy sputum signal acute decompensated pulmonary edema. Priority actions include upright positioning (high Fowler), supplemental oxygen, IV loop diuretics as prescribed, and continuous respiratory monitoring.',
+    totalAnswers: 295,
+    correctAnswers: 248,
+  },
+  {
+    id: 'qotd-resp-copd-01',
+    dateStr: '2026-11-14',
+    title: 'COPD Oxygenation and Target Saturation',
+    stem: 'A client with an acute exacerbation of chronic obstructive pulmonary disease (COPD) is receiving supplemental oxygen. Which oxygen saturation target is most appropriate unless otherwise prescribed?',
+    category: 'Respiratory & Oxygenation',
+    examContext: 'RN / Med-Surg',
+    cognitiveSkill: 'AnalyzeCues',
+    clientNeedCategory: 'PhysiologicalIntegrity',
+    options: [
+      {
+        id: 'opt-copd-a',
+        letter: 'A',
+        text: '98% to 100% using a non-rebreather mask.',
+        isCorrect: false,
+        specificRationale: 'Excessive oxygen administration in chronic hypercapnic COPD can worsen V/Q mismatch and precipitate hypercapnic respiratory acidosis.',
+      },
+      {
+        id: 'opt-copd-b',
+        letter: 'B',
+        text: '88% to 92% using controlled low-flow oxygen delivery.',
+        isCorrect: true,
+        specificRationale: 'Correct. For most clients with COPD, a controlled target SpO2 of 88% to 92% prevents severe hypoxemia while avoiding oxygen-induced hypercapnia.',
+      },
+      {
+        id: 'opt-copd-c',
+        letter: 'C',
+        text: '80% to 84% without supplemental oxygen.',
+        isCorrect: false,
+        specificRationale: 'An SpO2 below 88% represents clinically significant hypoxemia and increases risk of organ hypoxia and arrhythmias.',
+      },
+      {
+        id: 'opt-copd-d',
+        letter: 'D',
+        text: '95% to 100% via high-flow nasal cannula at all times.',
+        isCorrect: false,
+        specificRationale: 'Routinely targeting 95%–100% in COPD risks worsening CO2 retention unless specifically indicated.',
+      },
+    ],
+    generalRationale: 'In COPD exacerbations, titrate controlled oxygen (e.g., Venturi mask or low-flow nasal cannula) to maintain SpO2 between 88% and 92% while monitoring arterial blood gases and level of consciousness.',
+    totalAnswers: 310,
+    correctAnswers: 264,
+  },
+  {
+    id: 'qotd-lpn-pharm-01',
+    dateStr: '2026-11-13',
+    title: 'LPN Safe Medication Administration & Scope',
+    stem: 'A licensed practical nurse (LPN) is preparing to administer an oral antihypertensive medication to an older adult client whose blood pressure is 86/54 mmHg. What is the safest nursing action?',
+    category: 'Pharmacology & Safe Care',
+    examContext: 'LPN / Pharmacology',
+    cognitiveSkill: 'TakeActions',
+    clientNeedCategory: 'SafeEffectiveCareEnvironment',
+    options: [
+      {
+        id: 'opt-lpn-a',
+        letter: 'A',
+        text: 'Administer half of the prescribed tablet and recheck blood pressure in 2 hours.',
+        isCorrect: false,
+        specificRationale: 'Altering a prescribed dose without a provider order is outside nursing scope and unsafe.',
+      },
+      {
+        id: 'opt-lpn-b',
+        letter: 'B',
+        text: 'Hold the medication, assess for dizziness or hypotension symptoms, and report promptly to the supervising RN or prescriber.',
+        isCorrect: true,
+        specificRationale: 'Correct. Withholding an antihypertensive during hypotension and promptly escalating to the supervising RN/prescriber protects the client from syncope, falls, and organ hypoperfusion.',
+      },
+      {
+        id: 'opt-lpn-c',
+        letter: 'C',
+        text: 'Administer the medication with a full glass of water and encourage ambulation.',
+        isCorrect: false,
+        specificRationale: 'Giving an antihypertensive to a hypotensive client and encouraging ambulation creates severe fall and syncope risk.',
+      },
+      {
+        id: 'opt-lpn-d',
+        letter: 'D',
+        text: 'Document the blood pressure at the end of the shift without holding the dose.',
+        isCorrect: false,
+        specificRationale: 'Failing to hold and report hypotension delays critical clinical intervention.',
+      },
+    ],
+    generalRationale: 'Before administering antihypertensives, verify vital signs and hold parameters. A blood pressure of 86/54 mmHg requires holding the dose, assessing for symptoms of hypoperfusion, and promptly notifying the supervising RN or prescriber.',
+    totalAnswers: 278,
+    correctAnswers: 249,
+  },
 ];
 
 interface QotdAttemptRecord {
@@ -199,6 +328,10 @@ class QotdStore {
 
   private get userAttempts(): Map<string, QotdAttemptRecord[]> {
     return getGlobalQotdState().userAttempts;
+  }
+
+  getPool(): InternalQotdRecord[] {
+    return this.questions;
   }
 
   getTodayQuestion(userId?: string): QotdQuestionDto {

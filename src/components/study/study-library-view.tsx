@@ -781,7 +781,13 @@ export function StudyLibraryView({
     dismissedFilterSignature,
   });
 
-  const pathwayOptions = ["All", "RN", "PN_LPN", "RN_Exit", "PN_Exit"];
+  const pathwayOptions = React.useMemo(() => {
+    const approved = ["RN", "PN_LPN", "RN_Exit", "PN_Exit"];
+    const approvedSet = new Set(approved);
+    const backendPathways = (filtersData?.pathways ?? []).filter((p) => approvedSet.has(p));
+    const resolved = backendPathways.length > 0 ? backendPathways : approved;
+    return ["All", ...Array.from(new Set(resolved))];
+  }, [filtersData?.pathways]);
 
   return (
     <div className="space-y-4">

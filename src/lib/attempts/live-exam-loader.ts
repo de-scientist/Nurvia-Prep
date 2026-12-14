@@ -1049,9 +1049,17 @@ export async function ensureAttemptLoaded(
         res.data?.items ??
         [];
       if (Array.isArray(items) && items.length > 0) {
+        const sortedItems = [...items].sort((a, b) => {
+          const tsB = new Date(String(b.reviewedAt ?? b.submittedAt ?? b.attemptedAt ?? b.updatedAt ?? b.createdAt ?? 0)).getTime();
+          const tsA = new Date(String(a.reviewedAt ?? a.submittedAt ?? a.attemptedAt ?? a.updatedAt ?? a.createdAt ?? 0)).getTime();
+          const safeB = Number.isFinite(tsB) ? tsB : 0;
+          const safeA = Number.isFinite(tsA) ? tsA : 0;
+          if (safeB !== safeA) return safeB - safeA;
+          return Number(b.attemptNumber ?? 0) - Number(a.attemptNumber ?? 0);
+        });
         completedResultRecord =
-          items.find((item) => matchesParsedAttemptNumber(item.attemptNumber)) ??
-          (items.length === 1 ? items[0] : undefined);
+          sortedItems.find((item) => matchesParsedAttemptNumber(item.attemptNumber)) ??
+          (sortedItems.length === 1 ? sortedItems[0] : undefined);
       }
     }
   } catch {
@@ -1087,9 +1095,17 @@ export async function ensureAttemptLoaded(
             ).trim();
             return itemGuid.toLowerCase() === parsed.examGuidId.toLowerCase();
           });
+          const sortedMatching = [...matchingExamItems].sort((a, b) => {
+            const tsB = new Date(String(b.reviewedAt ?? b.submittedAt ?? b.attemptedAt ?? b.updatedAt ?? b.createdAt ?? 0)).getTime();
+            const tsA = new Date(String(a.reviewedAt ?? a.submittedAt ?? a.attemptedAt ?? a.updatedAt ?? a.createdAt ?? 0)).getTime();
+            const safeB = Number.isFinite(tsB) ? tsB : 0;
+            const safeA = Number.isFinite(tsA) ? tsA : 0;
+            if (safeB !== safeA) return safeB - safeA;
+            return Number(b.attemptNumber ?? 0) - Number(a.attemptNumber ?? 0);
+          });
           completedResultRecord =
-            matchingExamItems.find((item) => matchesParsedAttemptNumber(item.attemptNumber)) ??
-            (matchingExamItems.length === 1 ? matchingExamItems[0] : undefined);
+            sortedMatching.find((item) => matchesParsedAttemptNumber(item.attemptNumber)) ??
+            (sortedMatching.length === 1 ? sortedMatching[0] : undefined);
         }
       }
     } catch {
@@ -1212,6 +1228,7 @@ export async function ensureAttemptLoaded(
     examId: loaded.examId,
     examNumericId: loaded.examNumericId,
     examTitle: loaded.examTitle,
+    instructions: loaded.instructions || undefined,
     pathway: loaded.pathway,
     examCategory: loaded.examCategory,
     subjectName: loaded.subjectName,

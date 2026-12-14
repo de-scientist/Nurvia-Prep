@@ -28,9 +28,62 @@ export const PATHWAY_LABELS: Record<string, string> = {
   All: "All Pathways",
   RN: "RN",
   PN_LPN: "LPN",
-  RN_Exit: "RN Exit",
-  PN_Exit: "LPN Exit",
+  RN_Exit: "RN EXIT",
+  PN_Exit: "LPN EXIT",
 };
+
+const APPROVED_PATHWAY_IDS = ["RN", "PN_LPN", "RN_Exit", "PN_Exit"] as const;
+
+type ApprovedExamBodySlot =
+  | "ATI"
+  | "HESI"
+  | "EXAMPLIFY"
+  | "GENERAL"
+  | "KAP-LAN"
+  | "ATI EXIT"
+  | "HESI EXIT";
+
+const RN_ALLOWED_EXAM_BODY_SLOTS = new Set<ApprovedExamBodySlot>([
+  "ATI",
+  "HESI",
+  "EXAMPLIFY",
+  "GENERAL",
+  "ATI EXIT",
+  "HESI EXIT",
+]);
+
+const LPN_ALLOWED_EXAM_BODY_SLOTS = new Set<ApprovedExamBodySlot>([
+  "ATI",
+  "HESI",
+  "EXAMPLIFY",
+  "KAP-LAN",
+  "ATI EXIT",
+  "HESI EXIT",
+]);
+
+const EXAM_BODY_SLOT_ORDER: Record<ApprovedExamBodySlot, number> = {
+  ATI: 1,
+  HESI: 2,
+  EXAMPLIFY: 3,
+  GENERAL: 4,
+  "KAP-LAN": 5,
+  "ATI EXIT": 6,
+  "HESI EXIT": 7,
+};
+
+function resolveApprovedExamBodySlot(rawValue: string): ApprovedExamBodySlot | null {
+  const norm = rawValue.trim().toLowerCase();
+  if (!norm) return null;
+  if (/\bati\b/.test(norm) && /\b(exit|predictor)\b/.test(norm)) return "ATI EXIT";
+  if (/\bhesi\b/.test(norm) && /\b(exit|predictor)\b/.test(norm)) return "HESI EXIT";
+  if (norm === "exitpredictor" || norm === "exit predictor") return "ATI EXIT";
+  if (/\bati\b/.test(norm)) return "ATI";
+  if (/\bhesi\b/.test(norm)) return "HESI";
+  if (/\b(rhemplify|examplify)\b/.test(norm)) return "EXAMPLIFY";
+  if (/\bkap-?lan\b/.test(norm)) return "KAP-LAN";
+  if (/\b(general|regularcourse|regular\s*course|course\s*curriculum)\b/.test(norm)) return "GENERAL";
+  return null;
+}
 
 export const EXAM_BODY_LABELS: Record<string, string> = {
   All: "All Exam Bodies",
@@ -117,37 +170,53 @@ export function StudyLibraryCategoryTabs({
   onSelectSubject,
   onSelectCourse,
 }: StudyLibraryCategoryTabsProps) {
-  const pathwayOptions: string[] = [
-    "All",
-    "RN",
-    "PN_LPN",
-    "RN_Exit",
-    "PN_Exit",
-  ];
+  const pathwayOptions: string[] = React.useMemo(() => {
+    const approvedSet = new Set<string>(APPROVED_PATHWAY_IDS);
+    const backendFiltered = (_availablePathways ?? []).filter((p) => approvedSet.has(p));
+    const ordered = backendFiltered.length > 0 ? backendFiltered : [...APPROVED_PATHWAY_IDS];
+    return ["All", ...Array.from(new Set(ordered))];
+  }, [_availablePathways]);
 
   const examBodyOptions = React.useMemo(() => {
+    const isRn = selectedPathway === "RN" || selectedPathway === "RN_Exit";
+    const isLpn = selectedPathway === "PN_LPN" || selectedPathway === "PN_Exit";
+    const allowedSlots = isRn
+      ? RN_ALLOWED_EXAM_BODY_SLOTS
+      : isLpn
+        ? LPN_ALLOWED_EXAM_BODY_SLOTS
+        : new Set<ApprovedExamBodySlot>([
+            ...RN_ALLOWED_EXAM_BODY_SLOTS,
+            ...LPN_ALLOWED_EXAM_BODY_SLOTS,
+          ]);
+
     const items: Array<{
       id: string;
       label: string;
       displayLabel: string;
       type: "all" | "category" | "course";
-    }> = [{ id: "All", label: "All Exam Bodies", displayLabel: "All", type: "all" }];
+      order: number;
+    }> = [{ id: "All", label: "All Exam Bodies", displayLabel: "All", type: "all", order: 0 }];
 
+    const seenSlots = new Set<ApprovedExamBodySlot>();
     const seenLabels = new Set<string>(["all", "all exam bodies"]);
 
-    // 1. Authoritative backend courses (preserve backend IDs & names)
+    // 1. Authoritative backend courses (preserve backend IDs & exact names, restricted to approved RN/LPN bodies)
     if (courses && courses.length > 0) {
       for (const c of courses) {
         const name = (c.name || "").trim();
         if (!name) continue;
+        const slot = resolveApprovedExamBodySlot(name);
+        if (!slot || !allowedSlots.has(slot) || seenSlots.has(slot)) continue;
         const key = name.toLowerCase();
         if (seenLabels.has(key)) continue;
+        seenSlots.add(slot);
         seenLabels.add(key);
         items.push({
           id: c.id || name,
           label: name,
           displayLabel: name,
           type: "course",
+          order: EXAM_BODY_SLOT_ORDER[slot],
         });
       }
     }
@@ -156,8 +225,11 @@ export function StudyLibraryCategoryTabs({
     if (availableCategories && availableCategories.length > 0) {
       for (const cat of availableCategories) {
         const label = getExamBodyLabel(cat);
+        const slot = resolveApprovedExamBodySlot(label) ?? resolveApprovedExamBodySlot(String(cat));
+        if (!slot || !allowedSlots.has(slot) || seenSlots.has(slot)) continue;
         const key = label.toLowerCase();
         if (seenLabels.has(key) || seenLabels.has(String(cat).toLowerCase())) continue;
+        seenSlots.add(slot);
         seenLabels.add(key);
         seenLabels.add(String(cat).toLowerCase());
         items.push({
@@ -165,12 +237,13 @@ export function StudyLibraryCategoryTabs({
           label,
           displayLabel: simplifyExamBodyLabel(label),
           type: "category",
+          order: EXAM_BODY_SLOT_ORDER[slot],
         });
       }
     }
 
-    return items;
-  }, [availableCategories, courses]);
+    return items.sort((a, b) => a.order - b.order);
+  }, [availableCategories, courses, selectedPathway]);
 
   const subjectOptions = React.useMemo(() => {
     const isRn = selectedPathway === "RN" || selectedPathway === "RN_Exit";

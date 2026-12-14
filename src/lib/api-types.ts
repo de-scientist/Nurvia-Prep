@@ -407,6 +407,7 @@ export interface StartAttemptResultDto {
   examId: string;
   examNumericId?: number;
   examTitle: string;
+  instructions?: string;
   pathway?: NursingPathway | string;
   examCategory?: ExamCategory | string;
   isTimed?: boolean;
@@ -543,6 +544,7 @@ export interface SubmittedExamResultDto {
   attemptId: string;
   examId: string;
   examTitle: string;
+  instructions?: string;
   pathway?: NursingPathway | string;
   examCategory?: ExamCategory | string;
   status: string;

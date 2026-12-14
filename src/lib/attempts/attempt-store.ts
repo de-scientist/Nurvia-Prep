@@ -93,6 +93,7 @@ export interface StoredAttempt {
   examId: string;
   examNumericId?: number;
   examTitle: string;
+  instructions?: string;
   pathway?: string;
   examCategory?: string;
   subjectName?: string;
@@ -357,11 +358,27 @@ class AttemptStore {
       };
     }
 
+    const totalAllocatedSeconds =
+      attempt.timeLimitMinutes > 0 ? attempt.timeLimitMinutes * 60 : attempt.remainingSeconds;
+    const startedMs = attempt.startedAtUtc ? new Date(attempt.startedAtUtc).getTime() : NaN;
+    const deadlineMs =
+      attempt.isTimed && attempt.timeLimitMinutes > 0 && Number.isFinite(startedMs)
+        ? startedMs + attempt.timeLimitMinutes * 60 * 1000
+        : NaN;
+    const computedRemaining =
+      Number.isFinite(deadlineMs)
+        ? Math.min(
+            attempt.remainingSeconds > 0 ? attempt.remainingSeconds : totalAllocatedSeconds,
+            Math.max(0, Math.floor((deadlineMs - Date.now()) / 1000))
+          )
+        : attempt.remainingSeconds;
+
     return {
       attemptId: attempt.attemptId,
       examId: attempt.examId,
       examNumericId: attempt.examNumericId,
       examTitle: attempt.examTitle,
+      instructions: attempt.instructions,
       pathway: attempt.pathway,
       examCategory: attempt.examCategory,
       isTimed: attempt.isTimed,
@@ -370,11 +387,11 @@ class AttemptStore {
       topicName: attempt.topicName,
       learningObjectives: attempt.learningObjectives,
       timeLimitMinutes: attempt.timeLimitMinutes,
-      remainingSeconds: attempt.remainingSeconds,
+      remainingSeconds: computedRemaining,
       startedAtUtc: attempt.startedAtUtc,
-      deadlineUtc: new Date(
-        new Date(attempt.startedAtUtc).getTime() + (attempt.timeLimitMinutes || 90) * 60 * 1000
-      ).toISOString(),
+      deadlineUtc: Number.isFinite(deadlineMs)
+        ? new Date(deadlineMs).toISOString()
+        : new Date().toISOString(),
       totalQuestions: sanitizedQuestions.length,
       configuredQuestionCount: attempt.configuredQuestionCount ?? sanitizedQuestions.length,
       loadedQuestionCount: sanitizedQuestions.length,

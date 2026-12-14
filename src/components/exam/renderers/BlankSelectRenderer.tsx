@@ -7,6 +7,25 @@ import type { QuestionRendererProps } from "./types";
 
 const BLANK_PLACEHOLDER_SOURCE = "(\\[blank\\s*\\d+\\]|\\{\\{\\s*(?:blank\\s*)?\\d+\\s*\\}\\}|_{3,})";
 const BLANK_PLACEHOLDER_TEST = new RegExp(BLANK_PLACEHOLDER_SOURCE, "i");
+
+function extractBlankKeyFromOption(opt: RendererOption): string {
+  const label = (opt.label || "").trim();
+  if (label) {
+    const blankMatch = label.match(/^\[?\s*blank\s*[-_:#]?\s*(\d+)\s*\]?/i);
+    if (blankMatch) return blankMatch[1];
+    const leadingNum = label.match(/^(\d+)\s*(?:$|[.:-])/);
+    if (leadingNum) return leadingNum[1];
+    return label;
+  }
+
+  const metaSource = `${opt.data ?? ""} ${opt.link ?? ""}`.trim();
+  if (metaSource) {
+    const metaMatch = metaSource.match(/\bblank\s*[-_:#]?\s*(\d+)\b/i);
+    if (metaMatch) return metaMatch[1];
+  }
+
+  return "1";
+}
 import { cn } from "@/lib/utils";
 import { cleanWordHtml, containsHtmlTags } from "@/lib/content/html-normalizer";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
@@ -66,7 +85,9 @@ function BlankDropdown({
             : "border-border"
       )}
     >
-      <option value="">Blank {blankKey} Select</option>
+      <option value="">
+        {/^\d+$/.test(blankKey) ? `Blank ${blankKey} Select` : `${blankKey} Select`}
+      </option>
       {options.map((opt) => (
         <option key={opt.id} value={opt.id}>
           {opt.optionText}
@@ -106,12 +127,17 @@ export function BlankSelectRenderer({
   const blankGroups = React.useMemo(() => {
     const groups = new Map<string, typeof question.options>();
     for (const opt of question.options) {
-      const rawKey = (opt.label || "1").replace(/^blank[\s_:-]*/i, "").trim() || "1";
+      const rawKey = extractBlankKeyFromOption(opt);
       const list = groups.get(rawKey) ?? [];
       list.push(opt);
       groups.set(rawKey, list);
     }
-    return Array.from(groups.entries()).sort((a, b) => Number(a[0]) - Number(b[0]) || a[0].localeCompare(b[0]));
+    return Array.from(groups.entries()).sort((a, b) => {
+      const numA = Number(a[0]);
+      const numB = Number(b[0]);
+      if (Number.isFinite(numA) && Number.isFinite(numB)) return numA - numB;
+      return a[0].localeCompare(b[0]);
+    });
   }, [question.options]);
 
   const resolveBlankSelectedValue = React.useCallback(
@@ -133,6 +159,20 @@ export function BlankSelectRenderer({
   const passageSource = (!isMetaDuplicate && rawPassage) ? rawPassage : (question.stem || "");
   const blankMap = React.useMemo(() => new Map(blankGroups), [blankGroups]);
 
+  const resolveGroupKeyForPlaceholder = React.useCallback(
+    (requestedKey: string): string | null => {
+      if (blankMap.has(requestedKey)) return requestedKey;
+      if (/^\d+$/.test(requestedKey)) {
+        const idx = Number(requestedKey) - 1;
+        if (idx >= 0 && idx < blankGroups.length) {
+          return blankGroups[idx][0];
+        }
+      }
+      return null;
+    },
+    [blankMap, blankGroups]
+  );
+
   const { hasInlinePlaceholders, placedBlankKeys } = React.useMemo(() => {
     const keys = new Set<string>();
     if (!passageSource) return { hasInlinePlaceholders: false, placedBlankKeys: keys };
@@ -143,20 +183,27 @@ export function BlankSelectRenderer({
     while ((match = re.exec(plain)) !== null) {
       const token = match[0];
       const numMatch = token.match(/\d+/);
-      const key = numMatch
+      const requestedKey = numMatch
         ? numMatch[0]
         : blankGroups[underscoreIdx]?.[0] ?? String(underscoreIdx + 1);
       if (!numMatch) underscoreIdx += 1;
-      if (blankMap.has(key)) {
-        keys.add(key);
+      const resolvedKey = resolveGroupKeyForPlaceholder(requestedKey);
+      if (resolvedKey) {
+        keys.add(resolvedKey);
       }
     }
     return { hasInlinePlaceholders: keys.size > 0, placedBlankKeys: keys };
-  }, [passageSource, blankGroups, blankMap]);
+  }, [passageSource, blankGroups, resolveGroupKeyForPlaceholder]);
 
   const handleSelect = (blankKey: string, optionId: string) => {
     if (disabled) return;
-    const updated = { ...selections, [blankKey]: optionId };
+    const updated = { ...selections };
+    delete updated[`blank${blankKey}`];
+    if (optionId) {
+      updated[blankKey] = optionId;
+    } else {
+      delete updated[blankKey];
+    }
     onChange?.(JSON.stringify({ BlankSelections: updated }));
   };
 
@@ -170,10 +217,11 @@ export function BlankSelectRenderer({
     );
   }
 
-  const renderInlineSelect = (blankKey: string, instanceKey: string) => {
-    const opts = blankMap.get(blankKey);
-    if (!opts) return null;
-    const selectedOptId = resolveBlankSelectedValue(blankKey, opts);
+  const renderInlineSelect = (requestedKey: string, instanceKey: string) => {
+    const resolvedKey = resolveGroupKeyForPlaceholder(requestedKey);
+    const opts = resolvedKey ? blankMap.get(resolvedKey) : undefined;
+    if (!resolvedKey || !opts) return null;
+    const selectedOptId = resolveBlankSelectedValue(resolvedKey, opts);
     const selectedOpt = opts.find((o) => o.id === selectedOptId);
     const correctOpt = opts.find((o) => o.isCorrect);
     const isBlankCorrect = Boolean(selectedOpt && correctOpt && selectedOpt.id === correctOpt.id);
@@ -182,7 +230,7 @@ export function BlankSelectRenderer({
       <span key={instanceKey} className="inline-flex flex-wrap items-center gap-1 align-baseline mx-1 my-0.5">
         <BlankDropdown
           questionId={question.id}
-          blankKey={blankKey}
+          blankKey={resolvedKey}
           options={opts}
           selectedValue={selectedOptId}
           onSelect={handleSelect}
@@ -199,7 +247,7 @@ export function BlankSelectRenderer({
     );
   };
 
-  const renderInlineTextWithBlanks = (text: string, state: { underscoreIdx: number }, keyPrefix: string) => {
+  const renderInlineTextWithBlanks = (text: string, state: { underscoreIdx: number; nodeIdx: number }, keyPrefix: string) => {
     const parts = text.split(new RegExp(BLANK_PLACEHOLDER_SOURCE, "gi"));
     return parts.map((part, idx) => {
       if (!part) return null;
@@ -221,7 +269,7 @@ export function BlankSelectRenderer({
   }
 
   const renderInlinePassage = () => {
-    const state = { underscoreIdx: 0 };
+    const state = { underscoreIdx: 0, nodeIdx: 0 };
     if (!containsHtmlTags(passageSource)) {
       return <span>{renderInlineTextWithBlanks(passageSource, state, "plain")}</span>;
     }
@@ -229,7 +277,8 @@ export function BlankSelectRenderer({
     return parse(cleaned, {
       replace: (domNode: DOMNode) => {
         if (domNode instanceof Text && BLANK_PLACEHOLDER_TEST.test(domNode.data)) {
-          return <>{renderInlineTextWithBlanks(domNode.data, state, `txt-${state.underscoreIdx}`)}</>;
+          const currentNodeIdx = state.nodeIdx++;
+          return <>{renderInlineTextWithBlanks(domNode.data, state, `txt-${currentNodeIdx}`)}</>;
         }
         if (domNode instanceof Element && domNode.name === "script") {
           return <></>;

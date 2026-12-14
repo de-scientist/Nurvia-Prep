@@ -17,8 +17,12 @@ import {
 } from "@/lib/attempts/strata-answer-core.mjs";
 import { isSataQuestion, validateSataSelection } from "@/lib/attempts/sata-validation";
 import { shouldSuppressDuplicateGeneralRationale } from "@/lib/attempts/rationale-deduplication";
+import { extractCanonicalCorrectAnswers } from "@/lib/attempts/correct-answers-extractor";
 import { feedback } from "@/lib/feedback/feedback-context";
 import type {
+  QuestionCorrectAnswerMetaDto,
+  QuestionMatrixDto,
+  QuestionMediaDto,
   TutorEvaluateResponseDto,
   TutorHintResponseDto,
 } from "@/lib/api-types";
@@ -31,8 +35,18 @@ interface TutorModePanelProps {
     stem?: string;
     instructions?: string;
     metaStem?: string;
-    options?: Array<{ id: string; optionIndex?: number | string; optionText: string; isCorrect?: boolean }>;
-    correctAnswerMeta?: { correctOptionIds?: string[]; correctCellIds?: string[] };
+    options?: Array<{
+      id: string;
+      numericId?: number;
+      optionIndex?: number | string;
+      optionText: string;
+      label?: string;
+      description?: string;
+      isCorrect?: boolean;
+    }>;
+    media?: QuestionMediaDto[];
+    matrix?: QuestionMatrixDto;
+    correctAnswerMeta?: QuestionCorrectAnswerMetaDto;
   };
   hasSelectedAnswer: boolean;
   serializedAnswer: string | null;
@@ -73,8 +87,19 @@ export function TutorModePanel({
   // Track the current answer independently of an in-flight API request.
   const currentAnswerRef = React.useRef<string | null>(serializedAnswer);
   const evaluationRequestRef = React.useRef<string | null>(null);
+  const autoHintAttemptedRef = React.useRef<Set<string>>(new Set());
+  const onHintReceivedRef = React.useRef(onHintReceived);
+  const mountedRef = React.useRef(true);
 
   currentAnswerRef.current = serializedAnswer;
+  onHintReceivedRef.current = onHintReceived;
+
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Reset question-specific state when the active question changes.
   React.useEffect(() => {
@@ -88,7 +113,47 @@ export function TutorModePanel({
 
   React.useEffect(() => {
     setHints(initialHints ?? []);
-  }, [initialHints]);
+    if (initialHints && initialHints.length > 0) {
+      autoHintAttemptedRef.current.add(`${attemptId}:${questionId}`);
+    }
+  }, [attemptId, questionId, initialHints]);
+
+  // Automatic hint revelation in Tutor Mode when an answer is selected and no hint was requested yet.
+  React.useEffect(() => {
+    if (!hasSelectedAnswer || !serializedAnswer) return;
+    if (hints.length > 0 || (initialHints && initialHints.length > 0)) {
+      autoHintAttemptedRef.current.add(`${attemptId}:${questionId}`);
+      return;
+    }
+    const hintKey = `${attemptId}:${questionId}`;
+    if (autoHintAttemptedRef.current.has(hintKey) || isRequestingHint) return;
+
+    // Mark before the request so re-renders never trigger a duplicate reveal.
+    autoHintAttemptedRef.current.add(hintKey);
+
+    void (async () => {
+      try {
+        const res = await nurviaApi.requestTutorHint(attemptId, {
+          questionId,
+          stage: "FirstHint",
+        });
+        // Only the unmount guard applies; re-renders must not cancel the single auto-reveal.
+        if (!mountedRef.current) return;
+        if (res.success && res.data && res.data.content?.trim()) {
+          const receivedHint = res.data;
+          setHints((prev) =>
+            prev.some((h) => h.stage === receivedHint.stage)
+              ? prev
+              : [...prev, receivedHint]
+          );
+          onHintReceivedRef.current?.(receivedHint, questionId);
+        }
+        // Questions without an available hint fail silently; manual "Show Hint" remains available.
+      } catch {
+        // Gracefully ignore missing/unavailable hints during automatic revelation
+      }
+    })();
+  }, [attemptId, questionId, hasSelectedAnswer, serializedAnswer, hints.length, initialHints, isRequestingHint]);
 
   // Keep the evaluated-answer marker aligned with parent/session restoration.
   React.useEffect(() => {
@@ -402,33 +467,12 @@ export function TutorModePanel({
               </div>
             </div>
           ) : (
-            /* Revealed State: Display ALL correct answers without truncation */
+            /* Revealed State: Display ALL canonical correct answers for every supported question type */
             <div className="space-y-2 animate-in fade-in duration-300">
               {(() => {
-                const evaluatedOptions = (evaluation?.optionRationales ?? []).map((opt) => ({
-                  ...opt,
-                  isCorrect: isOptionAuthoritativelyCorrect(
-                    { id: opt.optionId, isCorrect: opt.isCorrect },
-                    question?.correctAnswerMeta
-                  ),
-                }));
-                let correctOpts = evaluatedOptions.filter((opt) => opt.isCorrect);
+                const correctItems = extractCanonicalCorrectAnswers(question, evaluation);
 
-                // Fallback to question.options if evaluation didn't specify optionRationales
-                if (correctOpts.length === 0 && question?.options) {
-                  const rawCorrect = question.options.filter((o) =>
-                    isOptionAuthoritativelyCorrect(o, question.correctAnswerMeta)
-                  );
-                  correctOpts = rawCorrect.map((o) => ({
-                    optionId: o.id,
-                    optionIndex: String(o.optionIndex ?? ""),
-                    optionText: o.optionText,
-                    isCorrect: true,
-                    specificRationale: "",
-                  }));
-                }
-
-                if (correctOpts.length === 0) {
+                if (correctItems.length === 0) {
                   return (
                     <div className="rounded-lg border border-border/60 bg-surface-muted/50 p-3 text-xs sm:text-sm text-foreground-secondary">
                       No correct answers specified for this item.
@@ -436,21 +480,30 @@ export function TutorModePanel({
                   );
                 }
 
-                return correctOpts.map((opt) => {
-                  const wasPicked = wasCanonicalOptionSelected(
-                    opt.optionId,
-                    lastEvaluatedAnswer ?? serializedAnswer ?? undefined
-                  );
+                return correctItems.map((item) => {
+                  const wasPicked = item.optionId
+                    ? wasCanonicalOptionSelected(
+                        item.optionId,
+                        lastEvaluatedAnswer ?? serializedAnswer ?? undefined
+                      )
+                    : false;
 
                   return (
                     <div
-                      key={opt.optionId}
+                      key={item.key}
                       className="rounded-lg border border-emerald-400/60 dark:border-emerald-700/70 bg-emerald-50/75 dark:bg-emerald-950/30 p-3 text-sm text-clinical-slate dark:text-emerald-50"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 min-w-0">
                         <span className="font-semibold inline-flex items-start gap-2 min-w-0 flex-1 leading-relaxed">
                           <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" aria-hidden="true" />
-                          <RichQuestionContent content={opt.optionText} as="span" className="min-w-0 break-words" />
+                          <span className="min-w-0 break-words">
+                            {item.label && (
+                              <span className="mr-1.5 inline-block rounded bg-emerald-100/90 dark:bg-emerald-900/60 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:text-emerald-200">
+                                {item.label}:
+                              </span>
+                            )}
+                            <RichQuestionContent content={item.text} as="span" className="min-w-0 break-words" />
+                          </span>
                         </span>
 
                         {wasPicked ? (
