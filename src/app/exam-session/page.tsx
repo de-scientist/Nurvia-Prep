@@ -20,6 +20,10 @@ import {
   XCircle,
   MinusCircle,
   FileText,
+  Eraser,
+  Star,
+  Pin,
+  Flag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
@@ -288,6 +292,32 @@ function ExamSessionContent() {
   const [isAttemptChoiceBusy, setIsAttemptChoiceBusy] = React.useState(false);
   const attemptChoiceBusyRef = React.useRef(false);
 
+  // Font-size & Question Marker Preferences (persisted for active session)
+  const DEFAULT_EXAM_FONT_SIZE = 15;
+  const MIN_EXAM_FONT_SIZE = 12;
+  const MAX_EXAM_FONT_SIZE = 24;
+  const [examFontSize, setExamFontSize] = React.useState<number>(() => {
+    if (typeof window === "undefined") return DEFAULT_EXAM_FONT_SIZE;
+    const saved = Number(window.sessionStorage.getItem("quiznurse:exam-font-size"));
+    return Number.isFinite(saved) && saved >= MIN_EXAM_FONT_SIZE && saved <= MAX_EXAM_FONT_SIZE
+      ? saved
+      : DEFAULT_EXAM_FONT_SIZE;
+  });
+  const [starred, setStarred] = React.useState<Record<string, boolean>>({});
+  const [pinned, setPinned] = React.useState<Record<string, boolean>>({});
+  const [bookmarked, setBookmarked] = React.useState<Record<string, boolean>>({});
+
+  const updateExamFontSize = React.useCallback((nextSize: number) => {
+    const clamped = Math.min(MAX_EXAM_FONT_SIZE, Math.max(MIN_EXAM_FONT_SIZE, nextSize));
+    setExamFontSize(clamped);
+    if (typeof window !== "undefined") {
+      window.sessionStorage.setItem("quiznurse:exam-font-size", String(clamped));
+    }
+  }, []);
+  const decreaseFontSize = React.useCallback(() => updateExamFontSize(examFontSize - 2), [examFontSize, updateExamFontSize]);
+  const increaseFontSize = React.useCallback(() => updateExamFontSize(examFontSize + 2), [examFontSize, updateExamFontSize]);
+  const resetFontSize = React.useCallback(() => updateExamFontSize(DEFAULT_EXAM_FONT_SIZE), [updateExamFontSize]);
+
   // Query subscription & trial status on mount
   React.useEffect(() => {
     let cancelled = false;
@@ -489,6 +519,10 @@ function ExamSessionContent() {
     setExamCategory(data.category ? String(data.category) : undefined);
     setIsTimed((data.timeLimitMinutes ?? 0) > 0);
     setIsReviewContent(true);
+    setAnswers({});
+    setFlags({});
+    latestAnswersRef.current = {};
+    latestFlagsRef.current = {};
     setAttemptStatus("Graded");
     setDeliveryMode("Review");
     setLayout(layoutParam === "Sequential" ? "Sequential" : "AllInOne");
@@ -517,13 +551,13 @@ function ExamSessionContent() {
       resources: q.resources,
       prerequisites: q.prerequisites,
       generalRationale: q.generalRationale,
-      learnerResponse: q.learnerResponse,
-      isCorrect: q.isCorrect,
-      isPartiallyCorrect: q.isPartiallyCorrect,
+      learnerResponse: undefined,
+      isCorrect: false,
+      isPartiallyCorrect: false,
       allowPartialCredit: q.allowPartialCredit,
-      pointsAwarded: q.pointsAwarded,
+      pointsAwarded: 0,
       maxPoints: q.maxPoints,
-      isFlagged: q.isFlagged,
+      isFlagged: false,
       options: q.options.map((o) => ({
         id: o.id,
         numericId: o.numericId,
@@ -536,7 +570,7 @@ function ExamSessionContent() {
         link: o.link,
         isCorrect: o.isCorrect,
         specificRationale: o.specificRationale,
-        wasSelected: o.wasSelected,
+        wasSelected: false,
         displayOrder: o.optionIndex,
       })),
       exhibits: normalizeExhibits(q.exhibits),
@@ -913,6 +947,25 @@ function ExamSessionContent() {
             const remainingFailures = Object.keys(failedSaveQuestionsRef.current).length;
             setFailedSaveCount(remainingFailures);
             setAutosaveStatus(remainingFailures > 0 ? "error" : "saved");
+
+            // Trigger first-ten-question subscription popup immediately after the 10th response is recorded in Exam Mode
+            if (
+              isFreeLimited &&
+              deliveryMode === "Exam" &&
+              stage === "assessment" &&
+              !isSubmitted &&
+              !hasTriggeredTenthGateRef.current &&
+              isResponseAnswered(payloadJson)
+            ) {
+              const answeredInSession = questions.filter((q) =>
+                isResponseAnswered(q.id === questionId ? payloadJson : latestAnswersRef.current[q.id])
+              ).length;
+              const gateThreshold = questions.length > 0 ? Math.min(10, questions.length) : 10;
+              if (answeredInSession >= gateThreshold) {
+                hasTriggeredTenthGateRef.current = true;
+                setIsTrialGateOpen(true);
+              }
+            }
           } else {
             failedSaveQuestionsRef.current[questionId] = true;
             setFailedSaveCount(Object.keys(failedSaveQuestionsRef.current).length);
@@ -1292,30 +1345,10 @@ function ExamSessionContent() {
   };
 
   // 4. Submit Examination Handler (Transitions into Results Dashboard first)
-  const canAdvancePastCurrentQuestion = (targetIndex: number): boolean => {
-    if (
-      deliveryMode !== "Exam" ||
-      stage !== "assessment" ||
-      targetIndex <= currentIndex ||
-      !currentQ ||
-      !isSataQuestion(currentQ.questionType)
-    ) {
-      return true;
-    }
-
-    const answer =
-      latestAnswersRef.current[currentQ.id] ?? answers[currentQ.id] ?? null;
-    const validation = validateSataSelection(currentQ, answer);
-
-    if (validation.isValid) return true;
-
-    const message =
-      validation.requiredCount === null
-        ? validation.message || "The required SATA selection could not be verified."
-        : "Please select the required number of answers before continuing.";
-
-    feedback.warn(message);
-    return false;
+  const canAdvancePastCurrentQuestion = (_targetIndex: number): boolean => {
+    // Exam Mode must never block question progression due to SATA selection counts
+    // or unanswered items; learners can freely navigate and return later.
+    return true;
   };
 
   const handleSubmitExam = async () => {
@@ -1324,30 +1357,6 @@ function ExamSessionContent() {
     if (!attemptId) {
       setSubmissionError("There is no persisted exam attempt to submit.");
       return;
-    }
-
-    // Frontend SATA validation: strictly ensure all SATA questions meet exact required selection counts
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (isSataQuestion(q.questionType)) {
-        const ans = latestAnswersRef.current[q.id] ?? answers[q.id] ?? null;
-        const validation = validateSataSelection(q, ans);
-        if (!validation.isValid) {
-          const msg =
-            validation.requiredCount === null
-              ? validation.message || "The required SATA selection could not be verified."
-              : "Please select the required number of answers before submitting.";
-          feedback.warn(msg);
-          setSubmissionError(msg);
-          setIsSubmitModalOpen(false);
-          if (layout === "Sequential") {
-            setCurrentIndex(i);
-          } else {
-            scrollToQuestion(q.id);
-          }
-          return;
-        }
-      }
     }
 
     setIsSubmitting(true);
@@ -1792,69 +1801,185 @@ function ExamSessionContent() {
               </div>
             </div>
 
-            <RichQuestionContent
-              content={q.stem}
-              as="h2"
-              className="font-brand text-[15px] sm:text-base font-bold text-foreground leading-snug"
-            />
+            <div
+              className="space-y-2.5"
+              data-testid="exam-font-scaled-content"
+              style={{ fontSize: `${examFontSize}px` }}
+            >
+              <RichQuestionContent
+                content={q.stem}
+                as="h2"
+                className="font-brand font-bold text-foreground leading-snug"
+              />
 
-            {q.exhibits &&
-              q.exhibits.length > 0 &&
-              !isCaseStudyQuestion(q.questionType) && (
-                <div className="rounded-md border border-border bg-surface-muted overflow-hidden text-xs">
-                  <div className="bg-surface border-b border-border px-2.5 py-1.5 flex items-center gap-1.5 font-bold text-foreground text-[11px]">
-                    <ClipboardList className="w-3.5 h-3.5 text-brand-teal" />
-                    <span>EHR Clinical Exhibits ({normalizeExhibits(q.exhibits).length})</span>
+              {q.exhibits &&
+                q.exhibits.length > 0 &&
+                !isCaseStudyQuestion(q.questionType) && (
+                  <div className="rounded-md border border-border bg-surface-muted overflow-hidden text-xs">
+                    <div className="bg-surface border-b border-border px-2.5 py-1.5 flex items-center gap-1.5 font-bold text-foreground text-[11px]">
+                      <ClipboardList className="w-3.5 h-3.5 text-brand-teal" />
+                      <span>EHR Clinical Exhibits ({normalizeExhibits(q.exhibits).length})</span>
+                    </div>
+                    <div className="p-2.5 space-y-2">
+                      {normalizeExhibits(q.exhibits).map((exh, eIdx) => (
+                        <div
+                          key={exh.id ? `ehr-exh-${exh.id}` : `ehr-exh-idx-${eIdx}`}
+                          className="rounded-md border border-border/70 bg-surface p-2.5 space-y-1"
+                        >
+                          <p className="font-semibold text-foreground flex items-center gap-1 text-[11px]">
+                            <FileText className="w-3 h-3 text-brand-teal" /> {exh.title}
+                          </p>
+                          <RichQuestionContent
+                            content={exh.content}
+                            className="text-foreground-secondary leading-relaxed text-[11px]"
+                          />
+                        </div>
+                      ))}
+                    </div>
                   </div>
-                  <div className="p-2.5 space-y-2">
-                    {normalizeExhibits(q.exhibits).map((exh, eIdx) => (
-                      <div
-                        key={exh.id ? `ehr-exh-${exh.id}` : `ehr-exh-idx-${eIdx}`}
-                        className="rounded-md border border-border/70 bg-surface p-2.5 space-y-1"
-                      >
-                        <p className="font-semibold text-foreground flex items-center gap-1 text-[11px]">
-                          <FileText className="w-3 h-3 text-brand-teal" /> {exh.title}
-                        </p>
-                        <RichQuestionContent
-                          content={exh.content}
-                          className="text-foreground-secondary leading-relaxed text-[11px]"
-                        />
-                      </div>
-                    ))}
+                )}
+
+              {!isCaseStudyQuestion(q.questionType) &&
+                q.metaStem &&
+                q.metaStem.trim() !== "" &&
+                q.metaStem.trim() !== q.stem?.trim() &&
+                !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
+                  q.metaStem.replace(/<[^>]+>/g, "").trim()
+                ) && (
+                  <RichQuestionContent
+                    content={q.metaStem}
+                    as="div"
+                    data-testid="meta-question-instruction"
+                    className="text-xs sm:text-sm italic font-medium text-[#1D4ED8] dark:text-blue-300 leading-snug"
+                  />
+                )}
+            </div>
+          </div>
+
+          <div className="pt-1" style={{ fontSize: `${examFontSize}px` }}>
+              <QuestionRendererRegistry
+                question={q}
+                value={answers[q.id] ?? null}
+                onChange={(val) => handleAnswerChange(q.id, val)}
+                disabled={isSubmitted || isReviewContent}
+                isReview={showReview}
+                hideSataCount={deliveryMode === "Exam"}
+                hideRationaleBox={deliveryMode === "Tutor" || !showReview}
+                canAskTutor={stageAvailability.tutor.canEnter}
+                onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
+                suppressCaseContext={suppressCaseContext}
+              />
+            </div>
+
+            {/* Question Action Controls Bar (Clear, Markers, Next — never exposes Hints/Answers in Exam Mode) */}
+            {isSequential && !isSubmitted && !isReviewContent && (
+              <div
+                data-testid="question-action-controls"
+                className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-dashed border-border"
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleAnswerChange(q.id, "")}
+                    className="h-8 px-2.5 text-xs gap-1 text-foreground-secondary hover:text-foreground"
+                    title="Clear current selection"
+                  >
+                    <Eraser className="w-3.5 h-3.5" />
+                    <span>Clear</span>
+                  </Button>
+
+                  {deliveryMode !== "Exam" && stageAvailability.tutor.canEnter && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => transitionToStage("tutor", q.id)}
+                      className="h-8 px-2.5 text-xs gap-1 border-[#C58B43]/50 text-[#C58B43] hover:bg-[#F5EDE2]/60"
+                    >
+                      <Lightbulb className="w-3.5 h-3.5" />
+                      <span>Show Hint</span>
+                    </Button>
+                  )}
+
+                  {/* Desktop Marker Icons (Star, Pin, Bookmark, Flag) */}
+                  <div className="hidden sm:flex items-center gap-1 ml-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label="Star question"
+                      aria-pressed={Boolean(starred[q.id])}
+                      onClick={() => setStarred((prev) => ({ ...prev, [q.id]: !prev[q.id] }))}
+                      className={cn(
+                        "h-8 w-8 p-0",
+                        starred[q.id] && "border-amber-500 bg-amber-50 text-amber-600 dark:bg-amber-950/40"
+                      )}
+                      title="Star question"
+                    >
+                      <Star className={cn("w-3.5 h-3.5", starred[q.id] && "fill-amber-500")} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label="Pin question"
+                      aria-pressed={Boolean(pinned[q.id])}
+                      onClick={() => setPinned((prev) => ({ ...prev, [q.id]: !prev[q.id] }))}
+                      className={cn(
+                        "h-8 w-8 p-0",
+                        pinned[q.id] && "border-brand-teal bg-brand-teal/10 text-brand-teal"
+                      )}
+                      title="Pin question"
+                    >
+                      <Pin className="w-3.5 h-3.5" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label="Bookmark question"
+                      aria-pressed={Boolean(bookmarked[q.id])}
+                      onClick={() => setBookmarked((prev) => ({ ...prev, [q.id]: !prev[q.id] }))}
+                      className={cn(
+                        "h-8 w-8 p-0",
+                        bookmarked[q.id] && "border-blue-500 bg-blue-50 text-blue-600 dark:bg-blue-950/40"
+                      )}
+                      title="Bookmark question"
+                    >
+                      <Bookmark className={cn("w-3.5 h-3.5", bookmarked[q.id] && "fill-blue-500")} />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      aria-label="Flag question"
+                      aria-pressed={Boolean(flags[q.id])}
+                      onClick={() => void handleToggleFlag()}
+                      className={cn(
+                        "h-8 w-8 p-0",
+                        flags[q.id] && "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/40"
+                      )}
+                      title="Flag question"
+                    >
+                      <Flag className={cn("w-3.5 h-3.5", flags[q.id] && "fill-rose-500")} />
+                    </Button>
                   </div>
                 </div>
-              )}
 
-            {!isCaseStudyQuestion(q.questionType) &&
-              q.metaStem &&
-              q.metaStem.trim() !== "" &&
-              q.metaStem.trim() !== q.stem?.trim() &&
-              !/^(celldataabsent|casebaseddata|casestudydata)$/i.test(
-                q.metaStem.replace(/<[^>]+>/g, "").trim()
-              ) && (
-                <RichQuestionContent
-                  content={q.metaStem}
-                  as="div"
-                  data-testid="meta-question-instruction"
-                  className="text-xs sm:text-sm italic font-medium text-[#1D4ED8] dark:text-blue-300 leading-snug"
-                />
-              )}
-          </div>
-
-          <div className="pt-1">
-            <QuestionRendererRegistry
-              question={q}
-              value={answers[q.id] ?? null}
-              onChange={(val) => handleAnswerChange(q.id, val)}
-              disabled={isSubmitted || isReviewContent}
-              isReview={showReview}
-              hideSataCount={deliveryMode === "Exam"}
-              hideRationaleBox={deliveryMode === "Tutor" || !showReview}
-              canAskTutor={stageAvailability.tutor.canEnter}
-              onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
-              suppressCaseContext={suppressCaseContext}
-            />
-          </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={currentIndex >= questions.length - 1 && !(isFreeLimited && (totalExamQuestions ?? questions.length) > questions.length)}
+                  onClick={() => void navigateToNextQuestion()}
+                  className="h-8 px-3 text-xs font-semibold border-[#0A6265]/40 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300"
+                >
+                  Next →
+                </Button>
+              </div>
+            )}
 
           {deliveryMode === "Tutor" &&
             attemptId &&
@@ -1937,28 +2062,6 @@ function ExamSessionContent() {
       isFlagged={isCurrentFlagged}
       onToggleFlag={handleToggleFlag}
       onSubmitExam={() => {
-        // Pre-validate SATA questions before opening submit confirmation modal
-        for (let i = 0; i < questions.length; i++) {
-          const q = questions[i];
-          if (isSataQuestion(q.questionType)) {
-            const ans = latestAnswersRef.current[q.id] ?? answers[q.id] ?? null;
-            const validation = validateSataSelection(q, ans);
-            if (!validation.isValid) {
-              const msg =
-                validation.requiredCount === null
-                  ? validation.message || "The required SATA selection could not be verified."
-                  : "Please select the required number of answers before submitting.";
-              feedback.warn(msg);
-              setSubmissionError(msg);
-              if (layout === "Sequential") {
-                setCurrentIndex(i);
-              } else {
-                scrollToQuestion(q.id);
-              }
-              return;
-            }
-          }
-        }
         setIsSubmitModalOpen(true);
       }}
       secondsRemaining={secondsRemaining}
@@ -1979,6 +2082,149 @@ function ExamSessionContent() {
           (deliveryMode === "Exam" || deliveryMode === "Tutor")
       )}
       onSaveAndExit={flushAllPendingAutosaves}
+      bottomBar={
+        stage === "assessment" && layout === "Sequential" ? (
+          <div className="space-y-2">
+            {/* Mobile Row 1: Font controls + Star/Bookmark/Pin/Flag */}
+            <div className="flex sm:hidden items-center justify-between gap-1">
+              <div className="flex items-center gap-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={decreaseFontSize}
+                  aria-label="Decrease font size"
+                  className="h-8 px-2 text-xs font-bold border-rose-400/50 text-rose-700 dark:text-rose-300"
+                >
+                  A-
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={increaseFontSize}
+                  aria-label="Increase font size"
+                  className="h-8 px-2 text-xs font-bold border-[#0A6265]/40 text-[#0A6265] dark:text-teal-300"
+                >
+                  A+
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={resetFontSize}
+                  aria-label="Reset font size"
+                  className="h-8 px-2 text-[11px] font-medium"
+                >
+                  Reset font
+                </Button>
+              </div>
+              {currentQ && (
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Star question"
+                    onClick={() => setStarred((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))}
+                    className={cn("h-8 w-8 p-0", starred[currentQ.id] && "border-amber-500 text-amber-600")}
+                  >
+                    <Star className={cn("w-3.5 h-3.5", starred[currentQ.id] && "fill-amber-500")} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Bookmark question"
+                    onClick={() => setBookmarked((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))}
+                    className={cn("h-8 w-8 p-0", bookmarked[currentQ.id] && "border-blue-500 text-blue-600")}
+                  >
+                    <Bookmark className={cn("w-3.5 h-3.5", bookmarked[currentQ.id] && "fill-blue-500")} />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Pin question"
+                    onClick={() => setPinned((prev) => ({ ...prev, [currentQ.id]: !prev[currentQ.id] }))}
+                    className={cn("h-8 w-8 p-0", pinned[currentQ.id] && "border-brand-teal text-brand-teal")}
+                  >
+                    <Pin className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Flag question"
+                    onClick={() => void handleToggleFlag()}
+                    className={cn("h-8 w-8 p-0", flags[currentQ.id] && "border-rose-500 text-rose-600")}
+                  >
+                    <Flag className={cn("w-3.5 h-3.5", flags[currentQ.id] && "fill-rose-500")} />
+                  </Button>
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Single Row / Mobile Row 2: Choose Different Exam | Font Controls (desktop) | Next */}
+            <div className="flex items-center justify-between gap-2">
+              <div className="hidden sm:block w-24" />
+              <div className="flex items-center gap-1.5 mx-auto sm:mx-0">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => router.push("/learner/exams")}
+                  className="h-9 sm:h-8 px-3 text-xs font-semibold border-[#0A6265]/45 bg-[#D6E9E3]/50 text-[#0A6265] hover:bg-[#D6E9E3] dark:bg-[#193B42] dark:text-[#D6E9E3]"
+                >
+                  ← Choose Different Exam
+                </Button>
+                <div className="hidden sm:flex items-center gap-1.5">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={decreaseFontSize}
+                    aria-label="Decrease font size"
+                    className="h-8 px-2.5 text-xs font-bold border-rose-400/50 text-rose-700 dark:text-rose-300"
+                  >
+                    A-
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={increaseFontSize}
+                    aria-label="Increase font size"
+                    className="h-8 px-2.5 text-xs font-bold border-[#0A6265]/40 text-[#0A6265] dark:text-teal-300"
+                  >
+                    A+
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={resetFontSize}
+                    aria-label="Reset font size"
+                    className="h-8 px-2.5 text-xs font-medium"
+                  >
+                    Reset Font
+                  </Button>
+                </div>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={currentIndex >= questions.length - 1 && !(isFreeLimited && (totalExamQuestions ?? questions.length) > questions.length)}
+                onClick={() => void navigateToNextQuestion()}
+                className="h-9 sm:h-8 px-3 text-xs font-semibold border-[#0A6265]/40 text-[#0A6265] hover:bg-[#F1F6F4] dark:text-teal-300"
+              >
+                Next →
+              </Button>
+            </div>
+          </div>
+        ) : undefined
+      }
       modeBadge={
         stage === "results"
           ? "Results Summary"
@@ -2085,6 +2331,14 @@ function ExamSessionContent() {
             <AssessmentResultsDashboard
               result={submittedResult}
               canAskTutor={stageAvailability.tutor.canEnter}
+              isFreeLimited={isFreeLimited}
+              upgradeUrl={`/learner/subscription?requiredMode=${encodeURIComponent(deliveryMode)}&pathway=${encodeURIComponent(
+                pathway?.toUpperCase().includes("PN") || pathway?.toUpperCase().includes("LPN") ? "LPN" : "RN"
+              )}&examId=${encodeURIComponent(examIdParam || examTitle)}${
+                typeof window !== "undefined"
+                  ? `&returnTo=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`
+                  : ""
+              }`}
               onEnterReview={(initialFilter) => {
                 setReviewFilter(initialFilter || "All");
                 transitionToStage("review");
@@ -2160,6 +2414,7 @@ function ExamSessionContent() {
                 canAskTutor={stageAvailability.tutor.canEnter}
                 onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
                 onBackToResults={submittedResult ? () => transitionToStage("results") : undefined}
+                isIndependentReview={isReviewContent}
               />
             )}
           </div>
@@ -2498,14 +2753,17 @@ function ExamSessionContent() {
         pathway={pathway || "RN"}
         examId={examIdParam || examTitle}
         mode={deliveryMode}
+        isSubmittingResults={isSubmitting}
         returnTo={
           typeof window !== "undefined"
             ? `${window.location.pathname}${window.location.search}`
             : undefined
         }
-        onReviewQuestions={() => {
+        onReviewQuestions={async () => {
+          if (attemptId && !isSubmitted) {
+            await handleSubmitExam();
+          }
           setIsTrialGateOpen(false);
-          setCurrentIndex(0);
         }}
         onClose={() => setIsTrialGateOpen(false)}
       />

@@ -296,7 +296,7 @@ export function MultipleResponseRenderer({
                   }
                 }}
                 className={cn(
-                  "w-full min-h-[48px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",
+                  "w-full min-h-[42px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",
                   disabled && "cursor-default",
                   borderClass
                 )}

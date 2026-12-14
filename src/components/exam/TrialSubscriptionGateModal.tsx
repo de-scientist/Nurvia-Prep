@@ -13,7 +13,8 @@ interface TrialSubscriptionGateModalProps {
   mode?: "Exam" | "Tutor" | "Review";
   subject?: string;
   returnTo?: string;
-  onReviewQuestions?: () => void;
+  onReviewQuestions?: () => void | Promise<void>;
+  isSubmittingResults?: boolean;
   onClose?: () => void;
 }
 
@@ -25,6 +26,7 @@ export function TrialSubscriptionGateModal({
   subject,
   returnTo,
   onReviewQuestions,
+  isSubmittingResults = false,
   onClose,
 }: TrialSubscriptionGateModalProps) {
   if (!open) return null;
@@ -102,10 +104,11 @@ export function TrialSubscriptionGateModal({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isSubmittingResults}
               onClick={handleReview}
               className="w-full min-h-[40px] text-xs rounded-xl font-semibold border-blue-600/35 bg-blue-500/10 text-blue-800 hover:bg-blue-500/20 dark:border-blue-400/35 dark:bg-blue-500/15 dark:text-blue-200"
             >
-              Review 10 Questions
+              {isSubmittingResults ? "Loading Results..." : "Review Results"}
             </Button>
           )}
           <Link

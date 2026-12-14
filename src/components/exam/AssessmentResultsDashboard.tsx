@@ -1,8 +1,10 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
+  ArrowRight,
   Award,
   BookOpenCheck,
   CheckCircle2,
@@ -13,7 +15,7 @@ import {
   TrendingUp,
   XCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { AnswerBreakdownChart } from "@/components/analytics/AnswerBreakdownChart";
 import type { SubmittedExamResultDto } from "@/lib/api-types";
@@ -22,6 +24,8 @@ import type { ReviewFilterKey } from "@/lib/attempts/exam-experience-state";
 interface AssessmentResultsDashboardProps {
   result: SubmittedExamResultDto;
   canAskTutor: boolean;
+  isFreeLimited?: boolean;
+  upgradeUrl?: string;
   onEnterReview: (initialFilter?: ReviewFilterKey) => void;
   onEnterTutor: (questionId?: string) => void;
   onViewPerformance?: () => void;
@@ -41,6 +45,8 @@ function formatDuration(seconds: number): string {
 export function AssessmentResultsDashboard({
   result,
   canAskTutor,
+  isFreeLimited = false,
+  upgradeUrl,
   onEnterReview,
   onEnterTutor,
   onViewPerformance,
@@ -222,8 +228,22 @@ export function AssessmentResultsDashboard({
 
         {/* Primary Next Actions */}
         <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-border">
+          {isFreeLimited && upgradeUrl && (
+            <Link
+              href={upgradeUrl}
+              className={buttonVariants({
+                variant: "primary",
+                className:
+                  "bg-[#0A6265] hover:bg-[#193B42] text-white font-bold shadow-sm inline-flex items-center gap-1.5",
+              })}
+            >
+              <span>Upgrade to continue</span>
+              <ArrowRight className="w-4 h-4 shrink-0" />
+            </Link>
+          )}
+
           {result.reviewReleased && (
-            <Button variant="primary" onClick={() => onEnterReview("All")}>
+            <Button variant={isFreeLimited ? "outline" : "primary"} onClick={() => onEnterReview("All")}>
               <BookOpenCheck className="w-4 h-4 mr-1.5" />
               Review All Questions
             </Button>
@@ -328,6 +348,79 @@ export function AssessmentResultsDashboard({
               )}
             </div>
           )}
+        </section>
+      )}
+      {/* 10-Question Free-Access Session Summary (when restricted Results view is active) */}
+      {isFreeLimited && Array.isArray(result.reviewQuestions) && result.reviewQuestions.length > 0 && (
+        <section className="rounded-2xl border border-border bg-surface p-6 shadow-xs space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
+            <div>
+              <h2 className="font-brand text-base font-bold text-foreground">
+                Your {result.reviewQuestions.length}-Question Session Results
+              </h2>
+              <p className="text-xs text-foreground-secondary">
+                Showing your submitted responses{result.reviewReleased ? ", authoritative correct answers, and rationales" : ""} for this examination session.
+              </p>
+            </div>
+            {upgradeUrl && (
+              <Link
+                href={upgradeUrl}
+                className={buttonVariants({
+                  size: "sm",
+                  className: "bg-[#0A6265] hover:bg-[#193B42] text-white font-bold text-xs w-fit",
+                })}
+              >
+                Upgrade to continue
+              </Link>
+            )}
+          </div>
+
+          <div className="space-y-3">
+            {result.reviewQuestions.map((rq, idx) => {
+              const correctOpts = (rq.options || []).filter((o) => o.isCorrect);
+              const selectedOpts = (rq.options || []).filter((o) => o.wasSelected);
+              return (
+                <div key={rq.questionId} className="rounded-xl border border-border bg-background p-4 space-y-2 text-xs">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-bold text-brand-teal">Question {idx + 1}</span>
+                    {rq.isCorrect ? (
+                      <Badge variant="outline" className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-[10px]">
+                        Correct
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300 text-[10px]">
+                        Incorrect
+                      </Badge>
+                    )}
+                  </div>
+                  <div
+                    className="text-sm font-medium text-foreground leading-snug"
+                    dangerouslySetInnerHTML={{ __html: rq.stem }}
+                  />
+                  <div className="text-foreground-secondary">
+                    <span className="font-semibold">Your response:</span>{" "}
+                    {selectedOpts.length > 0
+                      ? selectedOpts.map((o) => o.optionText.replace(/<[^>]*>/g, "")).join(", ")
+                      : rq.learnerResponse
+                        ? "Submitted"
+                        : "Unanswered"}
+                  </div>
+                  {result.reviewReleased && correctOpts.length > 0 && (
+                    <div className="text-emerald-700 dark:text-emerald-300">
+                      <span className="font-semibold">Correct answer:</span>{" "}
+                      {correctOpts.map((o) => o.optionText.replace(/<[^>]*>/g, "")).join(", ")}
+                    </div>
+                  )}
+                  {result.reviewReleased && rq.generalRationale && (
+                    <div
+                      className="rounded-lg bg-surface-muted/60 p-2.5 text-foreground-secondary leading-relaxed"
+                      dangerouslySetInnerHTML={{ __html: rq.generalRationale }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
     </div>

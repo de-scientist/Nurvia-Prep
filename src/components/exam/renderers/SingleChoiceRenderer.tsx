@@ -97,7 +97,7 @@ export function SingleChoiceRenderer({
               aria-pressed={isSelected}
               onClick={() => handleSelect(opt.id)}
               className={cn(
-                "w-full min-h-[48px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",
+                "w-full min-h-[42px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",
                 disabled && "cursor-default",
                 borderClass
               )}
@@ -106,7 +106,7 @@ export function SingleChoiceRenderer({
                 {String.fromCharCode(65 + idx)}
               </span>
               <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1.5 sm:gap-2">
-                <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words leading-relaxed" />
+                <RichQuestionContent content={opt.optionText} as="span" className="flex-1 min-w-0 break-words leading-snug" />
                 {isReview && (
                   <span className="shrink-0 pt-0.5 flex items-center gap-1.5 font-semibold text-[11px]">
                     {isOptCorrect ? (

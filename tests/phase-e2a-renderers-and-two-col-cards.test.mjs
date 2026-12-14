@@ -19,11 +19,11 @@ console.log("[PASS] 1. RichQuestionContent text wrapping, image scaling, and tab
 
 // 2. SingleChoice & SATA (MultipleResponse) responsive option layout + review badge stacking
 const singleSrc = readRel("src/components/exam/renderers/SingleChoiceRenderer.tsx");
-assert.ok(singleSrc.includes("min-h-[48px]"), "SingleChoiceRenderer options must have >=48px touch height");
+assert.ok(singleSrc.includes("min-h-[42px]"), "SingleChoiceRenderer options must have >=42px compact touch height");
 assert.ok(singleSrc.includes("flex-1 min-w-0 flex flex-col sm:flex-row"), "SingleChoiceRenderer must stack review badges on mobile");
 
 const sataSrc = readRel("src/components/exam/renderers/MultipleResponseRenderer.tsx");
-assert.ok(sataSrc.includes("min-h-[48px]"), "MultipleResponseRenderer options must have >=48px touch height");
+assert.ok(sataSrc.includes("min-h-[42px]"), "MultipleResponseRenderer options must have >=42px compact touch height");
 assert.ok(sataSrc.includes("flex-1 min-w-0 flex flex-col sm:flex-row"), "MultipleResponseRenderer must stack review badges on mobile");
 assert.ok(sataSrc.includes("validateSataSelection(question, value)"), "SATA validation contract must remain intact");
 console.log("[PASS] 2. SingleChoice and SATA renderers preserve validation and stack review badges cleanly on mobile.");
@@ -112,10 +112,10 @@ assert.ok(actionsSrc.includes("Exam Mode") && actionsSrc.includes("Review") && a
 assert.ok(!actionsSrc.includes("Practice Mode"), "Exam cards must not add Practice buttons");
 assert.ok(actionsSrc.includes("grid grid-cols-3 gap-1 sm:gap-1.5"), "Exam Mode, Review, and Tutor Mode must sit in a 3-column CTA grid");
 assert.ok(!actionsSrc.includes("grid-cols-1 sm:grid-cols-2"), "Exam card CTAs must not stack vertically on mobile");
-assert.ok(actionsSrc.includes("w-full min-w-0 h-auto min-h-[38px] sm:min-h-0 sm:h-7.5"), "Exam card CTAs must use 38px mobile height and retain compact desktop height");
+assert.ok(actionsSrc.includes("w-full min-w-0 h-8 sm:h-7"), "Exam card CTAs must use compact h-8 mobile and h-7 desktop height");
 assert.ok(!actionsSrc.includes("min-h-[44px]"), "Exam card CTAs must not retain previous 44px mobile height");
-assert.ok(actionsSrc.includes("px-1 sm:px-2 py-1"), "Exam card CTAs must use compact mobile horizontal padding");
-assert.ok(actionsSrc.includes("leading-tight text-center rounded-md whitespace-normal sm:whitespace-nowrap"), "Exam card CTAs must center labels and prevent 320px horizontal clipping");
+assert.ok(actionsSrc.includes("px-1 sm:px-1.5 py-0.5"), "Exam card CTAs must use compact horizontal and vertical padding");
+assert.ok(actionsSrc.includes("leading-tight text-center rounded-md whitespace-nowrap truncate"), "Exam card CTAs must center labels and prevent wrapping/overflow");
 assert.ok(actionsSrc.includes("bg-brand-teal hover:bg-brand-tealDark text-white"), "Exam Mode must retain primary teal visual hierarchy");
 assert.ok(actionsSrc.includes("border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs"), "Tutor Mode must retain secondary translucent teal visual hierarchy");
 assert.ok(actionsSrc.includes("dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200"), "Tutor Mode must preserve dark-mode styling");
