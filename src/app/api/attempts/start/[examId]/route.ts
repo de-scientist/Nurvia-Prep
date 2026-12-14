@@ -228,6 +228,7 @@ export async function POST(
     examId: loaded.examId,
     examNumericId: loaded.examNumericId,
     examTitle: loaded.examTitle,
+    instructions: loaded.instructions || undefined,
     pathway: loaded.pathway,
     examCategory: loaded.examCategory,
     subjectName: loaded.subjectName,

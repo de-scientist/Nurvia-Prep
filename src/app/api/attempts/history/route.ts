@@ -326,9 +326,12 @@ export async function GET(request: NextRequest) {
     }
 
     const merged = Array.from(byId.values()).sort((a, b) => {
-      const timeB = b.startedAtUtc ? new Date(b.startedAtUtc).getTime() : 0;
-      const timeA = a.startedAtUtc ? new Date(a.startedAtUtc).getTime() : 0;
-      return (Number.isFinite(timeB) ? timeB : 0) - (Number.isFinite(timeA) ? timeA : 0);
+      const timeB = new Date(b.submittedAtUtc ?? b.startedAtUtc ?? 0).getTime();
+      const timeA = new Date(a.submittedAtUtc ?? a.startedAtUtc ?? 0).getTime();
+      const safeB = Number.isFinite(timeB) ? timeB : 0;
+      const safeA = Number.isFinite(timeA) ? timeA : 0;
+      if (safeB !== safeA) return safeB - safeA;
+      return (b.attemptNumber ?? 0) - (a.attemptNumber ?? 0);
     });
 
     return NextResponse.json(
