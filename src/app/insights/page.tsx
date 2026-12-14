@@ -19,6 +19,7 @@ import {
   X,
   Users,
 } from "lucide-react";
+import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 
 export default function InsightsPage() {
   const [data, setData] = React.useState<CommunityInsightsSummaryDto | null>(null);
@@ -27,7 +28,7 @@ export default function InsightsPage() {
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
 
   // Modal Form State
-  const [examType, setExamType] = React.useState("RN Licensure");
+  const [examType, setExamType] = React.useState("RN NCLEX");
   const [outcome, setOutcome] = React.useState<"Pass" | "Fail" | "Waiting">("Pass");
   const [questionCount, setQuestionCount] = React.useState<number>(85);
   const [weeksStudied, setWeeksStudied] = React.useState<number>(8);
@@ -44,7 +45,7 @@ export default function InsightsPage() {
     "Saunders Comprehensive Review",
     "UWorld",
     "Archer Review",
-    "Licensure Prep Bootcamp",
+    "NCLEX Prep Bootcamp",
     "Simple Nursing",
     "ATI Comprehensive Predictor",
     "HESI Specialty Exams",
@@ -119,7 +120,7 @@ export default function InsightsPage() {
                 Dashboard
               </Link>
               <span>/</span>
-              <span className="text-slate-500">Community</span>
+              <span className="text-slate-500">Learning</span>
               <span>/</span>
               <span className="text-slate-700">Insights</span>
             </div>
@@ -127,10 +128,10 @@ export default function InsightsPage() {
             <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-center">
               <div>
                 <h1 className="text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-                  Community Exam Insights
+                  QuizNurse Insights
                 </h1>
                 <p className="mt-1 text-base text-slate-600">
-                  Aggregated pass statistics, question count outcomes, and top preparation strategies from verified nursing candidates.
+                  Performance analytics and study recommendations.
                 </p>
               </div>
 
@@ -154,7 +155,7 @@ export default function InsightsPage() {
                 </div>
               </div>
               <div className="mt-3 text-3xl font-extrabold text-slate-900">
-                {loading ? "--" : `${data?.passPercentageOverall ?? 89}%`}
+                {loading ? "--" : `${data?.passPercentageOverall ?? 0}%`}
               </div>
               <p className="mt-1 text-xs text-slate-500">Based on self-reported test taker submissions</p>
             </Card>
@@ -167,7 +168,7 @@ export default function InsightsPage() {
                 </div>
               </div>
               <div className="mt-3 text-3xl font-extrabold text-slate-900">
-                {loading ? "--" : `${data?.averageStudyWeeks ?? 7.3} wks`}
+                {loading ? "--" : `${data?.averageStudyWeeks ?? 0} wks`}
               </div>
               <p className="mt-1 text-xs text-slate-500">Recommended preparation window</p>
             </Card>
@@ -180,8 +181,7 @@ export default function InsightsPage() {
                 </div>
               </div>
               <div className="mt-3 text-3xl font-extrabold text-slate-900">
-                {loading ? "--" : `${data?.totalResults ?? 1240}+`}
-              </div>
+                {loading ? "--" : `${data?.totalResults ?? 0}`}</div>
               <p className="mt-1 text-xs text-slate-500">Community verified attempts</p>
             </Card>
 
@@ -193,10 +193,12 @@ export default function InsightsPage() {
                 </div>
               </div>
               <div className="mt-3 truncate text-xl font-bold text-slate-900">
-                {loading ? "--" : data?.mostUsedResources[0]?.resourceName ?? "QuizNurse Study"}
+                {loading ? "--" : data?.mostUsedResources[0]?.resourceName ?? "No resources reported"}
               </div>
               <p className="mt-1 text-xs text-slate-500">
-                {data?.mostUsedResources[0] ? `${data.mostUsedResources[0].passPercentage}% pass rate with resource` : "Highest yield prep asset"}
+                {data?.mostUsedResources[0]
+                  ? `${data.mostUsedResources[0].passPercentage}% pass rate with ${data.mostUsedResources[0].resourceName}`
+                  : "No resources reported yet"}
               </p>
             </Card>
           </div>
@@ -285,7 +287,7 @@ export default function InsightsPage() {
 
           {/* Section 3: Performance By Exam Track */}
           <div className="mb-10">
-            <h2 className="mb-4 text-xl font-bold text-slate-900">Outcomes by Examination Pathway</h2>
+            <h2 className="mb-4 text-xl font-bold text-slate-900">Outcomes by Exam Pathway</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {data?.byExam.map((exam) => {
                 const total = exam.passed + exam.failed + exam.waiting;
@@ -332,7 +334,7 @@ export default function InsightsPage() {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-slate-900">Recent Exam Stories & Advice</h2>
-                <p className="text-xs text-slate-500">Tips, study plans, and encouragement from learners who recently tested</p>
+                <p className="text-xs text-slate-500">Tips, study plans, and encouragement from nursing candidates</p>
               </div>
               <Link href="/forum" className="text-xs font-semibold text-teal-700 hover:underline">
                 Explore Community Forum →
@@ -389,9 +391,9 @@ export default function InsightsPage() {
           <Card className="rounded-2xl bg-gradient-to-r from-teal-900 to-slate-900 p-8 text-white shadow-xl">
             <div className="flex flex-col items-center justify-between gap-6 md:flex-row">
               <div className="space-y-1">
-                <h3 className="text-xl font-bold">Ready to Prepare for Your Next Exam?</h3>
+                <h3 className="text-xl font-bold">Continue Your Preparation</h3>
                 <p className="text-sm text-teal-200">
-                  Join a verified study group, practice with Question of the Day, or access the comprehensive study library.
+                  Practice with Question of the Day, access the study library, or find study groups.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
@@ -427,9 +429,9 @@ export default function InsightsPage() {
               <X className="h-5 w-5" />
             </button>
 
-            <h2 className="text-xl font-bold text-slate-900">Share Your Exam Experience</h2>
+            <h2 className="text-xl font-bold text-slate-900">Share Exam Result</h2>
             <p className="mt-1 text-xs text-slate-500">
-              Your submission helps future nursing candidates prepare with realistic data. All submissions remain anonymous.
+              Your submission helps future nursing candidates prepare. All submissions remain anonymous.
             </p>
 
             <form onSubmit={handleShareSubmit} className="mt-5 space-y-4">
@@ -440,8 +442,8 @@ export default function InsightsPage() {
                   onChange={(e) => setExamType(e.target.value)}
                   className="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-800 focus:border-teal-600 focus:outline-none"
                 >
-                  <option value="RN Licensure">RN Licensure</option>
-                  <option value="LPN Licensure">LPN Licensure</option>
+                  <option value="RN NCLEX">RN NCLEX</option>
+                  <option value="LPN NCLEX">LPN NCLEX</option>
                   <option value="HESI Exit">HESI Exit</option>
                   <option value="ATI Predictor">ATI Comprehensive Predictor</option>
                   <option value="NCK Licensure">NCK Licensure</option>
