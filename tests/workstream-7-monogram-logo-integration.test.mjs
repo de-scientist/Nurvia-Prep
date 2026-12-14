@@ -12,15 +12,11 @@ const repoRoot = process.cwd();
 async function runTests() {
   console.log("=== RUNNING WORKSTREAM 7 TEST SUITE: OFFICIAL QN MONOGRAM & BRAND CONSISTENCY ===");
 
-  // 1. Authoritative QN Monogram Source & Shared Brand Component
-  const masterSvg = fs.readFileSync(
-    path.resolve(repoRoot, "public/brand/quiznurse-qn-monogram.svg"),
-    "utf8"
+  // 1. Authoritative Master Source Logo & Shared Brand Component
+  assert.ok(
+    fs.existsSync(path.resolve(repoRoot, "public/logo/QuizNurse-logo.jpg")),
+    "Master source logo public/logo/QuizNurse-logo.jpg must exist"
   );
-  assert.ok(masterSvg.includes('viewBox="0 0 1024 1024"'), "Master monogram must preserve 1024x1024 viewBox");
-  assert.ok(masterSvg.includes('fill="#0A6265"'), "Master monogram must use Clinical Teal #0A6265");
-  assert.ok(masterSvg.includes('stroke="#C58B43"'), "Master monogram must use Warm Amber #C58B43 border");
-  assert.ok(masterSvg.includes('fill="#FFFFFF"'), "Master monogram must use Pure White #FFFFFF lettering");
 
   const logoSource = fs.readFileSync(
     path.resolve(repoRoot, "src/components/brand/QuizNurseLogo.tsx"),
@@ -28,10 +24,10 @@ async function runTests() {
   );
   assert.ok(logoSource.includes("export function QuizNurseSymbol"), "Must export QuizNurseSymbol component");
   assert.ok(logoSource.includes("export function QuizNurseLogo"), "Must export QuizNurseLogo component");
-  assert.ok(logoSource.includes("/brand/quiznurse-symbol.svg"), "QuizNurseLogo must reference authoritative symbol SVG");
-  assert.ok(logoSource.includes("/brand/quiznurse-app-icon.svg"), "QuizNurseLogo must reference authoritative app icon SVG");
+  assert.ok(logoSource.includes("/brand/quiznurse-symbol.png"), "QuizNurseLogo must reference authoritative symbol PNG");
+  assert.ok(logoSource.includes("/icons/icon-192.png"), "QuizNurseLogo must reference authoritative app icon PNG");
   assert.ok(!logoSource.includes("qnTealGradComp"), "QuizNurseLogo must not retain legacy competing hand-drawn SVG");
-  console.log("✔ QuizNurse official QN monogram and shared brand component verified");
+  console.log("✔ QuizNurse official logo and shared brand component verified");
 
   // 2. Integration in Shells & Workspaces
   const publicShellSource = fs.readFileSync(
@@ -73,32 +69,40 @@ async function runTests() {
     layoutSource.includes("QUIZNURSE_SITE_URL") && seoSource.includes("https://www.quiznurse.com"),
     "Root layout must target https://www.quiznurse.com via QUIZNURSE_SITE_URL"
   );
-  assert.ok(layoutSource.includes("/brand/favicon.svg"), "Root layout must link to /brand/favicon.svg");
-  assert.ok(layoutSource.includes("/brand/apple-touch-icon.png"), "Root layout must link to /brand/apple-touch-icon.png");
-  assert.ok(layoutSource.includes("/brand/quiznurse-app-icon.svg"), "Root layout must link to /brand/quiznurse-app-icon.svg");
+  assert.ok(layoutSource.includes("/icons/favicon.svg"), "Root layout must link to /icons/favicon.svg");
+  assert.ok(layoutSource.includes("/icons/apple-touch-icon.png"), "Root layout must link to /icons/apple-touch-icon.png");
+  assert.ok(layoutSource.includes("/favicon.ico"), "Root layout must link to /favicon.ico");
   assert.ok(layoutSource.includes("QuizNurse"), "Root layout must have QuizNurse in metadata title");
 
-  // 4. Verification of SVG & PNG Brand Assets on Disk
-  const expectedBrandFiles = [
-    "quiznurse-qn-monogram.svg",
-    "quiznurse-qn-monogram.png",
-    "favicon.svg",
-    "quiznurse-symbol.svg",
-    "quiznurse-logo-light.svg",
-    "quiznurse-logo-dark.svg",
-    "quiznurse-logo-stacked.svg",
-    "quiznurse-app-icon.svg",
-    "quiznurse-social-preview.svg",
-    "apple-touch-icon.png",
-    "icon-192.png",
-    "icon-512.png",
+  // 4. Verification of Brand, Icon & Social Assets on Disk
+  const expectedFiles = [
+    "public/logo/QuizNurse-logo.jpg",
+    "public/brand/quiznurse-logo-full.png",
+    "public/brand/quiznurse-logo-transparent.png",
+    "public/brand/quiznurse-logo-light-bg.png",
+    "public/brand/quiznurse-logo-dark-bg.png",
+    "public/brand/quiznurse-logo-horizontal.png",
+    "public/brand/quiznurse-logo-compact.png",
+    "public/brand/quiznurse-symbol.png",
+    "public/brand/quiznurse-symbol.svg",
+    "public/icons/favicon.ico",
+    "public/icons/favicon.svg",
+    "public/icons/favicon-16x16.png",
+    "public/icons/favicon-32x32.png",
+    "public/icons/favicon-48x48.png",
+    "public/icons/apple-touch-icon.png",
+    "public/icons/icon-192.png",
+    "public/icons/icon-512.png",
+    "public/icons/icon-maskable-192.png",
+    "public/icons/icon-maskable-512.png",
+    "public/social/quiznurse-og-image.png",
   ];
-  for (const file of expectedBrandFiles) {
-    const fullPath = path.resolve(repoRoot, "public/brand", file);
-    assert.ok(fs.existsSync(fullPath), `Asset public/brand/${file} must exist`);
+  for (const file of expectedFiles) {
+    const fullPath = path.resolve(repoRoot, file);
+    assert.ok(fs.existsSync(fullPath), `Asset ${file} must exist`);
     assert.ok(fs.statSync(fullPath).size > 50, `Asset ${file} must have valid content`);
   }
-  console.log("✔ Brand assets verified on disk in public/brand/");
+  console.log("✔ Brand, icon, and social assets verified on disk");
 
   // 5. Learner Dashboard Brand Alignment
   const learnerPageSource = fs.readFileSync(

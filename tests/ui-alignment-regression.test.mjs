@@ -52,13 +52,13 @@ console.log('[PASS] 2. PanelThemeContext aligned to NURVIA surfaces with zero Ql
 
 // 3. Brand assets & logo references
 for (const asset of [
-  'public/brand/favicon.svg',
-  'public/brand/quiznurse-symbol.svg',
-  'public/brand/quiznurse-logo-light.svg',
-  'public/brand/quiznurse-logo-dark.svg',
-  'public/logo/logo.png',
-  'public/logo/logo-dark.png',
-  'public/favicons/favicon.png',
+  'public/logo/QuizNurse-logo.jpg',
+  'public/icons/favicon.svg',
+  'public/brand/quiznurse-symbol.png',
+  'public/brand/quiznurse-logo-full.png',
+  'public/brand/quiznurse-logo-light-bg.png',
+  'public/brand/quiznurse-logo-dark-bg.png',
+  'public/icons/apple-touch-icon.png',
 ]) {
   const full = fs.existsSync(path.join(webRoot, asset))
     ? path.join(webRoot, asset)
@@ -66,8 +66,8 @@ for (const asset of [
   assert.ok(fs.existsSync(full) && fs.statSync(full).size > 100, `Missing or empty brand asset: ${asset}`);
 }
 const seoHeaderSrc = read('components/common/SeoHeader.tsx');
-assert.match(seoHeaderSrc, /\/brand\/favicon\.svg/);
-console.log('[PASS] 3. QuizNurse SVG and PNG brand assets verified and wired in SeoHeader');
+assert.match(seoHeaderSrc, /\/icons\/favicon\.svg/);
+console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in SeoHeader');
 
 // 4. All 6 program dashboards & 48 livexam routes use QuizNurse branding and zero "Qlex Nursing" copyright
 const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'nclex-pn', 'nclex-rn', 'rn-nursing'];
@@ -78,11 +78,11 @@ for (const prog of programs) {
   assert.match(footerSrc, /QuizNurse\. All rights reserved\./, `Footer for ${prog} must display QuizNurse copyright`);
 
   const navSrc = read(`app/dashboards/${prog}/includes/navbar/Navbar.tsx`);
-  assert.match(navSrc, /\/brand\/quiznurse-symbol\.svg/, `Dashboard Navbar for ${prog} must use /brand/quiznurse-symbol.svg`);
+  assert.match(navSrc, /\/brand\/quiznurse-symbol\.png/, `Dashboard Navbar for ${prog} must use /brand/quiznurse-symbol.png`);
 
   for (const theme of themes) {
     const upperNav = read(`app/web/(livexams)/${prog}/vista/exam/(layout)/${theme}/partials/UpperStickyNavBar.tsx`);
-    assert.match(upperNav, /\/brand\/quiznurse-symbol\.svg/, `UpperStickyNavBar for ${prog}/${theme} must use /brand/quiznurse-symbol.svg`);
+    assert.match(upperNav, /\/brand\/quiznurse-symbol\.png/, `UpperStickyNavBar for ${prog}/${theme} must use /brand/quiznurse-symbol.png`);
   }
 }
 console.log('[PASS] 4. All 6 program dashboards and all 48 examination theme headers/footers use QuizNurse branding');

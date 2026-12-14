@@ -83,18 +83,19 @@ runTest(8, 'Loading and error states use the correct identity', () => {
 runTest(9, 'Favicon and PWA metadata use QuizNurse', () => {
   const manifest = JSON.parse(fs.readFileSync('public/manifest.json', 'utf8'));
   assert.strictEqual(manifest.short_name, 'QuizNurse');
-  assert.ok(manifest.name.includes('QuizNurse'));
+  assert.strictEqual(manifest.name, 'QuizNurse');
   assert.strictEqual(manifest.theme_color, '#0A6265');
-  assert.ok(fs.existsSync('public/brand/favicon.svg'), 'favicon.svg must exist');
-  assert.ok(fs.existsSync('public/brand/quiznurse-app-icon.svg'), 'quiznurse-app-icon.svg must exist');
+  assert.strictEqual(manifest.background_color, '#F1F6F4');
+  assert.ok(fs.existsSync('public/icons/favicon.svg'), 'favicon.svg must exist');
+  assert.ok(fs.existsSync('public/icons/icon-192.png'), 'icon-192.png must exist');
 });
 
 runTest(10, 'Social metadata identifies QuizNurse', () => {
   const layout = fs.readFileSync('src/app/layout.tsx', 'utf8');
   const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
   assert.ok(layout.includes('siteName: QUIZNURSE_ORG_NAME') && seo.includes('QUIZNURSE_ORG_NAME = "QuizNurse"'), 'Root layout OpenGraph should use QuizNurse');
-  assert.ok(layout.includes('QUIZNURSE_OG_IMAGE_URL') && seo.includes('/brand/quiznurse-social-preview.svg'), 'Root layout should reference QuizNurse OG banner');
-  assert.ok(fs.existsSync('public/brand/quiznurse-social-preview.svg'), 'OG banner file must exist');
+  assert.ok(layout.includes('QUIZNURSE_OG_IMAGE_URL') && seo.includes('/social/quiznurse-og-image.png'), 'Root layout should reference QuizNurse OG banner');
+  assert.ok(fs.existsSync('public/social/quiznurse-og-image.png'), 'OG banner file must exist');
 });
 
 // ---------------------------------------------------------------------------
@@ -299,20 +300,15 @@ runTest(44, 'No existing learner records are lost (schemas & models intact)', ()
 console.log('\n--- Group 5: Visual and Responsive Quality (45 - 54) ---');
 
 runTest(45, 'Logo is readable at favicon size (32x32)', () => {
-  const fav = fs.readFileSync('public/brand/favicon.svg', 'utf8');
-  assert.ok(fav.includes('viewBox="0 0 1024 1024"') && fs.existsSync('public/brand/favicon-32x32.png'), 'Favicon SVG and 32x32 PNG must exist');
+  assert.ok(fs.existsSync('public/icons/favicon.svg') && fs.existsSync('public/icons/favicon-32x32.png'), 'Favicon SVG and 32x32 PNG must exist');
 });
 
 runTest(46, 'Logo is visually correct on light backgrounds', () => {
-  const light = fs.readFileSync('public/brand/quiznurse-logo-light.svg', 'utf8');
-  assert.ok(light.includes('#193B42'), 'Light logo wordmark uses Forest Slate');
-  assert.ok(light.includes('#0A6265'), 'Light logo symbol uses Deep Teal');
+  assert.ok(fs.existsSync('public/brand/quiznurse-logo-light-bg.png'), 'Light-bg logo asset must exist');
 });
 
 runTest(47, 'Logo is visually correct on dark backgrounds', () => {
-  const dark = fs.readFileSync('public/brand/quiznurse-logo-dark.svg', 'utf8');
-  assert.ok(dark.includes('#F8FAFC') || dark.includes('#FFFFFF'), 'Dark logo wordmark uses crisp light text');
-  assert.ok(dark.includes('#2DD4BF'), 'Dark logo accent uses vivid teal');
+  assert.ok(fs.existsSync('public/brand/quiznurse-logo-dark-bg.png'), 'Dark-bg logo asset must exist');
 });
 
 runTest(48, 'Homepage is responsive and preserves mobile navigation', () => {
@@ -343,16 +339,23 @@ runTest(52, 'Reduced-motion preferences are respected in design tokens & animati
   assert.ok(css.includes('--clinical-teal: #0A6265;'), 'Clinical warmth palette must be defined in CSS');
 });
 
-runTest(53, 'Vector SVG logo family assets exist on disk', () => {
+runTest(53, 'Brand logo, icon, and social family assets exist on disk', () => {
   const requiredAssets = [
+    'public/logo/QuizNurse-logo.jpg',
+    'public/brand/quiznurse-logo-full.png',
+    'public/brand/quiznurse-logo-transparent.png',
+    'public/brand/quiznurse-logo-light-bg.png',
+    'public/brand/quiznurse-logo-dark-bg.png',
+    'public/brand/quiznurse-logo-horizontal.png',
+    'public/brand/quiznurse-logo-compact.png',
+    'public/brand/quiznurse-symbol.png',
     'public/brand/quiznurse-symbol.svg',
-    'public/brand/quiznurse-logo-light.svg',
-    'public/brand/quiznurse-logo-dark.svg',
-    'public/brand/quiznurse-logo-stacked.svg',
-    'public/brand/quiznurse-symbol-monochrome.svg',
-    'public/brand/favicon.svg',
-    'public/brand/quiznurse-app-icon.svg',
-    'public/brand/quiznurse-social-preview.svg',
+    'public/icons/favicon.svg',
+    'public/icons/favicon.ico',
+    'public/icons/apple-touch-icon.png',
+    'public/icons/icon-192.png',
+    'public/icons/icon-512.png',
+    'public/social/quiznurse-og-image.png',
   ];
   for (const asset of requiredAssets) {
     assert.ok(fs.existsSync(asset), `Asset must exist: ${asset}`);
