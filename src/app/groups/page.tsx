@@ -110,7 +110,7 @@ export default function StudyGroupsPage() {
   };
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground min-h-screen">
         {/* Toast */}
         {toastMessage && (

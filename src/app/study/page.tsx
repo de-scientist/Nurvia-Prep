@@ -90,7 +90,7 @@ export default function StudyHubLandingPage() {
   );
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground">
         {/* Header Hero */}
         <section className="border-b border-border bg-gradient-to-b from-surface/80 via-background to-background py-16 sm:py-20">

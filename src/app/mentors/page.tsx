@@ -91,7 +91,7 @@ export default function MentorsPage() {
   };
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground min-h-screen">
         {toastMessage && (
           <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-brand-teal px-4 py-3 text-xs font-semibold text-white shadow-xl flex items-center gap-2">

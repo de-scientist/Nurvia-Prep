@@ -73,7 +73,7 @@ export default async function StudyGuideSubjectHubPage({
   ]);
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <JsonLdScript data={breadcrumbJsonLd} />
       <ArticleJsonLd
         headline={`${subject.title} Nursing Study Guide`}

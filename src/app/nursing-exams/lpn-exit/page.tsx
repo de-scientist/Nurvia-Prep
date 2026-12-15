@@ -92,7 +92,7 @@ export default function LpnExitExamsPage() {
   ];
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

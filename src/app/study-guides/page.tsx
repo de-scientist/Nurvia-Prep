@@ -450,7 +450,7 @@ function StudyGuidesContent() {
 
 export default function StudyGuidesPage() {
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <React.Suspense
         fallback={
           <div className="flex min-h-[60vh] items-center justify-center">

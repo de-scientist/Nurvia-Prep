@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import Navbar from "@/app/(web)/includes/navbar";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { FloatingSupportButton } from "@/components/support/NavbarSupportMessaging";
+import { useOptionalAuth } from "@/components/auth/auth-provider";
+import { LearnerShell } from "@/components/layout/learner-shell";
 
 const PublicShellPresenceContext = React.createContext(false);
 
@@ -26,6 +29,12 @@ export function PublicShellPresenceProvider({
 
 interface PublicShellProps {
   children: React.ReactNode;
+  /**
+   * When true, authenticated learners (and superadmins) retain the LearnerShell
+   * sidebar and authenticated navigation while unauthenticated visitors see the
+   * public Navbar and SiteFooter. NCLEX routes are always excluded.
+   */
+  learnerSidebar?: boolean;
 }
 
 /**
@@ -34,10 +43,28 @@ interface PublicShellProps {
  * theme toggle, and auth-aware account navigation), main content, SiteFooter,
  * and support messaging trigger.
  */
-export function PublicShell({ children }: PublicShellProps) {
+export function PublicShell({ children, learnerSidebar = false }: PublicShellProps) {
   const hasOuterPublicShell = React.useContext(PublicShellPresenceContext);
+  const optionalAuth = useOptionalAuth();
+  const pathname = usePathname();
+
   if (hasOuterPublicShell) {
     return <>{children}</>;
+  }
+
+  const isNclexRoute = Boolean(
+    pathname && (pathname === "/nclex" || pathname.startsWith("/nclex/"))
+  );
+  const role = optionalAuth?.user?.role?.trim().toLowerCase() ?? "";
+  const shouldUseLearnerShell =
+    learnerSidebar &&
+    !isNclexRoute &&
+    optionalAuth?.status === "authenticated" &&
+    Boolean(optionalAuth.user) &&
+    (role === "learner" || role === "superadmin");
+
+  if (shouldUseLearnerShell) {
+    return <LearnerShell allowPublic>{children}</LearnerShell>;
   }
 
   return (

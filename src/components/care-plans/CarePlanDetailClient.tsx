@@ -52,7 +52,7 @@ export function CarePlanDetailClient({ plan, relatedPlans }: CarePlanDetailClien
   };
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-10 space-y-6">
         <Link
           href="/care-plans"

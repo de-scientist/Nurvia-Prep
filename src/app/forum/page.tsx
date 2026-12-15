@@ -251,7 +251,7 @@ function ForumContent() {
     }
   }
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground min-h-screen">
         {/* Toast Alert */}
         {toastMessage && (

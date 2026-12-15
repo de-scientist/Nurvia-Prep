@@ -70,7 +70,7 @@ export default function CarePlansPage() {
   }, [plans, selectedSystem, selectedLetter, search]);
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground">
         {/* Header Hero */}
         <section className="border-b border-border bg-gradient-to-b from-surface/80 to-background py-14 sm:py-18">

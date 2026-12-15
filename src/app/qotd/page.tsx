@@ -153,7 +153,7 @@ export default function QotdPage() {
     : null;
 
   return (
-    <PublicShell>
+    <PublicShell learnerSidebar>
       <div className="bg-background text-foreground min-h-screen">
         {/* Header Hero */}
         <section className="border-b border-border bg-gradient-to-b from-surface/80 via-background to-background py-10 sm:py-14">
