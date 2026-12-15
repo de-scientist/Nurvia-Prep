@@ -13,6 +13,11 @@ import {
   lexmaCastoRequest,
 } from '@/lib/lexmacasto/client';
 import { buildStrataEndpointPath } from '@/lib/lexmacasto/contracts';
+import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import {
+  extractEntitledPathwaysFromStatus,
+  filterAttemptsByEntitlements,
+} from '@/lib/analytics/performance-visibility';
 
 interface LexmaCastoExamResultRaw {
   id?: string | number;
@@ -334,11 +339,32 @@ export async function GET(request: NextRequest) {
       return (b.attemptNumber ?? 0) - (a.attemptNumber ?? 0);
     });
 
+    const entitlementAware = request.nextUrl.searchParams.get('entitlementAware') === 'true';
+    let finalAttempts = merged;
+    if (entitlementAware && learner.role !== 'Superadmin') {
+      try {
+        const subCheck = await verifyLearnerEntitlement({
+          session: learner.session,
+          mode: 'Exam',
+          siteMeta,
+          isSuperadmin: false,
+          isEmailVerified: learner.emailVerified !== false,
+        });
+        const entitledPathways = extractEntitledPathwaysFromStatus({
+          entitlements: subCheck.entitlements,
+          activeSubscriptions: subCheck.activeSubscriptions,
+        });
+        finalAttempts = filterAttemptsByEntitlements(merged, entitledPathways);
+      } catch {
+        // Preserve attempts on transient entitlement check failure
+      }
+    }
+
     return NextResponse.json(
       {
         success: true,
         message: 'OK',
-        data: merged,
+        data: finalAttempts,
       },
       { headers: NO_STORE_HEADERS }
     );

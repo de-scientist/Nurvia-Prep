@@ -14,12 +14,16 @@ import {
   computePerformanceSummary,
   normalizeTrackLabel,
 } from "@/lib/analytics/performance-analytics";
+import {
+  extractEntitledPathwaysFromStatus,
+  filterAttemptsByEntitlements,
+  type PerformancePathway,
+} from "@/lib/analytics/performance-visibility";
 import { ScoreProgressionChart } from "@/components/analytics/ScoreProgressionChart";
 import { CategoryPerformanceChart } from "@/components/analytics/CategoryPerformanceChart";
 import { AnswerBreakdownChart } from "@/components/analytics/AnswerBreakdownChart";
 import { AttemptHistoryChart } from "@/components/analytics/AttemptHistoryChart";
 import {
-  AlertCircle,
   Award,
   BarChart3,
   CheckCircle2,
@@ -28,41 +32,10 @@ import {
   TrendingUp,
 } from "lucide-react";
 
-type AuthoritativePathway = "RN" | "PN_LPN";
-
-function resolveAuthoritativePathwayFromToken(raw?: string | null): AuthoritativePathway | null {
-  if (!raw || typeof raw !== "string") return null;
-  const normalized = raw.trim().toLowerCase();
-  if (!normalized) return null;
-  if (
-    normalized === "pn_lpn" ||
-    normalized === "pn_exit" ||
-    normalized === "lpn" ||
-    normalized === "pn" ||
-    normalized.includes("lpn") ||
-    normalized.endsWith("-pn") ||
-    normalized.endsWith("_pn")
-  ) {
-    return "PN_LPN";
-  }
-  if (
-    normalized === "rn" ||
-    normalized === "rn_exit" ||
-    normalized.includes("rn-nursing") ||
-    normalized.includes("rn_nursing") ||
-    normalized.endsWith("-rn") ||
-    normalized.endsWith("_rn")
-  ) {
-    return "RN";
-  }
-  return null;
-}
-
 export default function PerformancePage() {
-  const { status: authStatus, user } = useAuth();
+  const { status: authStatus } = useAuth();
   const [attempts, setAttempts] = React.useState<ExamAttemptSummaryDto[]>([]);
-  const [authoritativePathway, setAuthoritativePathway] = React.useState<AuthoritativePathway | null>(null);
-  const [pathwayResolved, setPathwayResolved] = React.useState(false);
+  const [entitledPathways, setEntitledPathways] = React.useState<PerformancePathway[]>([]);
   const [historyStatusFilter, setHistoryStatusFilter] = React.useState<"All" | "Completed" | "InProgress">("All");
   const [historySubjectFilter, setHistorySubjectFilter] = React.useState<string>("All");
   const [historyVisibleCount, setHistoryVisibleCount] = React.useState<number>(10);
@@ -77,52 +50,40 @@ export default function PerformancePage() {
       setLoading(true);
       setError(null);
 
-      // 1. Resolve authoritative pathway from authenticated learner profile / account context
-      const userPathwayToken = (user as { pathway?: string | null } | null)?.pathway ?? null;
-      let resolved: AuthoritativePathway | null =
-        resolveAuthoritativePathwayFromToken(userPathwayToken) ??
-        resolveAuthoritativePathwayFromToken(user?.dashboardName);
-
-      // 2. If profile lacks explicit pathway token, check authoritative subscription status
-      if (!resolved && authStatus === "authenticated") {
+      // 1. Resolve authoritative entitlements strictly from backend subscription status
+      let resolvedPathways: PerformancePathway[] = [];
+      if (authStatus === "authenticated") {
         try {
           const subStatus = await fetchSubscriptionStatus();
-          if (subStatus.subscribedPathway === "RN" || subStatus.subscribedPathway === "PN_LPN") {
-            resolved = subStatus.subscribedPathway;
-          } else if (
-            Array.isArray(subStatus.activeSubscriptions) &&
-            subStatus.activeSubscriptions.length > 0
-          ) {
-            for (const sub of subStatus.activeSubscriptions) {
-              const fromCode = resolveAuthoritativePathwayFromToken(sub.programCode);
-              if (fromCode) {
-                resolved = fromCode;
-                break;
-              }
-              const fromPathways = sub.pathways
-                ?.map((p) => resolveAuthoritativePathwayFromToken(p))
-                .find((p): p is AuthoritativePathway => p !== null);
-              if (fromPathways) {
-                resolved = fromPathways;
-                break;
-              }
-            }
-          }
+          resolvedPathways = extractEntitledPathwaysFromStatus(subStatus);
         } catch {
-          // Do not infer pathway from attempt history if authoritative resolution fails
+          // On transient failure, fall back to server-filtered attempts response
         }
       }
 
       if (!active) return;
-      setAuthoritativePathway(resolved);
-      setPathwayResolved(true);
+      setEntitledPathways(resolvedPathways);
 
-      const response = await nurviaApi.getAttemptHistory({ fetchAll: true });
-      if (!active) return;
-      if (response.success) {
-        setAttempts(response.data || []);
-      } else {
-        setError(response.message || "Unable to load saved performance records.");
+      try {
+        const res = await fetch("/api/attempts/history?fetchAll=true&entitlementAware=true", {
+          cache: "no-store",
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!active) return;
+        if (res.ok && json?.success) {
+          setAttempts(Array.isArray(json.data) ? json.data : []);
+        } else {
+          setError(json?.message || "Unable to load saved performance records.");
+        }
+      } catch {
+        if (!active) return;
+        const response = await nurviaApi.getAttemptHistory({ fetchAll: true });
+        if (!active) return;
+        if (response.success) {
+          setAttempts(response.data || []);
+        } else {
+          setError(response.message || "Unable to load saved performance records.");
+        }
       }
       setLoading(false);
     }
@@ -131,23 +92,19 @@ export default function PerformancePage() {
     return () => {
       active = false;
     };
-  }, [authStatus, user]);
+  }, [authStatus]);
 
-  const filteredAttempts = React.useMemo(() => {
-    if (!authoritativePathway) return [];
-    return attempts.filter((a) => {
-      const normalized = normalizeTrackLabel(a.pathway, a.examTitle);
-      if (authoritativePathway === "RN") {
-        return normalized === "RN Track" || normalized === "RN Exit" || a.pathway === "RN" || a.pathway === "RN_Exit";
-      }
-      return (
-        normalized === "PN / LPN Track" ||
-        normalized === "PN / LPN Exit" ||
-        a.pathway === "PN_LPN" ||
-        a.pathway === "PN_Exit"
-      );
-    });
-  }, [attempts, authoritativePathway]);
+  const filteredAttempts = React.useMemo(
+    () => filterAttemptsByEntitlements(attempts, entitledPathways),
+    [attempts, entitledPathways]
+  );
+
+  const authoritativePathway: PerformancePathway | "BOTH" | null =
+    entitledPathways.length === 2
+      ? "BOTH"
+      : entitledPathways.length === 1
+        ? entitledPathways[0]
+        : null;
 
   const summary = React.useMemo(
     () => computePerformanceSummary(filteredAttempts),
@@ -209,29 +166,40 @@ export default function PerformancePage() {
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-4">
           <div className="space-y-2">
             <Badge variant="teal">
-              {authoritativePathway === "PN_LPN"
-                ? "LPN Performance Intelligence"
-                : authoritativePathway === "RN"
-                  ? "RN Performance Intelligence"
-                  : "Performance Intelligence"}
+              {authoritativePathway === "BOTH"
+                ? "RN & LPN Performance Intelligence"
+                : authoritativePathway === "PN_LPN"
+                  ? "LPN Performance Intelligence"
+                  : authoritativePathway === "RN"
+                    ? "RN Performance Intelligence"
+                    : "All Pathways Performance"}
             </Badge>
             <h1 className="font-brand text-2xl font-bold text-foreground sm:text-3xl">
               Clinical Performance &amp; Analytics
             </h1>
             <p className="max-w-2xl text-sm text-foreground-secondary">
-              {authoritativePathway === "PN_LPN"
-                ? "Every score, pass rate, and domain metric below is scoped to your authoritative LPN examination records."
-                : authoritativePathway === "RN"
-                  ? "Every score, pass rate, and domain metric below is scoped to your authoritative RN examination records."
-                  : "Every score, pass rate, and domain metric below is calculated from your authoritative learner pathway records."}
+              {authoritativePathway === "BOTH"
+                ? "Showing performance across your entitled RN and LPN pathways."
+                : authoritativePathway === "PN_LPN"
+                  ? "Every score, pass rate, and domain metric below is scoped to your authoritative LPN subscription."
+                  : authoritativePathway === "RN"
+                    ? "Every score, pass rate, and domain metric below is scoped to your authoritative RN subscription."
+                    : "Showing all your personal examination attempts and historical records across pathways."}
             </p>
           </div>
 
-          {authoritativePathway && (
-            <div className="inline-flex items-center rounded-full border border-brand-teal/30 bg-brand-teal/10 px-3.5 py-1.5 text-xs font-semibold text-brand-teal">
-              {authoritativePathway === "PN_LPN" ? "LPN Pathway" : "RN Pathway"}
-            </div>
-          )}
+          <div
+            data-testid="performance-pathway-badge"
+            className="inline-flex items-center rounded-full border border-brand-teal/30 bg-brand-teal/10 px-3.5 py-1.5 text-xs font-semibold text-brand-teal"
+          >
+            {authoritativePathway === "BOTH"
+              ? "RN & LPN Entitled"
+              : authoritativePathway === "PN_LPN"
+                ? "LPN Pathway"
+                : authoritativePathway === "RN"
+                  ? "RN Pathway"
+                  : "All Pathways (Unsubscribed View)"}
+          </div>
         </header>
 
         {error && (
@@ -249,28 +217,6 @@ export default function PerformancePage() {
               <Card key={i} className="h-28 animate-pulse p-5" />
             ))}
           </div>
-        ) : pathwayResolved && !authoritativePathway && !error ? (
-          <Card className="p-6 sm:p-8 text-center space-y-3">
-            <AlertCircle className="h-8 w-8 text-amber-600 mx-auto" />
-            <h2 className="font-brand text-lg font-bold text-foreground">
-              Learner Pathway Unavailable
-            </h2>
-            <p className="text-xs sm:text-sm text-foreground-secondary max-w-lg mx-auto">
-              Your authoritative nursing pathway (RN or LPN) could not be resolved from your account profile or active subscription. Cross-pathway history is not displayed.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2 pt-2">
-              <Link href="/learner/account">
-                <Button size="sm" variant="outline" className="text-xs">
-                  View Account Profile
-                </Button>
-              </Link>
-              <Link href="/learner/subscription">
-                <Button size="sm" className="text-xs bg-brand-teal hover:bg-brand-tealDark text-white">
-                  Manage Subscription
-                </Button>
-              </Link>
-            </div>
-          </Card>
         ) : (
           !error && (
             <>

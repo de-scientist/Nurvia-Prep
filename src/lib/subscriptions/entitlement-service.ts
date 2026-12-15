@@ -31,6 +31,8 @@ export interface ActiveSubscriptionSummary {
   currency?: string | null;
   validFrom?: string | null;
   expiresAt?: string | null;
+  autoRenew?: boolean;
+  isCancelledPendingExpiry?: boolean;
   grantsTutor: boolean;
   grantsExam: boolean;
   pathways: string[];
@@ -81,12 +83,25 @@ export function evaluatePackagesForLearner(
     const evaluated = evaluatePackageRecordEntitlements(pkg);
 
     for (const sub of userSubs) {
+      const rawStatusLower = String(sub.subscriptionStatus || sub.status || '').trim().toLowerCase();
+      const rawPaidLower = String(sub.subscriptionHasPaid || '').trim().toLowerCase();
       const status = normalizeSubStatus(sub.subscriptionStatus || sub.status, sub.subscriptionHasPaid);
       const validUntil = sub.validUntil || sub.expiresAt || sub.expiresAtUtc || null;
       const parsedExpiry = validUntil ? new Date(validUntil).getTime() : NaN;
       const isDateExpired = Number.isFinite(parsedExpiry) ? parsedExpiry < nowMs : false;
+      const isRevokedOrRefunded =
+        rawStatusLower === 'revoked' ||
+        rawPaidLower === 'refunded' ||
+        rawPaidLower === 'disputed' ||
+        rawPaidLower === 'false' ||
+        rawPaidLower === 'no';
+      const isCancelledWithPaidTimeRemaining =
+        status === 'Cancelled' &&
+        !isRevokedOrRefunded &&
+        Number.isFinite(parsedExpiry) &&
+        !isDateExpired;
 
-      if (status === 'Active' && !isDateExpired) {
+      if ((status === 'Active' && !isDateExpired) || isCancelledWithPaidTimeRemaining) {
         activeSubscriptions.push({
           packageId: pkg.id,
           packageGuidId: pkg.guidId,
@@ -99,6 +114,8 @@ export function evaluatePackagesForLearner(
           currency: pkg.currency || 'USD',
           validFrom: sub.validFrom || null,
           expiresAt: validUntil,
+          autoRenew: !isCancelledWithPaidTimeRemaining,
+          isCancelledPendingExpiry: isCancelledWithPaidTimeRemaining,
           grantsTutor: evaluated.grantsTutor,
           grantsExam: evaluated.grantsExam,
           pathways: evaluated.pathways,
