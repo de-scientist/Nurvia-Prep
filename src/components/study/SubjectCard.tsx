@@ -190,7 +190,7 @@ export function SubjectCard({
             type="button"
             onClick={() => selectPathway(defaultTargetPathway)}
             title={`View Examinations: ${subject.title}`}
-            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-normal leading-snug text-brand-tealDark dark:text-teal-300 break-words transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
+            className="w-full text-center font-brand text-xs sm:text-sm md:text-base font-bold leading-snug text-brand-tealDark dark:text-teal-300 break-words transition-colors hover:text-brand-teal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded-sm"
           >
             {splitSubjectTitlePathway(subject.title).map((seg, idx) =>
               seg.isPathwayLabel ? (
@@ -242,7 +242,7 @@ export function SubjectCard({
                 : `${rnLabel} · ${metrics.rnExamCount} ${metrics.rnExamCount === 1 ? "exam" : "exams"}`
             }
             className={cn(
-              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
+              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
               !showBothButtons && "max-w-[220px] justify-self-center",
               isRnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
@@ -251,7 +251,23 @@ export function SubjectCard({
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="min-w-0 break-words sm:truncate">{metrics.rnExamCount > 0 ? `${rnLabel} · ${metrics.rnExamCount} ${metrics.rnExamCount === 1 ? "exam" : "exams"}` : `No ${rnLabel} exams`}</span>
+            <span className="min-w-0 break-words sm:truncate">
+              {metrics.rnExamCount > 0 ? (
+                <>
+                  <strong className="font-bold">{rnLabel}</strong>
+                  <span className="font-normal">
+                    {" · "}
+                    {metrics.rnExamCount} {metrics.rnExamCount === 1 ? "exam" : "exams"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-normal">No </span>
+                  <strong className="font-bold">{rnLabel}</strong>
+                  <span className="font-normal"> exams</span>
+                </>
+              )}
+            </span>
             {!isRnDisabled && (
               <ArrowRight
                 className={cn(
@@ -279,7 +295,7 @@ export function SubjectCard({
                 : `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}`
             }
             className={cn(
-              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-semibold leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
+              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
               !showBothButtons && "max-w-[220px] justify-self-center",
               isLpnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
@@ -288,7 +304,23 @@ export function SubjectCard({
                   : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
             )}
           >
-            <span className="min-w-0 break-words sm:truncate">{metrics.pnExamCount > 0 ? `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}` : `No ${lpnLabel} exams`}</span>
+            <span className="min-w-0 break-words sm:truncate">
+              {metrics.pnExamCount > 0 ? (
+                <>
+                  <strong className="font-bold">{lpnLabel}</strong>
+                  <span className="font-normal">
+                    {" · "}
+                    {metrics.pnExamCount} {metrics.pnExamCount === 1 ? "exam" : "exams"}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-normal">No </span>
+                  <strong className="font-bold">{lpnLabel}</strong>
+                  <span className="font-normal"> exams</span>
+                </>
+              )}
+            </span>
             {!isLpnDisabled && (
               <ArrowRight
                 className={cn(

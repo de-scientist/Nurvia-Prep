@@ -204,7 +204,7 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
       <button
         ref={triggerRef}
         type="button"
-        aria-label="Open account menu"
+        aria-label={user?.name ? `Open account menu for ${user.name}` : "Open account menu"}
         aria-haspopup="menu"
         aria-controls={open ? menuId : undefined}
         aria-expanded={open}
@@ -212,12 +212,9 @@ export function UserAccountMenu({ avatarUrl }: UserAccountMenuProps) {
           setOpen((current) => !current);
           setSignOutError(null);
         }}
-        className="flex items-center gap-2 rounded-full border border-border bg-background p-1.5 pr-3 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="flex items-center gap-1.5 rounded-full border border-border bg-background p-1 pr-2 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <UserAvatar name={user?.name} avatarUrl={avatarUrl} size="sm" />
-        <span className="hidden max-w-36 truncate text-left text-xs font-semibold sm:block">
-          {user?.name || "My Account"}
-        </span>
         <ChevronDown
           size={15}
           className={`text-muted-foreground transition-transform ${
