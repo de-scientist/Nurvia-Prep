@@ -7,7 +7,6 @@ import {
   X,
   RefreshCw,
   Search,
-  MessageSquarePlus,
   MessageSquareText,
   Send,
   Star,
@@ -15,13 +14,15 @@ import {
   Mail,
   MailOpen,
   Inbox,
-  ArrowLeft,
   ExternalLink,
   CheckCircle2,
   AlertCircle,
   Loader2,
   Headphones,
   LogIn,
+  ChevronDown,
+  ChevronUp,
+  ListFilter,
 } from "lucide-react";
 import { useOptionalAuth } from "@/components/auth/auth-provider";
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
@@ -63,6 +64,55 @@ function formatShortDate(dateStr?: string | null): string {
   });
 }
 
+function formatMessageTimestamp(dateStr?: string | null): string {
+  if (!dateStr) return "—";
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return "—";
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+  if (sameDay) {
+    return d.toLocaleTimeString(undefined, {
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  }
+  return `${formatShortDate(dateStr)} · ${d.toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+  })}`;
+}
+
+function getConversationSortTime(item: HeedMessageItem): number {
+  const raw = item.respondedAt || item.updatedAt || item.createdAt;
+  if (!raw) return 0;
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+export function getConversationKey(item: HeedMessageItem): string {
+  return item.guidId || String(item.id);
+}
+
+export function selectMostRecentConversation(
+  items: HeedMessageItem[]
+): HeedMessageItem | null {
+  if (!items || items.length === 0) return null;
+  let best = items[0];
+  let bestTime = getConversationSortTime(best);
+  for (let i = 1; i < items.length; i += 1) {
+    const candidate = items[i];
+    const t = getConversationSortTime(candidate);
+    if (t > bestTime) {
+      best = candidate;
+      bestTime = t;
+    }
+  }
+  return best;
+}
+
 function StatusBadge({ status }: { status?: string | null }) {
   const norm = (status || "").toLowerCase();
   const classes =
@@ -75,7 +125,7 @@ function StatusBadge({ status }: { status?: string | null }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0",
         classes
       )}
     >
@@ -133,7 +183,11 @@ export function FloatingSupportButton() {
   );
 }
 
-export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenForOpenEvent?: boolean }) {
+export function NavbarSupportMessaging({
+  listenForOpenEvent = false,
+}: {
+  listenForOpenEvent?: boolean;
+}) {
   const [isOpen, setIsOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
@@ -201,10 +255,12 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
     }
   }, [debouncedSearch, isAuthenticated, setMessageSearch]);
 
-  // Composer state for starting a new conversation
-  const [showComposer, setShowComposer] = React.useState(false);
+  // Always-visible composer state
+  const [showOptions, setShowOptions] = React.useState(false);
   const [composerSubject, setComposerSubject] = React.useState("");
-  const [composerCategory, setComposerCategory] = React.useState<string>(SUPPORT_CATEGORIES[0]);
+  const [composerCategory, setComposerCategory] = React.useState<string>(
+    SUPPORT_CATEGORIES[0]
+  );
   const [composerMessage, setComposerMessage] = React.useState("");
   const [guestEmail, setGuestEmail] = React.useState("");
   const [guestPhone, setGuestPhone] = React.useState("");
@@ -212,18 +268,64 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
   const [composerError, setComposerError] = React.useState<string | null>(null);
   const [composerSuccess, setComposerSuccess] = React.useState<string | null>(null);
 
-  // Active detail view for opening a conversation thread
-  const [selectedConversationId, setSelectedConversationId] = React.useState<string | null>(null);
-  const [replyText, setReplyText] = React.useState("");
-  const [sendingReply, setSendingReply] = React.useState(false);
-  const [replyFeedback, setReplyFeedback] = React.useState<string | null>(null);
+  // Selected conversation & conversation-switcher state
+  const [selectedConversationId, setSelectedConversationId] = React.useState<string | null>(
+    null
+  );
+  const [showConversationList, setShowConversationList] = React.useState(false);
+
+  // Derived conversation counts independent of currently selected filter tab
+  const counts = React.useMemo(() => {
+    return {
+      All: allMessages.length,
+      Unread: allMessages.filter((m) => m.clientReadStatus === "Unread").length,
+      Later: allMessages.filter((m) => m.clientReadStatus === "Later").length,
+      Starred: allMessages.filter((m) => m.clientReadStatus === "Starred").length,
+    };
+  }, [allMessages]);
+
+  const unreadCount = counts.Unread;
+
+  const visibleMessages = React.useMemo(() => {
+    const filtered = filterAndSearchSupportConversations(
+      allMessages,
+      activeTab,
+      debouncedSearch
+    );
+    return [...filtered].sort(
+      (a, b) => getConversationSortTime(b) - getConversationSortTime(a)
+    );
+  }, [allMessages, activeTab, debouncedSearch]);
+
+  // Automatically open the most recent conversation when conversations exist
+  React.useEffect(() => {
+    if (!isAuthenticated) {
+      setSelectedConversationId(null);
+      return;
+    }
+    if (visibleMessages.length === 0) {
+      setSelectedConversationId(null);
+      return;
+    }
+    const stillVisible =
+      selectedConversationId &&
+      visibleMessages.some((m) => getConversationKey(m) === selectedConversationId);
+    if (!stillVisible) {
+      const mostRecent = selectMostRecentConversation(visibleMessages);
+      if (mostRecent) {
+        setSelectedConversationId(getConversationKey(mostRecent));
+      }
+    }
+  }, [isAuthenticated, visibleMessages, selectedConversationId]);
 
   const selectedConversation = React.useMemo(
     () =>
       selectedConversationId
-        ? allMessages.find((m) => (m.guidId || String(m.id)) === selectedConversationId) ?? null
+        ? visibleMessages.find((m) => getConversationKey(m) === selectedConversationId) ??
+          allMessages.find((m) => getConversationKey(m) === selectedConversationId) ??
+          null
         : null,
-    [allMessages, selectedConversationId]
+    [visibleMessages, allMessages, selectedConversationId]
   );
 
   // Close popup when clicking outside
@@ -248,8 +350,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
     if (!listenForOpenEvent || typeof window === "undefined") return;
     function handleGlobalOpen() {
       setIsOpen((prev) => !prev);
-      setShowComposer(false);
-      setSelectedConversationId(null);
+      setShowConversationList(false);
     }
     window.addEventListener(OPEN_SUPPORT_MESSAGING_EVENT, handleGlobalOpen);
     return () => window.removeEventListener(OPEN_SUPPORT_MESSAGING_EVENT, handleGlobalOpen);
@@ -269,23 +370,6 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen]);
 
-  // Derived conversation counts independent of currently selected filter tab
-  const counts = React.useMemo(() => {
-    return {
-      All: allMessages.length,
-      Unread: allMessages.filter((m) => m.clientReadStatus === "Unread").length,
-      Later: allMessages.filter((m) => m.clientReadStatus === "Later").length,
-      Starred: allMessages.filter((m) => m.clientReadStatus === "Starred").length,
-    };
-  }, [allMessages]);
-
-  const unreadCount = counts.Unread;
-
-  const visibleMessages = React.useMemo(
-    () => filterAndSearchSupportConversations(allMessages, activeTab, debouncedSearch),
-    [allMessages, activeTab, debouncedSearch]
-  );
-
   const inboxStatusLabel = React.useMemo(() => {
     if (!isAuthenticated) return "Support Desk";
     if (isLoading && allMessages.length === 0) return "Syncing…";
@@ -300,14 +384,16 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
     return `/sign-in?returnTo=${encodeURIComponent(dest)}`;
   }, [pathname]);
 
-  const handleStartNew = () => {
-    setSelectedConversationId(null);
-    setShowComposer(true);
-    setComposerError(null);
-    setComposerSuccess(null);
+  const handleSelectConversation = (item: HeedMessageItem) => {
+    const keyId = getConversationKey(item);
+    setSelectedConversationId(keyId);
+    setShowConversationList(false);
+    if (item.clientReadStatus === "Unread") {
+      void updateStatus([item.guidId], "Read").then(() => refetch());
+    }
   };
 
-  const handleSendNewMessage = async (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
     setComposerError(null);
@@ -315,19 +401,25 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
 
     const text = composerMessage.trim();
     if (text.length < 10) {
-      setComposerError("Please enter at least 10 characters to describe your inquiry.");
+      setComposerError("Please enter at least 10 characters to describe your message.");
       return;
     }
 
-    const email = (currentUser?.email || guestEmail).trim();
+    const email = (currentUser?.email || selectedConversation?.email || guestEmail).trim();
     if (!email || !email.includes("@")) {
       setComposerError("A valid email address is required so our support team can reply.");
       return;
     }
 
     const cleanSubject = composerSubject.trim();
-    const formattedBody = cleanSubject ? `[Subject: ${cleanSubject}]\n\n${text}` : text;
-    const resolvedPhone = (currentUser?.phone || guestPhone).trim() || "+10000000000";
+    const formattedBody = cleanSubject
+      ? `[Subject: ${cleanSubject}]\n\n${text}`
+      : selectedConversation && !showOptions
+        ? `[Reply to "${selectedConversation.title || `Inquiry #${selectedConversation.id}`}" · Ref ${selectedConversation.guidId}]\n\n${text}`
+        : text;
+    const resolvedPhone =
+      (currentUser?.phone || selectedConversation?.phone || guestPhone).trim() ||
+      "+10000000000";
 
     setSubmitting(true);
     try {
@@ -335,13 +427,17 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
         ...(currentUser?.guidId ? { userGuidId: currentUser.guidId } : {}),
         email,
         phone: resolvedPhone,
-        category: composerCategory,
+        category: cleanSubject
+          ? composerCategory
+          : selectedConversation?.category || composerCategory,
         ...(cleanSubject ? { title: cleanSubject } : {}),
         message: formattedBody,
       });
 
       if (res?.error || res?.success === false) {
-        throw new Error(res.error ?? res.message ?? "Unable to submit message. Please try again.");
+        throw new Error(
+          res.error ?? res.message ?? "Unable to submit message. Please try again."
+        );
       }
 
       const confirmMsg = "Your message has been sent to our support team.";
@@ -349,6 +445,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
       feedback.success(confirmMsg, "Message Sent");
       setComposerSubject("");
       setComposerMessage("");
+      setShowOptions(false);
 
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event(HEED_STATUS_EVENT));
@@ -359,11 +456,10 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
       }
 
       setTimeout(() => {
-        setShowComposer(false);
         setComposerSuccess(null);
-      }, 1200);
+      }, 2500);
     } catch (err) {
-      const errMsg = err instanceof Error ? err.message : "Failed to send support inquiry.";
+      const errMsg = err instanceof Error ? err.message : "Failed to send support message.";
       setComposerError(errMsg);
       feedback.error(errMsg, "Support Submission Failed");
     } finally {
@@ -373,68 +469,26 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
 
   const handleToggleStar = async (item: HeedMessageItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    const nextStatus: ClientReadStatus = item.clientReadStatus === "Starred" ? "Read" : "Starred";
+    const nextStatus: ClientReadStatus =
+      item.clientReadStatus === "Starred" ? "Read" : "Starred";
     const ok = await updateStatus([item.guidId], nextStatus);
     if (ok) await refetch();
   };
 
   const handleToggleLater = async (item: HeedMessageItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    const nextStatus: ClientReadStatus = item.clientReadStatus === "Later" ? "Read" : "Later";
+    const nextStatus: ClientReadStatus =
+      item.clientReadStatus === "Later" ? "Read" : "Later";
     const ok = await updateStatus([item.guidId], nextStatus);
     if (ok) await refetch();
   };
 
   const handleToggleRead = async (item: HeedMessageItem, e: React.MouseEvent) => {
     e.stopPropagation();
-    const nextStatus: ClientReadStatus = item.clientReadStatus === "Unread" ? "Read" : "Unread";
+    const nextStatus: ClientReadStatus =
+      item.clientReadStatus === "Unread" ? "Read" : "Unread";
     const ok = await updateStatus([item.guidId], nextStatus);
     if (ok) await refetch();
-  };
-
-  const handleSendReply = async () => {
-    if (!selectedConversation || !replyText.trim() || sendingReply) return;
-    if (replyText.trim().length < 10) {
-      setReplyFeedback("Please enter at least 10 characters for your reply.");
-      return;
-    }
-
-    setSendingReply(true);
-    setReplyFeedback(null);
-
-    try {
-      const email = selectedConversation.email || currentUser?.email || "";
-      const phone = selectedConversation.phone || currentUser?.phone || "+10000000000";
-      const cleanReply = replyText.trim();
-      const body = `[Reply to "${selectedConversation.title}" · Ref ${selectedConversation.guidId}]\n\n${cleanReply}`;
-
-      const res = await submitSupportIssue({
-        ...(currentUser?.guidId ? { userGuidId: currentUser.guidId } : {}),
-        email,
-        phone,
-        category: selectedConversation.category || "Exam or Technical Issue",
-        message: body,
-      });
-
-      if (res?.error || res?.success === false) {
-        throw new Error(res.error ?? res.message ?? "Failed to send reply.");
-      }
-
-      setReplyFeedback("Reply delivered to support.");
-      feedback.success("Follow-up reply delivered to support.", "Reply Sent");
-      setReplyText("");
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new Event(HEED_STATUS_EVENT));
-      }
-      await refetch();
-      setTimeout(() => setReplyFeedback(null), 3000);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Failed to send reply.";
-      setReplyFeedback(msg);
-      feedback.error(msg, "Reply Failed");
-    } finally {
-      setSendingReply(false);
-    }
   };
 
   return (
@@ -448,8 +502,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
         aria-expanded={isOpen}
         onClick={() => {
           setIsOpen((prev) => !prev);
-          setShowComposer(false);
-          setSelectedConversationId(null);
+          setShowConversationList(false);
         }}
         aria-label={unreadCount > 0 ? `Message Support (${unreadCount} unread)` : "Message Support"}
         title="Message Support"
@@ -474,10 +527,10 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
           role="dialog"
           aria-modal="false"
           aria-label="Message Support"
-          className="fixed inset-x-2.5 top-15 z-50 mx-auto max-w-md sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[420px] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden flex flex-col text-foreground max-h-[84vh] sm:max-h-[620px]"
+          className="fixed inset-x-2.5 top-15 z-50 mx-auto max-w-md sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[420px] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden flex flex-col text-foreground max-h-[85dvh] sm:max-h-[640px]"
         >
           {/* Header */}
-          <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/50 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-4 py-3">
+          <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/50 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-4 py-3 shrink-0">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#0A6265]/12 text-[#0A6265] dark:text-teal-300">
                 <Headphones className="h-4 w-4" />
@@ -497,7 +550,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
                   </span>
                 </div>
                 <p className="text-[11px] text-foreground-secondary truncate">
-                  Conversations with our support team
+                  Direct messaging with QuizNurse Support
                 </p>
               </div>
             </div>
@@ -527,531 +580,534 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
             </div>
           </div>
 
-          {/* Subheader / Controls */}
-          <div className="p-3 bg-surface-muted/40 border-b border-border space-y-2.5">
-            {!showComposer && !selectedConversation && (
-              <button
-                type="button"
-                onClick={handleStartNew}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#0A6265] hover:bg-[#193B42] text-white py-2.5 px-3 text-xs font-bold shadow-2xs transition-colors"
+          {/* Filters & Search Bar (retained) */}
+          {isAuthenticated && (
+            <div className="px-3 pt-2.5 pb-2 bg-surface-muted/40 border-b border-border space-y-2 shrink-0">
+              <div
+                role="tablist"
+                aria-label="Conversation filters"
+                className="grid grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1"
               >
-                <MessageSquarePlus className="h-4 w-4" />
-                <span>Start A New Conversation</span>
-              </button>
-            )}
+                {(["All", "Unread", "Later", "Starred"] as SupportFilterTab[]).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab}
+                    onClick={() => {
+                      setActiveTab(tab);
+                    }}
+                    className={cn(
+                      "rounded-lg py-1.5 px-1 text-[11px] font-bold transition text-center truncate",
+                      activeTab === tab
+                        ? "bg-surface text-[#0A6265] dark:text-teal-300 shadow-2xs"
+                        : "text-foreground-secondary hover:text-foreground"
+                    )}
+                  >
+                    {tab}
+                    {counts[tab] > 0 ? ` (${counts[tab]})` : ""}
+                  </button>
+                ))}
+              </div>
 
-            {/* Filters & Search when authenticated and browsing list */}
-            {isAuthenticated && !showComposer && !selectedConversation && (
-              <>
-                <div
-                  role="tablist"
-                  aria-label="Conversation filters"
-                  className="grid grid-cols-4 gap-1 rounded-xl bg-surface-muted p-1"
-                >
-                  {(["All", "Unread", "Later", "Starred"] as SupportFilterTab[]).map((tab) => (
-                    <button
-                      key={tab}
-                      type="button"
-                      role="tab"
-                      aria-selected={activeTab === tab}
-                      onClick={() => setActiveTab(tab)}
-                      className={cn(
-                        "rounded-lg py-1.5 px-1 text-[11px] font-bold transition text-center truncate",
-                        activeTab === tab
-                          ? "bg-surface text-[#0A6265] dark:text-teal-300 shadow-2xs"
-                          : "text-foreground-secondary hover:text-foreground"
-                      )}
-                    >
-                      {tab}
-                      {counts[tab] > 0 ? ` (${counts[tab]})` : ""}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="relative">
+              <div className="flex items-center gap-1.5">
+                <div className="relative flex-1 min-w-0">
                   <Search className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-foreground-muted" />
                   <input
                     type="search"
                     value={searchInput}
                     onChange={(e) => setSearchInput(e.target.value)}
-                    placeholder="Search conversations by subject or content…"
+                    placeholder="Search conversations…"
                     aria-label="Search support conversations"
                     className="w-full rounded-xl border border-border bg-surface pl-8 pr-3 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
                   />
                 </div>
-              </>
-            )}
+                {allMessages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowConversationList((prev) => !prev)}
+                    aria-expanded={showConversationList}
+                    aria-label="Toggle conversation switcher"
+                    className={cn(
+                      "inline-flex h-8 shrink-0 items-center gap-1 rounded-xl border px-2.5 text-[11px] font-semibold transition",
+                      showConversationList
+                        ? "border-[#0A6265] bg-[#0A6265]/10 text-[#0A6265] dark:text-teal-300"
+                        : "border-border bg-surface text-foreground-secondary hover:text-foreground"
+                    )}
+                  >
+                    <ListFilter className="h-3.5 w-3.5" />
+                    <span>Threads ({visibleMessages.length})</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
 
-            {/* Back button when composing or viewing thread */}
-            {(showComposer || selectedConversation) && (
+          {/* Always-Visible Message Composer directly below filters and search */}
+          <form
+            onSubmit={handleSendMessage}
+            data-testid="support-always-visible-composer"
+            className="p-3 border-b border-border bg-surface space-y-2 shrink-0"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="support-composer-message"
+                className="text-xs font-bold text-[#193B42] dark:text-teal-200"
+              >
+                Your message
+              </label>
               <button
                 type="button"
-                onClick={() => {
-                  setShowComposer(false);
-                  setSelectedConversationId(null);
-                }}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0A6265] dark:text-teal-300 hover:underline"
+                onClick={() => setShowOptions((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0A6265] dark:text-teal-300 hover:underline"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>
-                  {isAuthenticated ? `Back to Conversations (${counts.All})` : "Back to Support Desk"}
-                </span>
-              </button>
-            )}
-          </div>
-
-          {/* Body Content */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[240px] max-h-[380px]">
-            {/* VIEW 1: Composer for New Conversation */}
-            {showComposer && (
-              <form onSubmit={handleSendNewMessage} className="space-y-3 pt-0.5">
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground-secondary mb-1">
-                    Support Category
-                  </label>
-                  <select
-                    value={composerCategory}
-                    onChange={(e) => setComposerCategory(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                  >
-                    {SUPPORT_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground-secondary mb-1">
-                    Subject (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    maxLength={140}
-                    value={composerSubject}
-                    onChange={(e) => setComposerSubject(e.target.value)}
-                    placeholder="Brief summary of your question…"
-                    className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                  />
-                </div>
-
-                {!isAuthenticated && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground-secondary mb-1">
-                        Your Email *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={guestEmail}
-                        onChange={(e) => setGuestEmail(e.target.value)}
-                        placeholder="you@nursing.edu"
-                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground-secondary mb-1">
-                        Phone (Optional)
-                      </label>
-                      <input
-                        type="tel"
-                        value={guestPhone}
-                        onChange={(e) => setGuestPhone(e.target.value)}
-                        placeholder="+1 (555) 000-0000"
-                        className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-foreground-secondary mb-1">
-                    Your Message *
-                  </label>
-                  <textarea
-                    rows={4}
-                    required
-                    value={composerMessage}
-                    onChange={(e) => setComposerMessage(e.target.value)}
-                    placeholder="Describe your technical inquiry, subscription question, or examination issue…"
-                    className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                  />
-                  <span className="text-[10px] text-foreground-muted">
-                    At least 10 characters ({composerMessage.trim().length}/10).
-                  </span>
-                </div>
-
-                {composerError && (
-                  <div
-                    role="alert"
-                    className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2.5 text-xs text-rose-800 dark:text-rose-200"
-                  >
-                    {composerError}
-                  </div>
-                )}
-                {composerSuccess && (
-                  <div
-                    role="status"
-                    className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-2.5 text-xs text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5"
-                  >
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <span>{composerSuccess}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#0A6265] hover:bg-[#193B42] text-white py-2.5 px-4 text-xs font-bold shadow-xs transition disabled:opacity-50"
-                >
-                  {submitting ? (
-                    <>
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      <span>Submitting Inquiry…</span>
-                    </>
-                  ) : (
-                    <>
-                      <Send className="h-3.5 w-3.5" />
-                      <span>Send to Support</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            )}
-
-            {/* VIEW 2: Conversation Details & Replies */}
-            {selectedConversation && (
-              <div className="space-y-3">
-                <div className="rounded-xl border border-border bg-surface-muted/50 p-3.5 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#0A6265] dark:text-teal-300">
-                        {selectedConversation.category || "General Support"}
-                      </span>
-                      <h3 className="text-xs font-bold text-foreground mt-0.5">
-                        {selectedConversation.title || `Inquiry #${selectedConversation.id}`}
-                      </h3>
-                    </div>
-                    <StatusBadge status={selectedConversation.status} />
-                  </div>
-                  <p className="text-xs text-foreground-secondary whitespace-pre-wrap leading-relaxed">
-                    {selectedConversation.message}
-                  </p>
-                  <div className="flex items-center justify-between pt-1">
-                    <span className="text-[10px] text-foreground-muted">
-                      Submitted {formatShortDate(selectedConversation.createdAt)}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        disabled={isUpdating}
-                        onClick={(e) => void handleToggleRead(selectedConversation, e)}
-                        title={
-                          selectedConversation.clientReadStatus === "Unread"
-                            ? "Mark as Read"
-                            : "Mark as Unread"
-                        }
-                        className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface hover:text-foreground"
-                      >
-                        {selectedConversation.clientReadStatus === "Unread" ? (
-                          <MailOpen className="h-3.5 w-3.5" />
-                        ) : (
-                          <Mail className="h-3.5 w-3.5" />
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdating}
-                        onClick={(e) => void handleToggleLater(selectedConversation, e)}
-                        title={
-                          selectedConversation.clientReadStatus === "Later"
-                            ? "Remove from Later"
-                            : "Move to Later"
-                        }
-                        className={cn(
-                          "rounded-lg p-1.5",
-                          selectedConversation.clientReadStatus === "Later"
-                            ? "text-[#C58B43]"
-                            : "text-foreground-muted hover:bg-surface hover:text-foreground"
-                        )}
-                      >
-                        <Clock className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={isUpdating}
-                        onClick={(e) => void handleToggleStar(selectedConversation, e)}
-                        title={
-                          selectedConversation.clientReadStatus === "Starred" ? "Unstar" : "Star"
-                        }
-                        className={cn(
-                          "rounded-lg p-1.5",
-                          selectedConversation.clientReadStatus === "Starred"
-                            ? "text-[#C58B43] fill-[#C58B43]"
-                            : "text-foreground-muted hover:bg-surface hover:text-foreground"
-                        )}
-                      >
-                        <Star className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Support Response */}
-                {selectedConversation.response ? (
-                  <div className="rounded-xl border border-[#0A6265]/30 bg-[#F1F6F4] dark:bg-teal-950/30 p-3.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-[11px] font-bold text-[#0A6265] dark:text-teal-300">
-                      <span>QuizNurse Support Team</span>
-                      <span className="text-[10px] text-foreground-muted font-normal">
-                        {formatShortDate(selectedConversation.respondedAt)}
-                      </span>
-                    </div>
-                    <p className="text-xs text-foreground whitespace-pre-wrap leading-relaxed">
-                      {selectedConversation.response}
-                    </p>
-                  </div>
+                <span>{showOptions ? "Hide topic options" : "Topic & category"}</span>
+                {showOptions ? (
+                  <ChevronUp className="h-3 w-3" />
                 ) : (
-                  <div className="rounded-xl border border-dashed border-border p-3 text-center">
-                    <p className="text-xs text-foreground-secondary">
-                      Our support team is reviewing this conversation and will reply shortly.
-                    </p>
-                  </div>
+                  <ChevronDown className="h-3 w-3" />
                 )}
+              </button>
+            </div>
 
-                {/* Reply Composer */}
-                <div className="space-y-2 pt-2 border-t border-border">
-                  <textarea
-                    rows={2}
-                    value={replyText}
-                    onChange={(e) => setReplyText(e.target.value)}
-                    placeholder="Write a follow-up reply (min 10 characters)…"
-                    className="w-full rounded-xl border border-border bg-background p-2.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                  />
-                  {replyFeedback && (
-                    <p className="text-xs font-medium text-[#0A6265] dark:text-teal-300">
-                      {replyFeedback}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      disabled={sendingReply || !replyText.trim()}
-                      onClick={() => void handleSendReply()}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#193B42] hover:bg-[#0A6265] text-white py-2 text-xs font-semibold disabled:opacity-40 transition"
-                    >
-                      <Send className="h-3 w-3" />
-                      <span>{sendingReply ? "Sending…" : "Send Reply"}</span>
-                    </button>
-                    <Link
-                      href={`/pages/heed/current?id=${encodeURIComponent(selectedConversation.guidId)}`}
-                      onClick={() => setIsOpen(false)}
-                      className="inline-flex items-center justify-center rounded-xl border border-border px-3 py-2 text-xs font-semibold text-foreground-secondary hover:text-foreground hover:bg-surface-muted"
-                    >
-                      Open Thread
-                    </Link>
-                  </div>
-                </div>
+            {showOptions && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
+                <select
+                  aria-label="Support Category"
+                  value={composerCategory}
+                  onChange={(e) => setComposerCategory(e.target.value)}
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                >
+                  {SUPPORT_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  maxLength={140}
+                  aria-label="Subject (Optional)"
+                  value={composerSubject}
+                  onChange={(e) => setComposerSubject(e.target.value)}
+                  placeholder="Subject (optional)…"
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                />
               </div>
             )}
 
-            {/* VIEW 3: Guest Prompt or Authenticated Conversation List */}
-            {!showComposer && !selectedConversation && (
-              <>
-                {!isAuthenticated ? (
-                  <div className="py-6 px-2 text-center space-y-3">
-                    <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl bg-[#F1F6F4] text-[#0A6265]">
-                      <Headphones className="h-5 w-5" />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-foreground">
-                        Need assistance from our team?
-                      </p>
-                      <p className="text-[11px] text-foreground-secondary leading-relaxed max-w-xs mx-auto">
-                        Click <strong>Start A New Conversation</strong> above to reach support right away, or log in to view your saved support inbox and replies.
-                      </p>
-                    </div>
-                    <Link
-                      href={currentReturnHref}
-                      onClick={() => setIsOpen(false)}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-4 py-2 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
-                    >
-                      <LogIn className="h-3.5 w-3.5" />
-                      <span>Log In to View Past Conversations</span>
-                    </Link>
-                  </div>
-                ) : isLoading && allMessages.length === 0 ? (
-                  <div className="py-12 text-center space-y-2">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#0A6265]" />
-                    <p className="text-xs text-foreground-secondary">Loading your conversations…</p>
-                  </div>
-                ) : error && allMessages.length === 0 ? (
-                  <div className="py-8 text-center space-y-2">
-                    <AlertCircle className="mx-auto h-6 w-6 text-rose-500" />
-                    <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{error}</p>
-                    <button
-                      type="button"
-                      onClick={() => void refetch()}
-                      className="text-xs text-[#0A6265] dark:text-teal-300 font-bold hover:underline"
-                    >
-                      Try Again
-                    </button>
-                  </div>
-                ) : visibleMessages.length === 0 ? (
-                  <div className="py-10 text-center space-y-2">
-                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-surface-muted text-foreground-muted">
-                      <Inbox className="h-5 w-5" />
-                    </div>
-                    <p className="text-xs font-semibold text-foreground">
-                      {debouncedSearch
-                        ? "No matching conversations found"
-                        : `No conversations in ${activeTab}`}
-                    </p>
-                    <p className="text-[11px] text-foreground-muted max-w-xs mx-auto">
-                      {debouncedSearch
-                        ? "Try clearing your search or switching conversation filters."
-                        : activeTab === "All"
-                          ? "You have no support threads yet. Click 'Start A New Conversation' above whenever you need help."
-                          : `No conversations are currently marked as ${activeTab}.`}
-                    </p>
-                  </div>
+            {!isAuthenticated && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  required
+                  aria-label="Your Email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder="Your email (required) *"
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                />
+                <input
+                  type="tel"
+                  aria-label="Phone (Optional)"
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  placeholder="Phone (optional)"
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                />
+              </div>
+            )}
+
+            <div className="flex items-end gap-2">
+              <textarea
+                id="support-composer-message"
+                rows={2}
+                required
+                value={composerMessage}
+                onChange={(e) => setComposerMessage(e.target.value)}
+                placeholder={
+                  selectedConversation && !showOptions
+                    ? "Write a message to support (min 10 chars)…"
+                    : "Type your message to QuizNurse Support (min 10 chars)…"
+                }
+                className="flex-1 min-w-0 rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265] resize-none"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                aria-label="Send message"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] text-white px-3.5 text-xs font-bold shadow-xs transition disabled:opacity-50"
+              >
+                {submitting ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <div className="space-y-2">
-                    {visibleMessages.map((item) => {
-                      const isUnread = item.clientReadStatus === "Unread";
-                      const isStarred = item.clientReadStatus === "Starred";
-                      const isLater = item.clientReadStatus === "Later";
-                      const keyId = item.guidId || String(item.id);
+                  <Send className="h-3.5 w-3.5" />
+                )}
+                <span>{submitting ? "Sending…" : "Send"}</span>
+              </button>
+            </div>
 
-                      return (
-                        <div
-                          key={keyId}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" || e.key === " ") {
-                              e.preventDefault();
-                              setSelectedConversationId(keyId);
-                              if (isUnread) {
-                                void updateStatus([item.guidId], "Read").then(() => refetch());
-                              }
-                            }
-                          }}
-                          onClick={() => {
-                            setSelectedConversationId(keyId);
-                            if (isUnread) {
-                              void updateStatus([item.guidId], "Read").then(() => refetch());
-                            }
-                          }}
-                          className={cn(
-                            "group relative rounded-xl border p-3 transition-all cursor-pointer hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]",
-                            isUnread
-                              ? "border-[#0A6265]/45 bg-[#F1F6F4]/60 dark:bg-teal-950/25"
-                              : "border-border bg-surface hover:border-[#0A6265]/35"
+            {composerError && (
+              <div
+                role="alert"
+                className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2 text-[11px] text-rose-800 dark:text-rose-200"
+              >
+                {composerError}
+              </div>
+            )}
+            {composerSuccess && (
+              <div
+                role="status"
+                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-2 text-[11px] text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                <span>{composerSuccess}</span>
+              </div>
+            )}
+          </form>
+
+          {/* Body Content: Conversational Thread, Switcher List, or Empty/Guest State */}
+          <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[180px] max-h-[300px] bg-background/40">
+            {!isAuthenticated ? (
+              <div className="py-5 px-2 text-center space-y-3">
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F6F4] text-[#0A6265]">
+                  <Headphones className="h-5 w-5" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-foreground">
+                    We&apos;re here to help
+                  </p>
+                  <p className="text-[11px] text-foreground-secondary leading-relaxed max-w-xs mx-auto">
+                    Send your message above right away, or log in to view your ongoing support conversations and replies.
+                  </p>
+                </div>
+                <Link
+                  href={currentReturnHref}
+                  onClick={() => setIsOpen(false)}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-4 py-2 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Log In to View Past Conversations</span>
+                </Link>
+              </div>
+            ) : isLoading && allMessages.length === 0 ? (
+              <div className="py-10 text-center space-y-2">
+                <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#0A6265]" />
+                <p className="text-xs text-foreground-secondary">Loading your conversations…</p>
+              </div>
+            ) : error && allMessages.length === 0 ? (
+              <div className="py-8 text-center space-y-2">
+                <AlertCircle className="mx-auto h-6 w-6 text-rose-500" />
+                <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{error}</p>
+                <button
+                  type="button"
+                  onClick={() => void refetch()}
+                  className="text-xs text-[#0A6265] dark:text-teal-300 font-bold hover:underline"
+                >
+                  Try Again
+                </button>
+              </div>
+            ) : allMessages.length === 0 ? (
+              <div
+                data-testid="support-empty-state"
+                className="py-6 px-3 text-center space-y-2 rounded-xl border border-dashed border-[#0A6265]/25 bg-[#F1F6F4]/60 dark:bg-teal-950/20"
+              >
+                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#D6E9E3] text-[#0A6265]">
+                  <Inbox className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-bold text-[#193B42] dark:text-teal-200">
+                  Welcome to QuizNurse Support
+                </p>
+                <p className="text-[11px] text-foreground-secondary max-w-xs mx-auto leading-relaxed">
+                  You don&apos;t have any conversations yet. Type your message in the box above and send it whenever you need help.
+                </p>
+              </div>
+            ) : visibleMessages.length === 0 ? (
+              <div className="py-8 text-center space-y-2">
+                <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-foreground-muted">
+                  <Inbox className="h-4 w-4" />
+                </div>
+                <p className="text-xs font-semibold text-foreground">
+                  {debouncedSearch
+                    ? "No matching conversations found"
+                    : `No conversations in ${activeTab}`}
+                </p>
+                <p className="text-[11px] text-foreground-muted max-w-xs mx-auto">
+                  {debouncedSearch
+                    ? "Try clearing your search or switching conversation filters."
+                    : `No conversations are currently marked as ${activeTab}.`}
+                </p>
+              </div>
+            ) : showConversationList ? (
+              /* Conversation Switcher List */
+              <div className="space-y-2" data-testid="support-conversation-list">
+                {visibleMessages.map((item) => {
+                  const isUnread = item.clientReadStatus === "Unread";
+                  const isStarred = item.clientReadStatus === "Starred";
+                  const isLater = item.clientReadStatus === "Later";
+                  const keyId = getConversationKey(item);
+                  const isSelected = keyId === selectedConversationId;
+
+                  return (
+                    <div
+                      key={keyId}
+                      role="button"
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          handleSelectConversation(item);
+                        }
+                      }}
+                      onClick={() => handleSelectConversation(item)}
+                      className={cn(
+                        "group relative rounded-xl border p-2.5 transition-all cursor-pointer hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]",
+                        isSelected
+                          ? "border-[#0A6265] bg-[#D6E9E3]/40 dark:bg-teal-950/40"
+                          : isUnread
+                            ? "border-[#0A6265]/45 bg-[#F1F6F4]/60 dark:bg-teal-950/25"
+                            : "border-border bg-surface hover:border-[#0A6265]/35"
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2 min-w-0">
+                          {isUnread && (
+                            <span
+                              aria-label="Unread"
+                              className="mt-1 h-2 w-2 rounded-full bg-[#0A6265] shrink-0"
+                            />
                           )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-start gap-2 min-w-0">
-                              {isUnread && (
-                                <span
-                                  aria-label="Unread"
-                                  className="mt-1 h-2 w-2 rounded-full bg-[#0A6265] shrink-0"
-                                />
-                              )}
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5">
-                                  <h4
-                                    className={cn(
-                                      "text-xs text-foreground truncate",
-                                      isUnread ? "font-extrabold" : "font-bold"
-                                    )}
-                                  >
-                                    {item.title || `Inquiry: ${item.category}`}
-                                  </h4>
-                                  {isStarred && (
-                                    <Star className="h-3 w-3 shrink-0 fill-[#C58B43] text-[#C58B43]" />
-                                  )}
-                                  {isLater && <Clock className="h-3 w-3 shrink-0 text-[#C58B43]" />}
-                                </div>
-                                <p className="text-[11px] text-foreground-secondary line-clamp-2 mt-0.5">
-                                  {item.response ? `Support: ${item.response}` : item.message}
-                                </p>
-                              </div>
-                            </div>
-                            <span className="text-[10px] text-foreground-muted shrink-0">
-                              {formatShortDate(item.respondedAt || item.updatedAt || item.createdAt)}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-border/60">
-                            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-                              <StatusBadge status={item.status} />
-                              {item.category && (
-                                <span className="text-[10px] text-foreground-muted truncate max-w-[135px]">
-                                  {item.category}
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-0.5 shrink-0">
-                              <button
-                                type="button"
-                                disabled={isUpdating}
-                                onClick={(e) => void handleToggleRead(item, e)}
-                                aria-label={isUnread ? "Mark as Read" : "Mark as Unread"}
-                                title={isUnread ? "Mark as Read" : "Mark as Unread"}
-                                className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-                              >
-                                {isUnread ? (
-                                  <MailOpen className="h-3.5 w-3.5" />
-                                ) : (
-                                  <Mail className="h-3.5 w-3.5" />
-                                )}
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isUpdating}
-                                onClick={(e) => void handleToggleLater(item, e)}
-                                aria-label={isLater ? "Remove from Later" : "Move to Later"}
-                                title={isLater ? "Remove from Later" : "Move to Later"}
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <h4
                                 className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-lg",
-                                  isLater
-                                    ? "text-[#C58B43]"
-                                    : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                                  "text-xs text-foreground truncate",
+                                  isUnread ? "font-extrabold" : "font-bold"
                                 )}
                               >
-                                <Clock className="h-3.5 w-3.5" />
-                              </button>
-                              <button
-                                type="button"
-                                disabled={isUpdating}
-                                onClick={(e) => void handleToggleStar(item, e)}
-                                aria-label={isStarred ? "Unstar" : "Star"}
-                                title={isStarred ? "Unstar" : "Star"}
-                                className={cn(
-                                  "inline-flex h-7 w-7 items-center justify-center rounded-lg",
-                                  isStarred
-                                    ? "text-[#C58B43] fill-[#C58B43]"
-                                    : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
-                                )}
-                              >
-                                <Star className="h-3.5 w-3.5" />
-                              </button>
+                                {item.title || `Inquiry: ${item.category}`}
+                              </h4>
+                              {isStarred && (
+                                <Star className="h-3 w-3 shrink-0 fill-[#C58B43] text-[#C58B43]" />
+                              )}
+                              {isLater && <Clock className="h-3 w-3 shrink-0 text-[#C58B43]" />}
                             </div>
+                            <p className="text-[11px] text-foreground-secondary line-clamp-1 mt-0.5">
+                              {item.response ? `Support: ${item.response}` : item.message}
+                            </p>
                           </div>
                         </div>
-                      );
-                    })}
+                        <span className="text-[10px] text-foreground-muted shrink-0">
+                          {formatShortDate(item.respondedAt || item.updatedAt || item.createdAt)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-border/60">
+                        <StatusBadge status={item.status} />
+                        <div className="flex items-center gap-0.5 shrink-0">
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            onClick={(e) => void handleToggleRead(item, e)}
+                            aria-label={isUnread ? "Mark as Read" : "Mark as Unread"}
+                            title={isUnread ? "Mark as Read" : "Mark as Unread"}
+                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                          >
+                            {isUnread ? (
+                              <MailOpen className="h-3.5 w-3.5" />
+                            ) : (
+                              <Mail className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            onClick={(e) => void handleToggleLater(item, e)}
+                            aria-label={isLater ? "Remove from Later" : "Move to Later"}
+                            title={isLater ? "Remove from Later" : "Move to Later"}
+                            className={cn(
+                              "inline-flex h-7 w-7 items-center justify-center rounded-lg",
+                              isLater
+                                ? "text-[#C58B43]"
+                                : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                            )}
+                          >
+                            <Clock className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={isUpdating}
+                            onClick={(e) => void handleToggleStar(item, e)}
+                            aria-label={isStarred ? "Unstar" : "Star"}
+                            title={isStarred ? "Unstar" : "Star"}
+                            className={cn(
+                              "inline-flex h-7 w-7 items-center justify-center rounded-lg",
+                              isStarred
+                                ? "text-[#C58B43] fill-[#C58B43]"
+                                : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                            )}
+                          >
+                            <Star className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : selectedConversation ? (
+              /* Active Conversation Chat Bubble View */
+              <div className="space-y-3" data-testid="support-chat-thread">
+                {/* Thread Metadata Bar */}
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {selectedConversation.clientReadStatus === "Unread" && (
+                        <span
+                          aria-label="Unread"
+                          className="h-2 w-2 rounded-full bg-[#0A6265] shrink-0"
+                        />
+                      )}
+                      <h3 className="text-xs font-bold text-foreground truncate">
+                        {selectedConversation.title || `Inquiry #${selectedConversation.id}`}
+                      </h3>
+                    </div>
+                    <span className="text-[10px] font-semibold text-[#0A6265] dark:text-teal-300 truncate block">
+                      {selectedConversation.category || "General Support"}
+                    </span>
                   </div>
-                )}
-              </>
-            )}
+
+                  <div className="flex items-center gap-1 shrink-0">
+                    <StatusBadge status={selectedConversation.status} />
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      onClick={(e) => void handleToggleRead(selectedConversation, e)}
+                      aria-label={
+                        selectedConversation.clientReadStatus === "Unread"
+                          ? "Mark as Read"
+                          : "Mark as Unread"
+                      }
+                      title={
+                        selectedConversation.clientReadStatus === "Unread"
+                          ? "Mark as Read"
+                          : "Mark as Unread"
+                      }
+                      className="rounded-lg p-1 text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                    >
+                      {selectedConversation.clientReadStatus === "Unread" ? (
+                        <MailOpen className="h-3.5 w-3.5" />
+                      ) : (
+                        <Mail className="h-3.5 w-3.5" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      onClick={(e) => void handleToggleLater(selectedConversation, e)}
+                      aria-label={
+                        selectedConversation.clientReadStatus === "Later"
+                          ? "Remove from Later"
+                          : "Move to Later"
+                      }
+                      title={
+                        selectedConversation.clientReadStatus === "Later"
+                          ? "Remove from Later"
+                          : "Move to Later"
+                      }
+                      className={cn(
+                        "rounded-lg p-1",
+                        selectedConversation.clientReadStatus === "Later"
+                          ? "text-[#C58B43]"
+                          : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                      )}
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isUpdating}
+                      onClick={(e) => void handleToggleStar(selectedConversation, e)}
+                      aria-label={
+                        selectedConversation.clientReadStatus === "Starred" ? "Unstar" : "Star"
+                      }
+                      title={
+                        selectedConversation.clientReadStatus === "Starred" ? "Unstar" : "Star"
+                      }
+                      className={cn(
+                        "rounded-lg p-1",
+                        selectedConversation.clientReadStatus === "Starred"
+                          ? "text-[#C58B43] fill-[#C58B43]"
+                          : "text-foreground-muted hover:bg-surface-muted hover:text-foreground"
+                      )}
+                    >
+                      <Star className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Chronological Chat Bubbles */}
+                <div className="space-y-2.5">
+                  {/* Learner Message Bubble (Right-aligned) */}
+                  <div
+                    data-testid="support-learner-bubble"
+                    className="flex flex-col items-end"
+                  >
+                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#0A6265] text-white px-3.5 py-2.5 shadow-2xs">
+                      <p className="text-xs whitespace-pre-wrap break-words leading-relaxed">
+                        {selectedConversation.message}
+                      </p>
+                    </div>
+                    <span className="mt-1 px-1 text-[10px] text-foreground-muted">
+                      You · {formatMessageTimestamp(selectedConversation.createdAt)}
+                    </span>
+                  </div>
+
+                  {/* Support Feedback Bubble (Left-aligned) */}
+                  {selectedConversation.response ? (
+                    <div
+                      data-testid="support-response-bubble"
+                      className="flex flex-col items-start"
+                    >
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-[#0A6265]/25 bg-[#F1F6F4] dark:bg-teal-950/40 text-[#193B42] dark:text-slate-100 px-3.5 py-2.5 shadow-2xs">
+                        <p className="text-[10px] font-bold text-[#0A6265] dark:text-teal-300 mb-1">
+                          QuizNurse Support
+                        </p>
+                        <p className="text-xs whitespace-pre-wrap break-words leading-relaxed">
+                          {selectedConversation.response}
+                        </p>
+                      </div>
+                      <span className="mt-1 px-1 text-[10px] text-foreground-muted">
+                        Support · {formatMessageTimestamp(selectedConversation.respondedAt)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-start">
+                      <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-dashed border-border bg-surface px-3 py-2">
+                        <p className="text-[11px] text-foreground-secondary">
+                          Our support team is reviewing your message and will reply here shortly.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : null}
           </div>
 
           {/* Footer: Open Full Inbox Page */}
-          <div className="border-t border-border bg-surface-muted/50 p-2.5 text-center">
+          <div className="border-t border-border bg-surface-muted/50 p-2.5 flex items-center justify-between gap-2 shrink-0">
+            {selectedConversation ? (
+              <Link
+                href={`/pages/heed/current?id=${encodeURIComponent(selectedConversation.guidId)}`}
+                onClick={() => setIsOpen(false)}
+                className="text-[11px] font-semibold text-foreground-secondary hover:text-[#0A6265] dark:hover:text-teal-300 hover:underline truncate"
+              >
+                Open Thread View
+              </Link>
+            ) : (
+              <span className="text-[11px] text-foreground-muted">QuizNurse Support</span>
+            )}
             <Link
               href={
                 isAuthenticated
@@ -1059,7 +1115,7 @@ export function NavbarSupportMessaging({ listenForOpenEvent = false }: { listenF
                   : `/sign-in?returnTo=${encodeURIComponent("/pages/heed/relative")}`
               }
               onClick={() => setIsOpen(false)}
-              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#0A6265] dark:text-teal-300 hover:underline transition"
+              className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-[#0A6265] dark:text-teal-300 hover:underline transition shrink-0"
             >
               <span>Open Full Inbox Page</span>
               <ExternalLink className="h-3.5 w-3.5" />
