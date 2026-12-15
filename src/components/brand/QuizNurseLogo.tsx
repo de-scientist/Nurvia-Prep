@@ -42,7 +42,7 @@ export interface QuizNurseSymbolProps {
 }
 
 export function QuizNurseSymbol({
-  size = 36,
+  size = 44,
   className = "",
   inverted = false,
   variant = "symbol",
@@ -86,10 +86,10 @@ export function QuizNurseLogo({
   alt = "QuizNurse",
 }: QuizNurseLogoProps) {
   const sizeMap = {
-    sm: { symbol: 34, icon: 36, lockupH: 34, lockupW: 111, sub: "text-[10px]" },
-    md: { symbol: 42, icon: 44, lockupH: 40, lockupW: 130, sub: "text-[11px]" },
-    lg: { symbol: 52, icon: 56, lockupH: 54, lockupW: 176, sub: "text-xs" },
-    xl: { symbol: 64, icon: 72, lockupH: 66, lockupW: 215, sub: "text-sm" },
+    sm: { symbol: 40, icon: 42, lockupH: 38, lockupW: 124, sub: "text-[10px]" },
+    md: { symbol: 48, icon: 50, lockupH: 44, lockupW: 144, sub: "text-[11px]" },
+    lg: { symbol: 60, icon: 64, lockupH: 58, lockupW: 189, sub: "text-xs" },
+    xl: { symbol: 72, icon: 80, lockupH: 72, lockupW: 235, sub: "text-sm" },
   };
 
   const { symbol: symbolSize, icon: iconSize, lockupH, lockupW, sub: subSize } = sizeMap[size];
