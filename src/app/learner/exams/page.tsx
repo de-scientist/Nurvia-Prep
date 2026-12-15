@@ -18,11 +18,11 @@ function LearnerExamsContent() {
       subtitle: "Complete published catalogue across RN, LPN, Exit Predictors, and Dosage Math.",
     },
     RN: {
-      title: "Registered Nurse (RN) Examination Track",
+      title: "RN Nursing Exams",
       subtitle: "Comprehensive ATI proctored, HESI specialty, and semester course exams for RN students.",
     },
     PN_LPN: {
-      title: "Licensed Practical / Vocational Nurse (LPN) Track",
+      title: "LPN Nursing Exams",
       subtitle: "Focused ATI Practical exams, HESI PN benchmarks, and core skills assessments.",
     },
     RN_Exit: {

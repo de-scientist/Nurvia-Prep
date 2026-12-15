@@ -90,7 +90,7 @@ export const learnerNavigation: NavSection[] = [
     title: "EXAMS",
     items: [
       {
-        name: "RN Exams",
+        name: "RN Nursing Exams",
         href: "/learner/exams?track=RN",
         icon: GraduationCap,
         subItems: [
@@ -101,7 +101,7 @@ export const learnerNavigation: NavSection[] = [
         ],
       },
       {
-        name: "LPN Exams", /* LPN / PN Exams */
+        name: "LPN Nursing Exams", /* LPN / PN Exams */
         href: "/learner/exams?track=PN_LPN",
         icon: Stethoscope,
         subItems: [

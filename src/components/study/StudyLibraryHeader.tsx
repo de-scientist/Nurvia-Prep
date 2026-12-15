@@ -37,12 +37,14 @@ export function StudyLibraryHeader({
     const pathwayDisplay =
       selectedPathway && selectedPathway !== "All"
         ? selectedPathway === "PN_LPN"
-          ? "LPN"
-          : selectedPathway === "PN_Exit"
-            ? "LPN Exit"
-            : selectedPathway === "RN_Exit"
-              ? "RN Exit"
-              : formatPathwayLabel(selectedPathway)
+          ? "LPN Nursing Exams"
+          : selectedPathway === "RN"
+            ? "RN Nursing Exams"
+            : selectedPathway === "PN_Exit"
+              ? "LPN Exit"
+              : selectedPathway === "RN_Exit"
+                ? "RN Exit"
+                : formatPathwayLabel(selectedPathway)
         : "All Pathways";
 
     return (

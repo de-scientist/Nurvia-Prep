@@ -1,18 +1,25 @@
-"use client";
+import { redirect } from "next/navigation";
 
-import * as React from "react";
-import { Suspense } from "react";
-import { PublicShell } from "@/components/layout/public-shell";
-import { StudyLibraryView } from "@/components/study/study-library-view";
+export default async function ExamsRedirectPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const resolved = await searchParams;
+  const params = new URLSearchParams();
 
-export default function PublicExamsPage() {
-  return (
-    <PublicShell>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 pb-20 sm:py-12 lg:py-16">
-        <Suspense fallback={<div className="p-8 text-center text-xs text-foreground-muted">Loading exam catalog...</div>}>
-          <StudyLibraryView isPublic />
-        </Suspense>
-      </div>
-    </PublicShell>
-  );
+  for (const [key, val] of Object.entries(resolved ?? {})) {
+    if (typeof val === "string" && val.trim()) {
+      params.set(key, val);
+    } else if (Array.isArray(val)) {
+      for (const item of val) {
+        if (typeof item === "string" && item.trim()) {
+          params.append(key, item);
+        }
+      }
+    }
+  }
+
+  const qs = params.toString();
+  redirect(qs ? `/learner/library?${qs}` : "/learner/library");
 }

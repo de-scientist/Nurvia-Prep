@@ -26,8 +26,8 @@ interface StudyLibraryCategoryTabsProps {
 
 export const PATHWAY_LABELS: Record<string, string> = {
   All: "All Pathways",
-  RN: "RN",
-  PN_LPN: "LPN",
+  RN: "RN Nursing Exams",
+  PN_LPN: "LPN Nursing Exams",
   RN_Exit: "RN EXIT",
   PN_Exit: "LPN EXIT",
 };
