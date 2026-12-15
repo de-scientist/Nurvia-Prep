@@ -181,7 +181,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
         <aside
           data-testid="pwa-contextual-prompt"
           aria-label="Install QuizNurse App"
-          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-3 sm:left-6 z-40 w-[min(360px,calc(100vw-1.5rem))] rounded-2xl border border-brand-teal/35 bg-surface p-4 shadow-xl text-foreground"
+          className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] lg:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[min(360px,calc(100vw-1.5rem))] rounded-2xl border border-brand-teal/35 bg-surface p-4 shadow-xl text-foreground"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-start gap-2.5">
