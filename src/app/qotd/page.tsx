@@ -32,7 +32,7 @@ export default function QotdPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [submissionResult, setSubmissionResult] = React.useState<QotdSubmissionResultDto | null>(null);
   const [submitError, setSubmitError] = React.useState<string | null>(null);
-  const [utcCountdown, setUtcCountdown] = React.useState<string>(() => formatUtcResetCountdown());
+  const [utcCountdown, setUtcCountdown] = React.useState<string>("--h --m");
   const [history, setHistory] = React.useState<{
     streak: number;
     totalCompleted: number;
@@ -40,6 +40,7 @@ export default function QotdPage() {
   } | null>(null);
 
   React.useEffect(() => {
+    setUtcCountdown(formatUtcResetCountdown());
     const timer = setInterval(() => {
       setUtcCountdown(formatUtcResetCountdown());
     }, 30_000);

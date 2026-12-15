@@ -55,7 +55,7 @@ export interface CarePlanRecord {
   author?: string;
   reviewDueDate?: string;
   changeHistory?: CarePlanChangeHistoryEntry[];
-  source: 'NURVIA Local Clinical Library' | 'Verified Remote Backend';
+  source: 'QuizNurse Clinical Library' | 'Verified Remote Backend';
   contentVersion: string;
 }
 
@@ -199,7 +199,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Cardiovascular Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -255,7 +255,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Acute Coronary Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -302,7 +302,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Vascular Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -358,7 +358,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Respiratory Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -404,7 +404,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Pulmonary Infection Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -449,7 +449,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Airway Management (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -505,7 +505,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Neurovascular Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -550,7 +550,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Neurological Safety (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -594,7 +594,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Endocrine Emergencies (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -638,7 +638,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Endocrine Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -682,7 +682,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Renal Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -726,7 +726,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — GI Emergencies (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -770,7 +770,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Orthopedic Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -814,7 +814,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Perinatal Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -858,7 +858,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Pediatric Respiratory Care (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
   {
@@ -902,7 +902,7 @@ export const LOCAL_CARE_PLANS: readonly CarePlanRecord[] = [
     ],
     references: ['NURVIA Clinical Nursing Guidelines — Psychiatric Safety (v1.0)'],
     publicationStatus: 'Published',
-    source: 'NURVIA Local Clinical Library',
+    source: 'QuizNurse Clinical Library',
     contentVersion: '1.0.0',
   },
 ];
@@ -964,7 +964,7 @@ export function isCarePlanEligibleForCatalogue(plan: CarePlanRecord): boolean {
     return false;
   }
   // Local plans from NURVIA Clinical Library are always eligible for catalog display
-  if (plan.source === 'NURVIA Local Clinical Library') return true;
+  if (plan.source === 'QuizNurse Clinical Library') return true;
   return true;
 }
 

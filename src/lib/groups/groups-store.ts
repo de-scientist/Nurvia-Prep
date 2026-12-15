@@ -3,7 +3,7 @@ import type { StudyGroupDto, CreateStudyGroupRequest } from '@/lib/api-types';
 const INITIAL_GROUPS: StudyGroupDto[] = [
   {
     id: 'grp-nclex-rn-dec',
-    title: 'RN Licensure December Intensive Study Cohort',
+    title: 'RN NCLEX December Intensive Study Cohort',
     description: 'Daily 50 NGN practice questions and weekly evening Zoom case study review sessions. Focus on prioritization, delegation, and safety.',
     examTrack: 'NCLEX-RN',
     subject: 'All Subjects · Comprehensive',
@@ -18,7 +18,7 @@ const INITIAL_GROUPS: StudyGroupDto[] = [
     creatorName: 'Elena V., RN Candidate',
     createdAtUtc: new Date(Date.now() - 10 * 86400000).toISOString(),
     objectives: [
-      'Complete 50 daily questions on NURVIA Study Library',
+      'Complete 50 daily questions on QuizNurse Study Library',
       'Debrief 2 NGN unfolding case studies per weekly session',
       'Master the 6 CJMM cognitive steps for passing in 85 questions',
     ],

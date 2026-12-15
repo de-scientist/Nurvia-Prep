@@ -16,18 +16,18 @@ export interface ReportedExamResultRecord {
 }
 
 const INITIAL_REPORTED_RESULTS: ReportedExamResultRecord[] = [
-  { id: 'res-1', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 8, prepResources: ['NURVIA Study Library', 'Mark Klimek Notes'], createdAtUtc: '2026-11-14T10:00:00Z' },
-  { id: 'res-2', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 6, prepResources: ['NURVIA Study Library', 'Saunders'], createdAtUtc: '2026-11-12T14:30:00Z' },
-  { id: 'res-3', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 150, weeksStudied: 12, prepResources: ['NURVIA Study Library', 'Archer', 'Mark Klimek Notes'], createdAtUtc: '2026-11-10T09:15:00Z' },
-  { id: 'res-4', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 92, weeksStudied: 7, prepResources: ['NURVIA Study Library', 'UWorld'], createdAtUtc: '2026-11-08T16:00:00Z' },
-  { id: 'res-5', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 8, prepResources: ['NURVIA Study Library', 'Bootcamp'], createdAtUtc: '2026-11-05T11:45:00Z' },
+  { id: 'res-1', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 8, prepResources: ['QuizNurse Study Library', 'Mark Klimek Notes'], createdAtUtc: '2026-11-14T10:00:00Z' },
+  { id: 'res-2', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 6, prepResources: ['QuizNurse Study Library', 'Saunders'], createdAtUtc: '2026-11-12T14:30:00Z' },
+  { id: 'res-3', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 150, weeksStudied: 12, prepResources: ['QuizNurse Study Library', 'Archer', 'Mark Klimek Notes'], createdAtUtc: '2026-11-10T09:15:00Z' },
+  { id: 'res-4', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 92, weeksStudied: 7, prepResources: ['QuizNurse Study Library', 'UWorld'], createdAtUtc: '2026-11-08T16:00:00Z' },
+  { id: 'res-5', examType: 'NCLEX-RN', outcome: 'Pass', questionCount: 85, weeksStudied: 8, prepResources: ['QuizNurse Study Library', 'Bootcamp'], createdAtUtc: '2026-11-05T11:45:00Z' },
   { id: 'res-6', examType: 'NCLEX-RN', outcome: 'Fail', questionCount: 150, weeksStudied: 4, prepResources: ['Past papers'], createdAtUtc: '2026-11-04T12:00:00Z' },
-  { id: 'res-7', examType: 'NCLEX-RN', outcome: 'Waiting', questionCount: 85, weeksStudied: 7, prepResources: ['NURVIA Study Library'], createdAtUtc: '2026-11-17T18:00:00Z' },
-  { id: 'res-8', examType: 'NCLEX-PN', outcome: 'Pass', questionCount: 85, weeksStudied: 6, prepResources: ['NURVIA Study Library', 'Mark Klimek Notes'], createdAtUtc: '2026-11-11T13:20:00Z' },
-  { id: 'res-9', examType: 'NCK Licensure', outcome: 'Pass', questionCount: 100, weeksStudied: 9, prepResources: ['NURVIA Study Library', 'NMC blueprint'], createdAtUtc: '2026-11-09T08:00:00Z' },
-  { id: 'res-10', examType: 'NMC CBT', outcome: 'Pass', questionCount: 120, weeksStudied: 6, prepResources: ['NURVIA Study Library'], createdAtUtc: '2026-11-07T15:10:00Z' },
-  { id: 'res-11', examType: 'HESI Exit', outcome: 'Pass', questionCount: 160, weeksStudied: 8, prepResources: ['HESI Specialty', 'NURVIA Study Library'], createdAtUtc: '2026-11-13T10:00:00Z' },
-  { id: 'res-12', examType: 'ATI Predictor', outcome: 'Pass', questionCount: 180, weeksStudied: 10, prepResources: ['ATI Comprehensive', 'NURVIA Study Library'], createdAtUtc: '2026-11-15T09:00:00Z' },
+  { id: 'res-7', examType: 'NCLEX-RN', outcome: 'Waiting', questionCount: 85, weeksStudied: 7, prepResources: ['QuizNurse Study Library'], createdAtUtc: '2026-11-17T18:00:00Z' },
+  { id: 'res-8', examType: 'NCLEX-PN', outcome: 'Pass', questionCount: 85, weeksStudied: 6, prepResources: ['QuizNurse Study Library', 'Mark Klimek Notes'], createdAtUtc: '2026-11-11T13:20:00Z' },
+  { id: 'res-9', examType: 'NCK Licensure', outcome: 'Pass', questionCount: 100, weeksStudied: 9, prepResources: ['QuizNurse Study Library', 'NMC blueprint'], createdAtUtc: '2026-11-09T08:00:00Z' },
+  { id: 'res-10', examType: 'NMC CBT', outcome: 'Pass', questionCount: 120, weeksStudied: 6, prepResources: ['QuizNurse Study Library'], createdAtUtc: '2026-11-07T15:10:00Z' },
+  { id: 'res-11', examType: 'HESI Exit', outcome: 'Pass', questionCount: 160, weeksStudied: 8, prepResources: ['HESI Specialty', 'QuizNurse Study Library'], createdAtUtc: '2026-11-13T10:00:00Z' },
+  { id: 'res-12', examType: 'ATI Predictor', outcome: 'Pass', questionCount: 180, weeksStudied: 10, prepResources: ['ATI Comprehensive', 'QuizNurse Study Library'], createdAtUtc: '2026-11-15T09:00:00Z' },
 ];
 
 class InsightsStore {
@@ -127,7 +127,7 @@ class InsightsStore {
       examDate: data.examDate,
       questionCount: data.questionCount,
       weeksStudied: data.weeksStudied,
-      prepResources: data.prepResources || ['NURVIA Study Library'],
+      prepResources: data.prepResources || ['QuizNurse Study Library'],
       story: data.story,
       createdAtUtc: new Date().toISOString(),
     };

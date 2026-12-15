@@ -25,8 +25,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
   'nclex-rn': {
     slug: 'nclex-rn',
     segment: 'NCLEX_RN',
-    name: 'RN Licensure Examination Prep',
-    shortTitle: 'RN Licensure',
+    name: 'RN NCLEX Examination Prep',
+    shortTitle: 'RN NCLEX',
     subtitle: 'Next Generation RN clinical judgment and licensure readiness',
     description:
       'Practice NGN case studies, prioritization, pharmacology, and client-needs domains with detailed clinical rationales.',
@@ -42,8 +42,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
   'nclex-pn': {
     slug: 'nclex-pn',
     segment: 'NCLEX_PN',
-    name: 'LPN Licensure Examination Prep',
-    shortTitle: 'LPN Licensure',
+    name: 'LPN NCLEX Examination Prep',
+    shortTitle: 'LPN NCLEX',
     subtitle: 'Practical & vocational nursing licensure exam preparation',
     description:
       'Master safe and effective care, coordinated care, basic care and comfort, and LPN/LVN scope-of-practice scenarios.',

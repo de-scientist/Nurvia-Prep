@@ -95,8 +95,8 @@ export const FALLBACK_DASHBOARDS = [
   { name: "HESI A2 Dashboard", slug: "hesi-a2" },
   { name: "RN Nursing Dashboard", slug: "rn-nursing" },
   { name: "LPN Nursing Dashboard", slug: "lpn-nursing" },
-  { name: "RN Licensure Dashboard", slug: "nclex-rn" },
-  { name: "LPN Licensure Dashboard", slug: "nclex-pn" },
+  { name: "RN NCLEX Dashboard", slug: "nclex-rn" },
+  { name: "LPN NCLEX Dashboard", slug: "nclex-pn" },
 ];
 
 export function isPublicNavItemActive(

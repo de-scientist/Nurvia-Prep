@@ -15,7 +15,7 @@ import {
 interface ExamDirectoryItem {
   id: string;
   name: string;
-  category: "NCLEX" | "Exit & Predictor" | "Entrance" | "Certification";
+  category: "NCLEX" | "Exit & Predictor" | "Entrance" | "International Licensure" | "Certification";
   tagline: string;
   format: string;
   questionCount: string;
@@ -115,7 +115,7 @@ const EXAM_DIRECTORY: ExamDirectoryItem[] = [
   {
     id: "nmc-cbt",
     name: "UK NMC CBT (Test of Competence 21)",
-    category: "NCLEX",
+    category: "International Licensure",
     tagline: "UK Nursing and Midwifery Council Computer Based Test",
     format: "Part A (Numeracy) + Part B (Clinical Theory)",
     questionCount: "115 Questions (15 Numeracy + 100 Theory)",
@@ -129,7 +129,7 @@ const EXAM_DIRECTORY: ExamDirectoryItem[] = [
   {
     id: "nck-licensure",
     name: "NCK Licensure Examination",
-    category: "NCLEX",
+    category: "International Licensure",
     tagline: "Nursing Council of Kenya National Licensure Assessment",
     format: "General Nursing Paper + Specialty Assessment",
     questionCount: "100 – 150 Questions",
@@ -159,7 +159,7 @@ const EXAM_DIRECTORY: ExamDirectoryItem[] = [
 export default function NursingExamsDirectoryPage() {
   const [selectedCategory, setSelectedCategory] = React.useState<string>("All");
 
-  const categories = ["All", "NCLEX", "Exit & Predictor", "Entrance", "Certification"];
+  const categories = ["All", "NCLEX", "Exit & Predictor", "Entrance", "International Licensure", "Certification"];
 
   const filteredExams = EXAM_DIRECTORY.filter((exam) => {
     if (selectedCategory === "All") return true;
