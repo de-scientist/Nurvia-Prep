@@ -1,4 +1,7 @@
-import { resolveNormalizedQuestionType } from "./strata-answer-core.mjs";
+import {
+  isResponseAnswered,
+  resolveNormalizedQuestionType,
+} from "./strata-answer-core.mjs";
 
 /**
  * Frontend SATA (Select All That Apply) Selection Validation
@@ -265,5 +268,371 @@ export function validateSataSelection(
     isValid: true,
     requiredCount: null,
     selectedCount,
+  };
+}
+
+export interface QuestionCompletenessInput {
+  questionType?: string | number | null;
+  stem?: string;
+  instructions?: string;
+  metaStem?: string;
+  blankSelectPassage?: string | null;
+  correctAnswerMeta?: {
+    correctOptionIds?: string[];
+    correctCellIds?: string[];
+    correctBlanks?: Record<string, string>;
+  };
+  matrix?: {
+    rowCount?: number;
+    rowHeaders?: string[];
+    responseType?: string | null;
+    cells?: Array<{ id?: string; rowIndex?: number }>;
+  } | null;
+  options?: Array<{
+    id: string;
+    optionIndex?: number | string;
+    optionText?: string;
+    description?: string | null;
+    label?: string | null;
+    data?: string | null;
+    link?: string | null;
+    isCorrect?: boolean;
+    numericId?: number | string;
+  }>;
+  requiredSelections?: number;
+  expectedCount?: number;
+  correctCount?: number;
+  maxSelections?: number;
+}
+
+export interface QuestionCompletenessResult {
+  isComplete: boolean;
+  isSata: boolean;
+  requiredCount: number | null;
+  completedCount: number;
+  message?: string;
+}
+
+function isNonEmptyResponseValue(val: unknown): boolean {
+  if (val === null || val === undefined) return false;
+  const str = String(val).trim();
+  if (!str) return false;
+  if (/^(__select__|placeholder)$/i.test(str)) return false;
+  return true;
+}
+
+export function extractBlankKeyFromOptionMeta(opt: {
+  label?: string | null;
+  data?: string | null;
+  link?: string | null;
+}): string {
+  const label = (opt.label || "").trim();
+  if (label) {
+    const blankMatch = label.match(/^\[?\s*blank\s*[-_:#]?\s*(\d+)\s*\]?/i);
+    if (blankMatch) return blankMatch[1];
+    const leadingNum = label.match(/^(\d+)\s*(?:$|[.:-])/);
+    if (leadingNum) return leadingNum[1];
+    return label;
+  }
+
+  const metaSource = `${opt.data ?? ""} ${opt.link ?? ""}`.trim();
+  if (metaSource) {
+    const metaMatch = metaSource.match(/\bblank\s*[-_:#]?\s*(\d+)\b/i);
+    if (metaMatch) return metaMatch[1];
+  }
+
+  return "1";
+}
+
+function extractPlaceholderBlankKeys(text: string): string[] {
+  if (!text) return [];
+  const plain = text.replace(/<[^>]+>/g, " ");
+  const re = /(\[blank\s*\d+\]|\{\{\s*(?:blank\s*)?\d+\s*\}\})/gi;
+  const keys = new Set<string>();
+  let match: RegExpExecArray | null;
+  while ((match = re.exec(plain)) !== null) {
+    const numMatch = match[0].match(/\d+/);
+    if (numMatch) keys.add(numMatch[0]);
+  }
+  return Array.from(keys);
+}
+
+/**
+ * Shared completeness gate for Tutor Mode evaluation across all single-response
+ * and multi-response question types (including SATA, BlankSelect, CaseBasedBlankSelect,
+ * multi-blank FillInTheBlank, BowTie, MultipleTrueFalse, MatrixGrid, Matching, OrderedResponse).
+ */
+export function validateQuestionResponseCompleteness(
+  question: QuestionCompletenessInput | undefined | null,
+  serializedAnswer: string | null | undefined
+): QuestionCompletenessResult {
+  const isSata = Boolean(question && isSataQuestion(question.questionType));
+
+  if (!serializedAnswer || !isResponseAnswered(serializedAnswer)) {
+    return {
+      isComplete: false,
+      isSata,
+      requiredCount: null,
+      completedCount: 0,
+    };
+  }
+
+  if (!question) {
+    return {
+      isComplete: true,
+      isSata: false,
+      requiredCount: null,
+      completedCount: 1,
+    };
+  }
+
+  if (isSata) {
+    const sataRes = validateSataSelection(question, serializedAnswer);
+    return {
+      isComplete: sataRes.isValid,
+      isSata: true,
+      requiredCount: sataRes.requiredCount,
+      completedCount: sataRes.selectedCount,
+      message: sataRes.message,
+    };
+  }
+
+  let parsed: Record<string, unknown> | null = null;
+  try {
+    const raw = String(serializedAnswer).trim();
+    if (raw.startsWith("{") || raw.startsWith("[")) {
+      const candidate = JSON.parse(raw);
+      if (candidate && typeof candidate === "object" && !Array.isArray(candidate)) {
+        parsed = candidate as Record<string, unknown>;
+      }
+    }
+  } catch {
+    parsed = null;
+  }
+
+  const { baseType } = resolveNormalizedQuestionType(question.questionType);
+  const options = question.options ?? [];
+
+  if (baseType === "blankselect") {
+    const blankKeys = new Set<string>();
+    for (const opt of options) {
+      blankKeys.add(extractBlankKeyFromOptionMeta(opt));
+    }
+    if (blankKeys.size === 0 && question.correctAnswerMeta?.correctBlanks) {
+      for (const k of Object.keys(question.correctAnswerMeta.correctBlanks)) {
+        blankKeys.add(k);
+      }
+    }
+    if (blankKeys.size === 0) {
+      blankKeys.add("1");
+    }
+
+    const selections = ((parsed?.BlankSelections || parsed?.blankSelections || {}) as Record<
+      string,
+      unknown
+    >);
+    let completedCount = 0;
+    for (const key of blankKeys) {
+      const val = selections[key] ?? selections[`blank${key}`];
+      if (isNonEmptyResponseValue(val)) {
+        completedCount += 1;
+      }
+    }
+    const requiredCount = blankKeys.size;
+    return {
+      isComplete: completedCount >= requiredCount,
+      isSata: false,
+      requiredCount,
+      completedCount,
+    };
+  }
+
+  if (
+    baseType === "4" ||
+    baseType === "blankfill" ||
+    baseType === "fillintheblank" ||
+    baseType === "cloze"
+  ) {
+    const metaKeys = question.correctAnswerMeta?.correctBlanks
+      ? Object.keys(question.correctAnswerMeta.correctBlanks)
+      : [];
+    const stemKeys = extractPlaceholderBlankKeys(
+      `${question.blankSelectPassage ?? ""} ${question.stem ?? ""}`
+    );
+    const requiredKeys =
+      metaKeys.length > 1 ? metaKeys : stemKeys.length > 1 ? stemKeys : [];
+
+    const blankMap = (parsed?.BlankFills ||
+      parsed?.blankFills ||
+      parsed?.BlankSelections ||
+      parsed?.blankSelections) as Record<string, unknown> | undefined;
+
+    if (requiredKeys.length > 1) {
+      let completedCount = 0;
+      if (blankMap && typeof blankMap === "object") {
+        for (const k of requiredKeys) {
+          if (isNonEmptyResponseValue(blankMap[k] ?? blankMap[`blank${k}`])) {
+            completedCount += 1;
+          }
+        }
+      }
+      return {
+        isComplete: completedCount >= requiredKeys.length,
+        isSata: false,
+        requiredCount: requiredKeys.length,
+        completedCount,
+      };
+    }
+
+    if (blankMap && typeof blankMap === "object") {
+      const vals = Object.values(blankMap);
+      const completedCount = vals.filter(isNonEmptyResponseValue).length;
+      const requiredCount = Math.max(1, vals.length);
+      return {
+        isComplete: completedCount >= requiredCount,
+        isSata: false,
+        requiredCount,
+        completedCount,
+      };
+    }
+
+    return {
+      isComplete: true,
+      isSata: false,
+      requiredCount: 1,
+      completedCount: 1,
+    };
+  }
+
+  if (baseType === "10" || baseType === "bowtie" || baseType === "dynamiclabbowtie") {
+    const actions = Array.isArray(parsed?.Actions || parsed?.actions)
+      ? ((parsed?.Actions || parsed?.actions) as unknown[]).filter(isNonEmptyResponseValue)
+      : [];
+    const condition = parsed?.Condition ?? parsed?.condition;
+    const hasCondition = isNonEmptyResponseValue(condition);
+    const params = Array.isArray(parsed?.Parameters || parsed?.parameters)
+      ? ((parsed?.Parameters || parsed?.parameters) as unknown[]).filter(isNonEmptyResponseValue)
+      : [];
+
+    const completedCount = actions.length + (hasCondition ? 1 : 0) + params.length;
+    return {
+      isComplete: actions.length >= 2 && hasCondition && params.length >= 2,
+      isSata: false,
+      requiredCount: 5,
+      completedCount,
+    };
+  }
+
+  if (baseType === "11" || baseType === "multipletruefalse") {
+    const tfMap = (parsed?.TrueFalseMap || parsed?.trueFalseMap || {}) as Record<string, unknown>;
+    const requiredCount = options.length;
+    if (requiredCount > 0) {
+      let completedCount = 0;
+      for (const opt of options) {
+        if (isNonEmptyResponseValue(tfMap[opt.id])) {
+          completedCount += 1;
+        }
+      }
+      return {
+        isComplete: completedCount >= requiredCount,
+        isSata: false,
+        requiredCount,
+        completedCount,
+      };
+    }
+  }
+
+  if (baseType === "7" || baseType === "matching") {
+    const hasDescriptions = options.some((o) => Boolean((o.description || "").trim()));
+    const premises = hasDescriptions ? options : options.filter((_, idx) => idx % 2 === 0);
+    const pairs = (parsed?.Pairs || parsed?.pairs || {}) as Record<string, unknown>;
+    if (premises.length > 0) {
+      let completedCount = 0;
+      for (const p of premises) {
+        if (isNonEmptyResponseValue(pairs[p.id])) {
+          completedCount += 1;
+        }
+      }
+      return {
+        isComplete: completedCount >= premises.length,
+        isSata: false,
+        requiredCount: premises.length,
+        completedCount,
+      };
+    }
+  }
+
+  if (
+    baseType === "6" ||
+    baseType === "orderingitem" ||
+    baseType === "orderingdragdrop" ||
+    baseType === "orderingnumber" ||
+    baseType === "orderedresponse"
+  ) {
+    const requiredCount = options.length;
+    if (requiredCount > 0) {
+      const ordered = parsed?.OrderedOptionIds || parsed?.orderedOptionIds;
+      if (Array.isArray(ordered)) {
+        const completedCount = ordered.filter(isNonEmptyResponseValue).length;
+        return {
+          isComplete: completedCount >= requiredCount,
+          isSata: false,
+          requiredCount,
+          completedCount,
+        };
+      }
+      const orderMap = (parsed?.OrderingNumbers || parsed?.orderingNumbers || {}) as Record<
+        string,
+        unknown
+      >;
+      if (Object.keys(orderMap).length > 0) {
+        let completedCount = 0;
+        for (const opt of options) {
+          if (isNonEmptyResponseValue(orderMap[opt.id])) {
+            completedCount += 1;
+          }
+        }
+        return {
+          isComplete: completedCount >= requiredCount,
+          isSata: false,
+          requiredCount,
+          completedCount,
+        };
+      }
+    }
+  }
+
+  if (
+    baseType === "8" ||
+    baseType === "matrixsinglechoice" ||
+    baseType === "matrixmultipleselect" ||
+    baseType === "matrixgrid"
+  ) {
+    const legacyMap = parsed?.MatrixSelections || parsed?.matrixSelections;
+    if (legacyMap && typeof legacyMap === "object" && !Array.isArray(legacyMap)) {
+      const rowCount = Math.max(
+        question.matrix?.rowCount ?? 0,
+        question.matrix?.rowHeaders?.length ?? 0,
+        options.length
+      );
+      if (rowCount > 0) {
+        const completedCount = Object.values(legacyMap as Record<string, unknown>).filter(
+          isNonEmptyResponseValue
+        ).length;
+        return {
+          isComplete: completedCount >= rowCount,
+          isSata: false,
+          requiredCount: rowCount,
+          completedCount,
+        };
+      }
+    }
+  }
+
+  return {
+    isComplete: true,
+    isSata: false,
+    requiredCount: 1,
+    completedCount: 1,
   };
 }

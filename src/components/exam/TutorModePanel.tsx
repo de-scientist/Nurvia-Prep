@@ -15,7 +15,10 @@ import {
   isOptionAuthoritativelyCorrect,
   wasCanonicalOptionSelected,
 } from "@/lib/attempts/strata-answer-core.mjs";
-import { isSataQuestion, validateSataSelection } from "@/lib/attempts/sata-validation";
+import {
+  isSataQuestion,
+  validateQuestionResponseCompleteness,
+} from "@/lib/attempts/sata-validation";
 import { shouldSuppressDuplicateGeneralRationale } from "@/lib/attempts/rationale-deduplication";
 import { extractCanonicalCorrectAnswers } from "@/lib/attempts/correct-answers-extractor";
 import { feedback } from "@/lib/feedback/feedback-context";
@@ -118,9 +121,18 @@ export function TutorModePanel({
     }
   }, [attemptId, questionId, initialHints]);
 
-  // Automatic hint revelation in Tutor Mode when an answer is selected and no hint was requested yet.
+  const completeness = React.useMemo(
+    () => validateQuestionResponseCompleteness(question, serializedAnswer),
+    [question, serializedAnswer]
+  );
+
+  const isReadyForTutorEvaluation = Boolean(
+    hasSelectedAnswer && serializedAnswer && completeness.isComplete
+  );
+
+  // Automatic hint revelation in Tutor Mode when a complete answer is selected and no hint was requested yet.
   React.useEffect(() => {
-    if (!hasSelectedAnswer || !serializedAnswer) return;
+    if (!isReadyForTutorEvaluation) return;
     if (hints.length > 0 || (initialHints && initialHints.length > 0)) {
       autoHintAttemptedRef.current.add(`${attemptId}:${questionId}`);
       return;
@@ -153,7 +165,7 @@ export function TutorModePanel({
         // Gracefully ignore missing/unavailable hints during automatic revelation
       }
     })();
-  }, [attemptId, questionId, hasSelectedAnswer, serializedAnswer, hints.length, initialHints, isRequestingHint]);
+  }, [attemptId, questionId, isReadyForTutorEvaluation, hints.length, initialHints, isRequestingHint]);
 
   // Keep the evaluated-answer marker aligned with parent/session restoration.
   React.useEffect(() => {
@@ -207,23 +219,27 @@ export function TutorModePanel({
     }
   };
 
-  // Tutor evaluation is triggered by a valid answer selection.
+  // Tutor evaluation is triggered only once all required response fields are complete.
   // The request key prevents duplicate calls for the same answer.
   React.useEffect(() => {
-    if (!hasSelectedAnswer || !serializedAnswer || isEvaluating) return;
+    if (!hasSelectedAnswer || !serializedAnswer) {
+      setError(null);
+      return;
+    }
+    if (isEvaluating) return;
 
-    if (question && isSataQuestion(question.questionType)) {
-      const validation = validateSataSelection(question, serializedAnswer);
-
-      if (!validation.isValid) {
+    if (!completeness.isComplete) {
+      if (question && isSataQuestion(question.questionType)) {
         setError(
-          validation.message ||
-            (validation.requiredCount
-              ? `Please select exactly ${validation.requiredCount} answers.`
+          completeness.message ||
+            (completeness.requiredCount
+              ? `Please select exactly ${completeness.requiredCount} answers.`
               : "Please select the required number of answers.")
         );
-        return;
+      } else {
+        setError(null);
       }
+      return;
     }
 
     if (evaluation && lastEvaluatedAnswer === serializedAnswer) return;
@@ -289,6 +305,7 @@ export function TutorModePanel({
     question,
     hasSelectedAnswer,
     serializedAnswer,
+    completeness,
     evaluation,
     lastEvaluatedAnswer,
     isEvaluating,
