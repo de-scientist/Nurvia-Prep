@@ -3,7 +3,6 @@
 import * as React from "react";
 import Link from "next/link";
 import {
-  Mail,
   CheckCircle2,
   AlertCircle,
   RefreshCw,
@@ -11,13 +10,16 @@ import {
   Loader2,
   ShieldCheck,
   ExternalLink,
-  KeyRound,
-  Info,
+  ArrowLeft,
+  HelpCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { QuizNurseLogo } from "@/components/brand/QuizNurseLogo";
 import { useAuth } from "@/components/auth/auth-provider";
 import { useFeedback } from "@/lib/feedback/feedback-context";
+import { confirmEmailVerificationCode } from "@/lib/services/auth/supportService";
 import {
+  broadcastVerificationCompleted,
   resolveEmailInboxProvider,
   sanitizeVerificationErrorMessage,
 } from "@/lib/auth/verification-state";
@@ -52,6 +54,9 @@ export function LearnerVerificationModal({
 
   const [resending, setResending] = React.useState(false);
   const [checking, setChecking] = React.useState(false);
+  const [submittingCode, setSubmittingCode] = React.useState(false);
+  const [verificationCode, setVerificationCode] = React.useState("");
+  const [codeError, setCodeError] = React.useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = React.useState(0);
   const [resendStatus, setResendStatus] = React.useState<"idle" | "success" | "error">("idle");
   const [statusMessage, setStatusMessage] = React.useState<string | null>(null);
@@ -70,6 +75,9 @@ export function LearnerVerificationModal({
   React.useEffect(() => {
     setResending(false);
     setChecking(false);
+    setSubmittingCode(false);
+    setVerificationCode("");
+    setCodeError(null);
     setResendCooldown(0);
     setResendStatus("idle");
     setStatusMessage(null);
@@ -182,13 +190,6 @@ export function LearnerVerificationModal({
 
   const inboxProvider = resolveEmailInboxProvider(user.email);
 
-  const manualCodeHref = (() => {
-    const qs = new URLSearchParams({ reason: "verification" });
-    if (user.email) qs.set("email", user.email);
-    if (returnTo) qs.set("returnTo", returnTo);
-    return `/auth/validate?${qs.toString()}`;
-  })();
-
   const handleResend = async () => {
     if (resending || resendCooldown > 0) return;
 
@@ -269,189 +270,254 @@ export function LearnerVerificationModal({
     }
   };
 
+  const handleSubmitCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = verificationCode.trim();
+    if (!trimmed) {
+      setCodeError("Please enter the verification code sent to your email.");
+      return;
+    }
+    if (submittingCode) return;
+    setSubmittingCode(true);
+    setCodeError(null);
+    setRecheckNotice(null);
+
+    try {
+      const result = await confirmEmailVerificationCode(
+        String(user.guidId || user.id || ""),
+        user.email || "",
+        trimmed,
+        "verification"
+      );
+      if (result && result.success !== false && !result.error) {
+        broadcastVerificationCompleted();
+        const resolved = await recheckVerification({ force: true });
+        if (resolved === "verified") {
+          return;
+        }
+        setStatusMessage("Code accepted. Finalizing your verification status…");
+      } else {
+        const safeErr = sanitizeVerificationErrorMessage(
+          result?.message || result?.error,
+          400,
+          "status"
+        );
+        setCodeError(safeErr);
+      }
+    } catch {
+      setCodeError("Unable to verify that code right now. Please check your connection and try again.");
+    } finally {
+      setSubmittingCode(false);
+    }
+  };
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="verification-dialog-title"
       aria-describedby="verification-dialog-description"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#193B42]/75 backdrop-blur-md"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 p-4 bg-[#193B42]/75 backdrop-blur-md"
     >
       <div
         ref={dialogRef}
         tabIndex={-1}
-        className="relative w-full max-w-lg max-h-[calc(100vh-2rem)] overflow-y-auto rounded-3xl border border-[#D6E9E3] bg-surface-elevated p-6 sm:p-8 shadow-2xl space-y-5 auth-animate-fade-in-up focus:outline-none dark:border-border"
+        data-testid="email-verification-modal"
+        className="relative w-full max-w-md max-h-[calc(100vh-5rem)] overflow-y-auto rounded-3xl border border-[#D6E9E3] bg-white p-5 sm:p-6 shadow-2xl space-y-4 auth-animate-fade-in-up focus:outline-none dark:border-[#0A6265]/40 dark:bg-[#193B42]"
       >
-        {/* Clinical Warmth Header Icon */}
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#F1F6F4] text-[#0A6265] ring-1 ring-[#D6E9E3] shadow-xs dark:bg-clinical-mist/15 dark:text-brand-teal dark:ring-border">
-          <Mail className="h-7 w-7" aria-hidden="true" />
-        </div>
-
-        {/* Heading & Calm Description */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#D6E9E3] bg-[#F1F6F4] px-3 py-0.5 text-[11px] font-semibold text-[#0A6265] dark:border-border dark:bg-surface-muted dark:text-brand-teal">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Email Verification Required</span>
+        {/* Top Brand Header */}
+        <div className="flex flex-col items-center text-center space-y-1">
+          <div className="inline-flex items-center gap-2">
+            <QuizNurseLogo size="sm" variant="full" />
+            <CheckCircle2 className="h-5 w-5 text-[#0A6265] dark:text-[#D6E9E3]" aria-hidden="true" />
           </div>
-          <h2
-            id="verification-dialog-title"
-            className="font-brand text-2xl font-bold tracking-tight text-[#193B42] dark:text-foreground"
-          >
-            Verify your email address
-          </h2>
-          <p
-            id="verification-dialog-description"
-            className="text-sm text-foreground-secondary leading-relaxed"
-          >
-            One quick step remains before you continue. We&apos;ve sent a verification link to your
-            registered email address.
+          <p className="text-xs font-medium text-[#193B42]/75 dark:text-[#D6E9E3]/80">
+            One last step . . . <span className="sr-only">Verify your email address. One quick step remains before you continue.</span>
           </p>
         </div>
 
-        {/* Registered Email Display */}
-        <div className="rounded-2xl border border-[#D6E9E3] bg-[#F1F6F4]/80 px-4 py-3.5 text-center dark:border-border dark:bg-surface-muted/60">
-          <span className="text-[10px] uppercase tracking-widest text-foreground-muted font-bold block mb-1">
-            Verification Sent To
-          </span>
-          <span className="font-semibold text-sm sm:text-base text-[#193B42] dark:text-foreground break-all">
-            {user.email || "Your registered email address"}
-          </span>
-        </div>
+        {/* Inner Soft-Sage Verification Card */}
+        <form
+          onSubmit={(e) => void handleSubmitCode(e)}
+          className="rounded-2xl border border-[#0A6265]/30 bg-[#F1F6F4] p-4 sm:p-5 space-y-4 dark:border-[#0A6265]/50 dark:bg-[#0A6265]/20"
+        >
+          <div className="text-center space-y-1.5">
+            <h2
+              id="verification-dialog-title"
+              className="font-brand text-base sm:text-lg font-bold text-[#0A6265] dark:text-[#F1F6F4] inline-flex items-center justify-center gap-1.5"
+            >
+              <span>Account created</span>
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#C58B43]" aria-hidden="true" />
+              <span>Verify your account</span>
+            </h2>
+            <p
+              id="verification-dialog-description"
+              className="text-xs sm:text-[13px] text-[#193B42]/85 dark:text-[#D6E9E3] leading-relaxed"
+            >
+              We sent a link and a code to{" "}
+              <strong className="font-bold underline underline-offset-2 text-[#193B42] dark:text-white break-all">
+                {user.email || "your registered email"}
+              </strong>
+              . Click the link, or enter the code below.
+            </p>
+          </div>
 
-        {/* Live Status & Error Feedback */}
-        {resendStatus === "success" && statusMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start gap-2.5 rounded-xl border border-[#D6E9E3] bg-[#F1F6F4] p-3.5 text-xs text-[#193B42] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
-          >
-            <CheckCircle2
-              className="h-4 w-4 shrink-0 mt-0.5 text-[#0A6265] dark:text-emerald-400"
-              aria-hidden="true"
+          {/* Verification Code Input */}
+          <div>
+            <label htmlFor="verification-code-input" className="sr-only">
+              Verification code
+            </label>
+            <input
+              id="verification-code-input"
+              data-testid="verification-code-input"
+              type="text"
+              inputMode="text"
+              autoComplete="one-time-code"
+              value={verificationCode}
+              onChange={(e) => {
+                setVerificationCode(e.target.value);
+                if (codeError) setCodeError(null);
+              }}
+              placeholder="•  •  •  •  •  •  •  •"
+              disabled={submittingCode}
+              className="h-12 w-full rounded-xl border border-[#0A6265]/25 bg-white px-4 text-center font-mono text-base font-semibold tracking-[0.25em] text-[#193B42] placeholder:text-[#193B42]/35 focus:border-[#0A6265] focus:outline-none focus:ring-2 focus:ring-[#0A6265]/30 dark:border-[#0A6265]/50 dark:bg-[#193B42] dark:text-white dark:placeholder:text-[#D6E9E3]/40"
             />
-            <p className="leading-relaxed">{statusMessage}</p>
           </div>
-        )}
 
-        {resendStatus === "error" && statusMessage && (
-          <div
-            role="alert"
-            aria-live="assertive"
-            className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs text-rose-950 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
-          >
-            <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
-            <p className="leading-relaxed">{statusMessage}</p>
+          {/* Live Status & Error Feedback */}
+          {codeError && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
+              <p className="leading-relaxed">{codeError}</p>
+            </div>
+          )}
+
+          {resendStatus === "success" && statusMessage && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-xl border border-[#0A6265]/25 bg-white/90 p-3 text-xs text-[#193B42] dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-[#0A6265] dark:text-emerald-400" aria-hidden="true" />
+              <p className="leading-relaxed">{statusMessage}</p>
+            </div>
+          )}
+
+          {resendStatus === "error" && statusMessage && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
+              <p className="leading-relaxed">{statusMessage}</p>
+            </div>
+          )}
+
+          {recheckNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex items-start gap-2 rounded-xl border border-[#C58B43]/35 bg-[#F5EDE2] p-3 text-xs text-[#193B42] dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#C58B43]" aria-hidden="true" />
+              <p className="leading-relaxed">{recheckNotice}</p>
+            </div>
+          )}
+
+          {/* Submit & Resend Row */}
+          <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto] gap-2.5">
+            <Button
+              type="submit"
+              data-testid="verification-submit-code"
+              disabled={submittingCode}
+              className="h-11 rounded-xl bg-[#0A6265] text-white font-semibold shadow-sm hover:bg-[#193B42] disabled:opacity-60"
+            >
+              {submittingCode ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
+                  Confirming…
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                  Submit &amp; Confirm Code
+                </>
+              )}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="verification-resend-button"
+              aria-label="Resend verification email"
+              title="Resend verification email"
+              disabled={resending || resendCooldown > 0}
+              onClick={() => void handleResend()}
+              className="h-11 rounded-xl border-[#D6E9E3] bg-white px-4 text-xs font-semibold text-[#193B42] hover:bg-[#D6E9E3]/50 disabled:opacity-60 dark:border-[#0A6265]/40 dark:bg-[#193B42] dark:text-[#F1F6F4]"
+            >
+              {resending ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Sending…
+                </>
+              ) : resendCooldown > 0 ? (
+                `Resend in ${resendCooldown}s`
+              ) : (
+                "Resend Code"
+              )}
+            </Button>
           </div>
-        )}
 
-        {recheckNotice && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="flex items-start gap-2.5 rounded-xl border border-[#C58B43]/35 bg-[#F5EDE2]/80 p-3.5 text-xs text-[#193B42] dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200"
-          >
-            <Info
-              className="h-4 w-4 shrink-0 mt-0.5 text-[#C58B43] dark:text-amber-400"
-              aria-hidden="true"
-            />
-            <p className="leading-relaxed">{recheckNotice}</p>
-          </div>
-        )}
-
-        {/* Supporting Inbox & Spam Guidance */}
-        <div className="rounded-2xl border border-[#C58B43]/25 bg-[#F5EDE2]/55 p-4 text-xs text-[#193B42]/90 space-y-1.5 dark:border-border dark:bg-background/60 dark:text-foreground-secondary">
-          <p className="font-semibold text-[#193B42] dark:text-foreground">
-            {inboxProvider
-              ? "Open your inbox and select the verification link from QuizNurse."
-              : "Open your email client and select the verification link from QuizNurse."}
-          </p>
-          <p className="leading-relaxed">
-            Check your spam or junk folder if the message does not arrive within a minute. Once you
-            confirm your email—even in another tab—this page will continue automatically.
-          </p>
-        </div>
-
-        {/* Primary & Secondary Actions */}
-        <div className="space-y-2.5 pt-0.5">
-          {/* Primary Action: Resend verification email */}
+          {/* Back / Switch Account */}
           <Button
             type="button"
-            size="lg"
-            className="w-full h-11 rounded-xl bg-[#0A6265] text-white font-semibold shadow-md transition-all hover:bg-[#084F52] hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-65"
-            disabled={resending || resendCooldown > 0}
-            onClick={() => void handleResend()}
+            variant="outline"
+            onClick={() => void signOut()}
+            className="h-10 w-full rounded-xl border-[#193B42]/20 bg-white text-xs font-semibold text-[#193B42] hover:bg-[#D6E9E3]/40 dark:border-[#0A6265]/40 dark:bg-[#193B42] dark:text-[#F1F6F4]"
           >
-            {resending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                Sending verification email…
-              </>
-            ) : resendCooldown > 0 ? (
-              `Resend available in ${resendCooldown}s`
-            ) : (
-              <>
-                <Mail className="mr-2 h-4 w-4" aria-hidden="true" />
-                Resend verification email
-              </>
-            )}
+            <ArrowLeft className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            Back
           </Button>
 
-          {/* Secondary Action: Provider-safe Open email inbox OR accessible recheck layout */}
-          <div className={inboxProvider ? "grid grid-cols-1 sm:grid-cols-2 gap-2.5" : "space-y-2.5"}>
+          {/* Secondary Helpers: Open Inbox + Recheck Status */}
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 pt-1 text-[11px]">
             {inboxProvider && (
               <a
                 href={inboxProvider.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-[#D6E9E3] bg-[#F1F6F4] px-4 text-xs font-semibold text-[#193B42] transition-all hover:border-[#0A6265]/40 hover:bg-[#D6E9E3]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 dark:border-border dark:bg-surface-muted dark:text-foreground"
+                className="inline-flex items-center gap-1 font-medium text-[#0A6265] hover:underline dark:text-[#D6E9E3]"
               >
                 <span>{inboxProvider.label}</span>
-                <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <ExternalLink className="h-3 w-3" aria-hidden="true" />
               </a>
             )}
-
-            <Button
-              type="button"
-              variant="outline"
-              size="lg"
-              className="w-full h-11 rounded-xl border border-border bg-background text-xs font-semibold text-[#193B42] hover:bg-[#F1F6F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 transition-all disabled:opacity-60 dark:text-foreground dark:hover:bg-surface-muted"
-              disabled={checking}
-              onClick={() => void handleCheckStatus()}
-            >
-              {checking ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />
-                  Checking status…
-                </>
-              ) : (
-                <>
-                  <RefreshCw className="mr-2 h-3.5 w-3.5" aria-hidden="true" />
-                  {"I've verified my email"}
-                </>
-              )}
-            </Button>
-          </div>
-
-          {/* Recovery links: manual code entry & account switch / sign out */}
-          <div className="pt-2 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs">
-            <Link
-              href={manualCodeHref}
-              className="inline-flex items-center gap-1.5 font-medium text-[#0A6265] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded px-1 py-0.5 dark:text-brand-teal"
-            >
-              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Enter verification code</span>
-            </Link>
             <button
               type="button"
-              onClick={() => void signOut()}
-              className="inline-flex items-center gap-1.5 text-foreground-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded px-1 py-0.5 transition-colors"
+              disabled={checking}
+              onClick={() => void handleCheckStatus()}
+              className="inline-flex items-center gap-1 font-medium text-[#0A6265] hover:underline disabled:opacity-60 dark:text-[#D6E9E3]"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign out or switch account</span>
+              <RefreshCw className={`h-3 w-3 ${checking ? "animate-spin" : ""}`} aria-hidden="true" />
+              <span>{checking ? "Checking…" : "I've verified via link"}</span>
             </button>
           </div>
-        </div>
+        </form>
       </div>
+
+      {/* Support Pill Below Card */}
+      <Link
+        href="/auth/support"
+        className="inline-flex items-center gap-2 rounded-full border border-[#D6E9E3] bg-white px-5 py-2.5 text-xs font-bold text-[#0A6265] shadow-md transition-colors hover:bg-[#F1F6F4] dark:border-[#0A6265]/50 dark:bg-[#193B42] dark:text-[#D6E9E3]"
+      >
+        <HelpCircle className="h-4 w-4" aria-hidden="true" />
+        <span>Having Trouble ? Contact Support</span>
+      </Link>
     </div>
   );
 }
