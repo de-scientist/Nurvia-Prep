@@ -237,7 +237,7 @@ export default function Navbar() {
 
           {/* Desktop Navigation — Direct QuizNurse Links + Structured More Menu */}
           <nav
-            className="hidden 2xl:flex items-center gap-0.5 min-[1400px]:gap-1 min-w-0"
+            className="hidden xl:flex items-center gap-0.5 min-[1400px]:gap-1 min-w-0"
             aria-label="Main Navigation"
           >
             {PUBLIC_NAV_ITEMS.map((item) => {
@@ -259,7 +259,7 @@ export default function Navbar() {
                     onClick={() => setActiveDropdown(null)}
                     className={classes}
                   >
-                    <NavItemIcon icon={item.icon} />
+                    <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0 hidden 2xl:inline-block" />
                     <span>{item.name}</span>
                   </a>
                 );
@@ -273,7 +273,7 @@ export default function Navbar() {
                   className={classes}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <NavItemIcon icon={item.icon} />
+                  <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0 hidden 2xl:inline-block" />
                   <span>{item.name}</span>
                 </Link>
               );
@@ -395,7 +395,7 @@ export default function Navbar() {
                 </Link>
                 <Link
                   href="/exams"
-                  className="hidden lg:inline-flex h-9 items-center justify-center rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#193B42] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="hidden 2xl:inline-flex h-9 items-center justify-center rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#193B42] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
                   Explore Exams
                 </Link>
@@ -528,7 +528,7 @@ export default function Navbar() {
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
-              className="2xl:hidden inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
+              className="xl:hidden inline-flex h-8 w-8 min-[360px]:h-9 min-[360px]:w-9 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265]"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -538,7 +538,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Backdrop and Slide-Over Navigation */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 2xl:hidden" role="dialog" aria-modal="true" aria-label="QuizNurse Navigation Menu">
+        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="QuizNurse Navigation Menu">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}
