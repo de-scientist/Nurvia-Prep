@@ -72,7 +72,20 @@ export default function LearnerCarePlansPage() {
           </Link>
         </div>
 
-        <AiTutorChatPanel compact />
+        <AiTutorChatPanel
+          compact
+          pageContext={{
+            page: "care-plans",
+            heading: "QuizNurse AI — Care Plan Assistant",
+            description: "NANDA-I nursing diagnoses, SMART outcomes, and ADPIE clinical rationales",
+            contextSummary: `Active page: Learner Care Plans. Selected body system: ${bodySystem}.`,
+            starterPrompts: [
+              "Help me prioritize nursing diagnoses for sepsis.",
+              "Explain the rationale behind fluid volume overload interventions.",
+              "Create a 2-week Med-Surg study plan for me.",
+            ],
+          }}
+        />
 
         {remoteNote && (
           <div className="rounded-lg border border-border bg-surface-muted/50 px-3.5 py-2.5 text-xs text-foreground-secondary">
@@ -124,7 +137,7 @@ export default function LearnerCarePlansPage() {
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="teal">{plan.bodySystem}</Badge>
                     <span className="text-[10px] text-foreground-muted">
-                      {plan.source === 'Verified Remote Backend' && 'Remote Backend' || plan.source === 'NURVIA Local Clinical Library' && 'Local Library' || plan.source}
+                      {plan.source === 'Verified Remote Backend' && 'Remote Backend' || plan.source === 'QuizNurse Clinical Library' && 'Local Library' || plan.source}
                     </span>
                   </div>
                   <h2 className="font-brand text-base font-bold text-foreground">{plan.title}</h2>

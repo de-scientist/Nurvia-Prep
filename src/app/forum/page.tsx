@@ -24,6 +24,9 @@ import {
   Flame,
 } from "lucide-react";
 import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
+import { useOfflineSyncQueue } from "@/lib/sync/use-offline-sync";
+import { isTransientOutageFailure } from "@/lib/sync/offline-sync-queue";
+import { WifiOff, RefreshCw, AlertTriangle } from "lucide-react";
 
 function ForumContent() {
   const searchParams = useSearchParams();
@@ -39,9 +42,9 @@ function ForumContent() {
   const [submittingReply, setSubmittingReply] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
   const [categories, setCategories] = React.useState<CommunityCategoryGroupDto[]>([]);
-  const [loadingCategories, setLoadingCategories] = React.useState(true);
   const [newPostTitle, setNewPostTitle] = React.useState<string>("");
   const [newPostContent, setNewPostContent] = React.useState<string>("");
+  const [showAiPanel, setShowAiPanel] = React.useState(false);
 
   const fetchPosts = React.useCallback(async () => {
     setLoading(true);
@@ -55,16 +58,25 @@ function ForumContent() {
     setLoading(false);
   }, [activeSort, selectedCategory]);
 
+  const {
+    isOnline,
+    isSyncing,
+    activeOperations,
+    enqueue,
+    discard,
+    retryOne,
+    syncNow,
+  } = useOfflineSyncQueue(() => {
+    void fetchPosts();
+    setToastMessage("Offline forum activity synchronized.");
+    setTimeout(() => setToastMessage(null), 3500);
+  });
+
   React.useEffect(() => {
     void fetchPosts();
   }, [fetchPosts]);
 
-  React.useEffect(() => {
-    void fetchCategories();
-  }, []);
-
   const fetchCategories = React.useCallback(async () => {
-    setLoadingCategories(true);
     try {
       const res = await nurviaApi.getCommunityCategoryGroups();
       if (res.success && res.data) {
@@ -73,7 +85,6 @@ function ForumContent() {
     } catch {
       // Categories fetch failure is non-critical; keep existing state.
     }
-    setLoadingCategories(false);
   }, []);
 
   React.useEffect(() => {
@@ -87,45 +98,83 @@ function ForumContent() {
     if (!content) return;
 
     setSubmittingReply(true);
-    const res = await nurviaApi.addCommunityReply(postId, content);
-    if (res.success && res.data) {
-      setReplyInput((prev) => ({ ...prev, [postId]: "" }));
-      setPosts((prev) =>
-        prev.map((p) => {
-          if (p.id === postId) {
-            const replies = p.replies ? [...p.replies, res.data!] : [res.data!];
-            return { ...p, replies, replyCount: replies.length };
-          }
-          return p;
-        })
-      );
-      setToastMessage("Your reply was published to the peer discussion.");
-      setTimeout(() => setToastMessage(null), 3000);
+    try {
+      const res = await nurviaApi.addCommunityReply(postId, content);
+      if (res.success && res.data) {
+        setReplyInput((prev) => ({ ...prev, [postId]: "" }));
+        setPosts((prev) =>
+          prev.map((p) => {
+            if (p.id === postId) {
+              const replies = p.replies ? [...p.replies, res.data!] : [res.data!];
+              return { ...p, replies, replyCount: replies.length };
+            }
+            return p;
+          })
+        );
+        setToastMessage("Your reply was published to the peer discussion.");
+        setTimeout(() => setToastMessage(null), 3000);
+      } else if (isTransientOutageFailure(res)) {
+        enqueue("forum_add_reply", { postId, content }, res.message);
+        setReplyInput((prev) => ({ ...prev, [postId]: "" }));
+        setToastMessage("Offline: Reply saved locally and will sync automatically when online.");
+        setTimeout(() => setToastMessage(null), 4000);
+      } else {
+        setToastMessage(res.message || "Unable to submit reply.");
+        setTimeout(() => setToastMessage(null), 3500);
+      }
+    } catch (err) {
+      if (isTransientOutageFailure(null, err)) {
+        enqueue("forum_add_reply", { postId, content }, "Network unavailable");
+        setReplyInput((prev) => ({ ...prev, [postId]: "" }));
+        setToastMessage("Offline: Reply saved locally and will sync automatically when online.");
+        setTimeout(() => setToastMessage(null), 4000);
+      }
+    } finally {
+      setSubmittingReply(false);
     }
-    setSubmittingReply(false);
   };
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
+    const title = newPostTitle.trim();
+    const content = newPostContent.trim();
+    if (!title || !content) return;
+
     setCreatingPost(true);
     const channelId = (selectedCategory || "general").replace(/\s+/g, "") || "general";
     const payload: CreateCommunityPostRequest = {
       channelId,
-      title: newPostTitle.trim(),
-      content: newPostContent.trim(),
+      title,
+      content,
       postType: "Discussion",
     };
-    const res = await nurviaApi.createCommunityPost(payload);
-    if (res.success && res.data) {
-      setPosts((prev) => [res.data!, ...prev]);
-      setNewPostTitle("");
-      setNewPostContent("");
-      setCreatingPost(false);
-      setToastMessage("Your discussion was published to the community.");
-      setTimeout(() => setToastMessage(null), 3000);
-    } else {
-      setToastMessage(res.message || "Failed to publish discussion. Please try again.");
-      setTimeout(() => setToastMessage(null), 3000);
+    try {
+      const res = await nurviaApi.createCommunityPost(payload);
+      if (res.success && res.data) {
+        setPosts((prev) => [res.data!, ...prev]);
+        setNewPostTitle("");
+        setNewPostContent("");
+        setToastMessage("Your discussion was published to the community.");
+        setTimeout(() => setToastMessage(null), 3000);
+      } else if (isTransientOutageFailure(res)) {
+        enqueue("forum_create_post", payload, res.message);
+        setNewPostTitle("");
+        setNewPostContent("");
+        setToastMessage("Offline: Discussion saved locally and will sync automatically when online.");
+        setTimeout(() => setToastMessage(null), 4000);
+      } else {
+        setToastMessage(res.message || "Failed to publish discussion. Please try again.");
+        setTimeout(() => setToastMessage(null), 3500);
+      }
+    } catch (err) {
+      if (isTransientOutageFailure(null, err)) {
+        enqueue("forum_create_post", payload, "Network unavailable");
+        setNewPostTitle("");
+        setNewPostContent("");
+        setToastMessage("Offline: Discussion saved locally and will sync automatically when online.");
+        setTimeout(() => setToastMessage(null), 4000);
+      }
+    } finally {
       setCreatingPost(false);
     }
   };
@@ -146,10 +195,20 @@ function ForumContent() {
         setPosts((prev) =>
           prev.map((p) => (p.id === postId ? { ...p, voteScore, userVote } : p))
         );
+      } else if (isTransientOutageFailure(res)) {
+        enqueue("forum_toggle_vote", { postId, direction }, res.message);
+        setToastMessage("Offline: Vote queued locally and will sync when online.");
+        setTimeout(() => setToastMessage(null), 3000);
       }
-    } catch (error) {
-      setToastMessage("Failed to update vote. Please try again.");
-      setTimeout(() => setToastMessage(null), 3000);
+    } catch (err) {
+      if (isTransientOutageFailure(null, err)) {
+        enqueue("forum_toggle_vote", { postId, direction }, "Network unavailable");
+        setToastMessage("Offline: Vote queued locally and will sync when online.");
+        setTimeout(() => setToastMessage(null), 3000);
+      } else {
+        setToastMessage("Failed to update vote. Please try again.");
+        setTimeout(() => setToastMessage(null), 3000);
+      }
     }
   }
   return (
@@ -187,7 +246,17 @@ function ForumContent() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={showAiPanel ? "primary" : "outline"}
+                  onClick={() => setShowAiPanel((prev) => !prev)}
+                  className="gap-1.5 text-xs"
+                  data-testid="forum-ai-toggle"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  {showAiPanel ? "Hide QuizNurse AI" : "Ask QuizNurse AI"}
+                </Button>
                 <Link href="/new">
                   <Button className="gap-1.5 text-xs bg-brand-teal text-white hover:bg-brand-teal-dark">
                     <Plus className="w-3.5 h-3.5" /> Ask a Question
@@ -201,22 +270,123 @@ function ForumContent() {
               </div>
             </div>
 
+            {showAiPanel && (
+              <div className="pt-2" data-testid="forum-ai-panel">
+                <AiTutorChatPanel
+                  compact
+                  pageContext={{
+                    page: "forum",
+                    heading: "QuizNurse AI — Forum Assistant",
+                    description: "Discuss NGN clinical reasoning, NCLEX prep strategies, and peer study topics",
+                    contextSummary: `Active page: QuizNurse Community Forum. Selected category: ${selectedCategory || "All"}. Sort: ${activeSort}.`,
+                    starterPrompts: [
+                      "Help me structure a clinical case question for the forum.",
+                      "What are key NGN clinical judgment steps to discuss?",
+                      "Create a 2-week NCLEX study plan for my weak areas.",
+                    ],
+                  }}
+                />
+              </div>
+            )}
+
+            {/* Offline Sync Queue Banner */}
+            {(!isOnline || activeOperations.length > 0) && (
+              <div
+                data-testid="forum-offline-sync-banner"
+                className="rounded-xl border border-amber-300 bg-amber-50/90 dark:border-amber-800 dark:bg-amber-950/30 p-3.5 text-xs space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-200">
+                    {!isOnline ? (
+                      <WifiOff className="w-4 h-4 shrink-0" />
+                    ) : (
+                      <AlertTriangle className="w-4 h-4 shrink-0" />
+                    )}
+                    <span>
+                      {!isOnline
+                        ? "You are offline. New posts, replies, and votes are saved locally for automatic sync."
+                        : `${activeOperations.length} pending forum ${activeOperations.length === 1 ? "operation" : "operations"} waiting to synchronize.`}
+                    </span>
+                  </div>
+                  {isOnline && activeOperations.some((op) => op.status === "pending" || op.status === "failed") && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={isSyncing}
+                      onClick={() => void syncNow()}
+                      className="h-7 text-[11px] gap-1"
+                    >
+                      <RefreshCw className={`w-3 h-3 ${isSyncing ? "animate-spin" : ""}`} />
+                      {isSyncing ? "Syncing..." : "Sync Now"}
+                    </Button>
+                  )}
+                </div>
+                {activeOperations.length > 0 && (
+                  <ul className="space-y-1 text-[11px] text-amber-900/90 dark:text-amber-200/90">
+                    {activeOperations.map((op) => (
+                      <li key={op.clientOpId} className="flex flex-wrap items-center justify-between gap-2">
+                        <span>
+                          • <strong>{op.kind.replace("forum_", "").replace("_", " ")}</strong> —{" "}
+                          <span className="uppercase font-semibold">{op.status}</span>
+                          {op.lastError ? ` (${op.lastError})` : ""}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {op.status === "failed" && isOnline && (
+                            <button
+                              type="button"
+                              onClick={() => void retryOne(op.clientOpId)}
+                              className="underline font-semibold"
+                            >
+                              Retry
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => discard(op.clientOpId)}
+                            className="underline text-rose-700 dark:text-rose-300"
+                          >
+                            Discard
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
             {/* Quick Composer Bar */}
             <form
               onSubmit={handleCreatePost}
-              className="flex items-center justify-between gap-3 p-3.5 rounded-xl border border-border bg-background hover:border-brand-teal/50 transition-colors"
+              className="space-y-2.5 p-3.5 rounded-xl border border-border bg-background hover:border-brand-teal/50 transition-colors"
             >
-              <div className="flex items-center gap-2.5 text-xs text-foreground-muted">
-                <span>Ask a question, share an exam experience, or start a study group…</span>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <input
+                  type="text"
+                  value={newPostTitle}
+                  onChange={(e) => setNewPostTitle(e.target.value)}
+                  placeholder="Discussion title (e.g. How to prioritize airway vs. circulation in sepsis)..."
+                  aria-label="Discussion title"
+                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                />
+                <Button
+                  type="submit"
+                  disabled={creatingPost || !newPostTitle.trim() || !newPostContent.trim()}
+                  className="text-xs px-4 shrink-0"
+                >
+                  <Send className="w-3.5 h-3.5 mr-1" />
+                  {creatingPost ? "Posting..." : "Post"}
+                </Button>
               </div>
-              <Button
-                type="submit"
-                disabled={creatingPost || !newPostTitle.trim() || !newPostContent.trim()}
-                className="text-xs px-4"
-              >
-                <Send className="w-3.5 h-3.5 mr-1" />
-                Post
-              </Button>
+              <textarea
+                rows={2}
+                value={newPostContent}
+                onChange={(e) => setNewPostContent(e.target.value)}
+                placeholder="Ask a question, share an exam experience, or start a study group…"
+                aria-label="Discussion content"
+                className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+              />
             </form>
           </div>
         </section>

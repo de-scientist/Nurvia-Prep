@@ -36,7 +36,7 @@ interface AiTutorContextValue {
   providerStatus: AiTutorProviderStatus;
   isFloatingOpen: boolean;
   setFloatingOpen: React.Dispatch<React.SetStateAction<boolean>>;
-  sendMessage: (content: string) => Promise<void>;
+  sendMessage: (content: string, pageContextSummary?: string) => Promise<void>;
   retryLastMessage: () => Promise<void>;
   clearConversation: () => void;
   approvePendingAction: (messageId: string) => void;
@@ -68,6 +68,7 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
   const [isLoading, setIsLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [lastFailedPrompt, setLastFailedPrompt] = React.useState<string | null>(null);
+  const lastFailedContextRef = React.useRef<string | undefined>(undefined);
   const [providerConfigured, setProviderConfigured] = React.useState<boolean | null>(null);
   const [providerStatus, setProviderStatus] = React.useState<AiTutorProviderStatus>("loading");
   const [isFloatingOpen, setFloatingOpen] = React.useState(false);
@@ -172,12 +173,13 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
   }, [messages, storageKey, status, user?.id]);
 
   const dispatchPrompt = React.useCallback(
-    async (trimmed: string, appendUserMessage: boolean) => {
+    async (trimmed: string, appendUserMessage: boolean, pageContextSummary?: string) => {
       if (!trimmed || inFlightRef.current) return;
       inFlightRef.current = true;
       setIsLoading(true);
       setError(null);
       setLastFailedPrompt(null);
+      lastFailedContextRef.current = pageContextSummary;
 
       const historySnapshot = messages.slice(-12).map((m) => ({
         role: m.role,
@@ -236,6 +238,7 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({
             message: trimmed,
             history: historySnapshot,
+            ...(pageContextSummary ? { questionContext: pageContextSummary } : {}),
           }),
           signal: controller.signal,
         });
@@ -344,17 +347,17 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
   );
 
   const sendMessage = React.useCallback(
-    async (content: string) => {
+    async (content: string, pageContextSummary?: string) => {
       const trimmed = content.trim();
       if (!trimmed) return;
-      await dispatchPrompt(trimmed, true);
+      await dispatchPrompt(trimmed, true, pageContextSummary);
     },
     [dispatchPrompt]
   );
 
   const retryLastMessage = React.useCallback(async () => {
     if (!lastFailedPrompt) return;
-    await dispatchPrompt(lastFailedPrompt, false);
+    await dispatchPrompt(lastFailedPrompt, false, lastFailedContextRef.current);
   }, [dispatchPrompt, lastFailedPrompt]);
 
   const clearConversation = React.useCallback(() => {

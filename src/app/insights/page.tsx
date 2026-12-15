@@ -25,6 +25,7 @@ export default function InsightsPage() {
   const [data, setData] = React.useState<CommunityInsightsSummaryDto | null>(null);
   const [loading, setLoading] = React.useState(true);
   const [modalOpen, setModalOpen] = React.useState(false);
+  const [showAiPanel, setShowAiPanel] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
 
   // Modal Form State
@@ -135,14 +136,45 @@ export default function InsightsPage() {
                 </p>
               </div>
 
-              <Button
-                onClick={() => setModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0A5C66] px-5 py-2.5 font-medium text-white shadow-sm hover:bg-[#084c55]"
-              >
-                <PlusCircle className="h-4 w-4" />
-                Share Your Result
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant={showAiPanel ? "primary" : "outline"}
+                  onClick={() => setShowAiPanel((prev) => !prev)}
+                  className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-medium"
+                  data-testid="insights-ai-toggle"
+                >
+                  <Sparkles className="h-4 w-4" />
+                  {showAiPanel ? "Hide QuizNurse AI" : "Ask QuizNurse AI"}
+                </Button>
+                <Button
+                  onClick={() => setModalOpen(true)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0A5C66] px-5 py-2.5 font-medium text-white shadow-sm hover:bg-[#084c55]"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Share Your Result
+                </Button>
+              </div>
             </div>
+
+            {showAiPanel && (
+              <div className="mt-5" data-testid="insights-ai-panel">
+                <AiTutorChatPanel
+                  compact
+                  pageContext={{
+                    page: "insights",
+                    heading: "QuizNurse AI — Insights & Study Coach",
+                    description: "Analyze exam outcome trends, CAT pacing, and personalized weak-area plans",
+                    contextSummary: `Active page: QuizNurse Insights. Reported outcomes: ${data?.totalResults ?? 0}. Overall pass rate: ${data?.passPercentageOverall ?? 0}%. Average study weeks: ${data?.averageStudyWeeks ?? 0}.`,
+                    starterPrompts: [
+                      "How am I doing and what should I revise?",
+                      "How should I pace my prep for an 85-question NCLEX stop?",
+                      "Create a 2-week Med-Surg study plan for me.",
+                    ],
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* 4 Summary KPIs */}

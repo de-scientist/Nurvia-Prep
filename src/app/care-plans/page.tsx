@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
   CARE_PLAN_BODY_SYSTEMS,
@@ -20,7 +20,9 @@ import {
   BookOpen,
   CheckCircle2,
   Layers,
+  Sparkles,
 } from "lucide-react";
+import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 
 const ALPHABET = ["All", ..."ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("")];
 
@@ -31,6 +33,7 @@ export default function CarePlansPage() {
   const [selectedSystem, setSelectedSystem] = React.useState<string>("All");
   const [selectedLetter, setSelectedLetter] = React.useState<string>("All");
   const [activeTab, setActiveTab] = React.useState<"library" | "guides">("library");
+  const [showAiPanel, setShowAiPanel] = React.useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -105,7 +108,37 @@ export default function CarePlansPage() {
                 <BookOpen className="w-3.5 h-3.5" />
                 Care-Plan Writing Guides ({CARE_PLAN_WRITING_GUIDES.length})
               </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={showAiPanel ? "primary" : "outline"}
+                onClick={() => setShowAiPanel((prev) => !prev)}
+                className="gap-1.5 text-xs"
+                data-testid="care-plans-ai-toggle"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                {showAiPanel ? "Hide QuizNurse AI" : "Ask QuizNurse AI"}
+              </Button>
             </div>
+
+            {showAiPanel && (
+              <div className="max-w-3xl mx-auto text-left pt-2" data-testid="care-plans-ai-panel">
+                <AiTutorChatPanel
+                  compact
+                  pageContext={{
+                    page: "care-plans",
+                    heading: "QuizNurse AI — Care Plan Assistant",
+                    description: "NANDA-I nursing diagnoses, SMART outcomes, and ADPIE clinical rationales",
+                    contextSummary: `Active page: QuizNurse Nursing Care Plans Library. Body system filter: ${selectedSystem}. Tab: ${activeTab}.`,
+                    starterPrompts: [
+                      "Help me write a 4-column ADPIE care plan for Heart Failure.",
+                      "What are priority NANDA-I diagnoses for COPD exacerbation?",
+                      "Generate flashcards for cardiac care plan interventions.",
+                    ],
+                  }}
+                />
+              </div>
+            )}
 
             {activeTab === "library" && (
               <div className="max-w-lg mx-auto pt-1">
@@ -231,14 +264,16 @@ export default function CarePlansPage() {
                       </div>
 
                       <div className="pt-3 border-t border-border">
-                        <Link href={`/care-plans/${plan.slug}`} className="block w-full">
-                          <Button
-                            size="sm"
-                            className="w-full text-xs font-semibold justify-between bg-brand-navy text-white hover:bg-brand-navyDeep dark:bg-brand-teal"
-                          >
-                            <span>Open Care Plan</span>
-                            <ArrowRight className="w-3.5 h-3.5" />
-                          </Button>
+                        <Link
+                          href={`/care-plans/${plan.slug}`}
+                          className={buttonVariants({
+                            size: "sm",
+                            className:
+                              "w-full text-xs font-semibold justify-between bg-brand-navy text-white hover:bg-brand-navyDeep dark:bg-brand-teal",
+                          })}
+                        >
+                          <span>Open Care Plan</span>
+                          <ArrowRight className="w-3.5 h-3.5" />
                         </Link>
                       </div>
                     </div>

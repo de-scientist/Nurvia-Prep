@@ -30,12 +30,21 @@ export const AI_TUTOR_STARTER_PROMPTS = [
   "Generate flashcards for heart failure.",
 ] as const;
 
+export interface AiTutorPageContext {
+  page: "forum" | "care-plans" | "insights" | "general";
+  heading?: string;
+  description?: string;
+  contextSummary?: string;
+  starterPrompts?: readonly string[];
+}
+
 interface AiTutorChatPanelProps {
   compact?: boolean;
   className?: string;
+  pageContext?: AiTutorPageContext;
 }
 
-export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPanelProps) {
+export function AiTutorChatPanel({ compact = false, className, pageContext }: AiTutorChatPanelProps) {
   const {
     messages,
     isLoading,
@@ -86,8 +95,13 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
     const trimmed = inputValue.trim();
     if (!trimmed || isLoading) return;
     setInputValue("");
-    await sendMessage(trimmed);
+    await sendMessage(trimmed, pageContext?.contextSummary);
   };
+
+  const activeStarterPrompts =
+    pageContext?.starterPrompts && pageContext.starterPrompts.length > 0
+      ? pageContext.starterPrompts
+      : AI_TUTOR_STARTER_PROMPTS;
 
   return (
     <div
@@ -129,7 +143,7 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
               )}
             </div>
             <p className="text-[11px] text-foreground-secondary truncate">
-              Platform guidance, nursing concepts, and exam prep
+              {pageContext?.description || "Platform guidance, nursing concepts, and exam prep"}
             </p>
           </div>
         </div>
@@ -159,18 +173,19 @@ export function AiTutorChatPanel({ compact = false, className }: AiTutorChatPane
             </div>
             <div className="space-y-1 max-w-md">
               <h3 className="font-brand text-base font-bold text-foreground">
-                Ask QuizNurse AI anything
+                {pageContext?.heading || "Ask QuizNurse AI anything"}
               </h3>
               <p className="text-xs text-foreground-secondary leading-relaxed">
-                Get help navigating RN &amp; LPN tracks, preparing for ATI, HESI, and Examplify, reviewing nursing concepts, or planning your study schedule.
+                {pageContext?.description ||
+                  "Get help navigating RN & LPN tracks, preparing for ATI, HESI, and Examplify, reviewing nursing concepts, or planning your study schedule."}
               </p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2 max-w-lg">
-              {AI_TUTOR_STARTER_PROMPTS.map((prompt) => (
+              {activeStarterPrompts.map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
-                  onClick={() => void sendMessage(prompt)}
+                  onClick={() => void sendMessage(prompt, pageContext?.contextSummary)}
                   disabled={isLoading}
                   className="rounded-full border border-brand-teal/30 bg-surface px-3 py-1.5 text-xs font-medium text-brand-tealDark hover:bg-brand-teal/10 hover:border-brand-teal/50 dark:text-teal-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
                 >

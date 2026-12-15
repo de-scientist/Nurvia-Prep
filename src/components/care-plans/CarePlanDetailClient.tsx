@@ -12,7 +12,14 @@ import {
   CheckCircle2,
   ClipboardList,
   BookOpen,
+  Save,
 } from "lucide-react";
+import { useAuth } from "@/components/auth/auth-provider";
+import { getAuthAccountKey } from "@/lib/auth/verification-state";
+import {
+  loadLocalCarePlanProgress,
+  saveLocalCarePlanProgress,
+} from "@/lib/sync/offline-sync-queue";
 
 type CarePlanViewFormat = "3-column" | "4-column" | "student";
 
@@ -22,7 +29,27 @@ interface CarePlanDetailClientProps {
 }
 
 export function CarePlanDetailClient({ plan, relatedPlans }: CarePlanDetailClientProps) {
+  const { user } = useAuth();
+  const accountKey = getAuthAccountKey(user) || "guest";
   const [viewFormat, setViewFormat] = React.useState<CarePlanViewFormat>("4-column");
+  const [personalNotes, setPersonalNotes] = React.useState("");
+  const [saveNotice, setSaveNotice] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const saved = loadLocalCarePlanProgress(accountKey, plan.slug);
+    setPersonalNotes(saved?.personalNotes || "");
+    setSaveNotice(
+      saved
+        ? "Loaded locally saved notes (remote Care Plan sync is not yet provisioned on the backend)."
+        : null
+    );
+  }, [accountKey, plan.slug]);
+
+  const handleSaveNotes = (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = saveLocalCarePlanProgress(accountKey, plan.slug, { personalNotes });
+    setSaveNotice(res.notice);
+  };
 
   return (
     <PublicShell>
@@ -209,6 +236,37 @@ export function CarePlanDetailClient({ plan, relatedPlans }: CarePlanDetailClien
               </ul>
             </section>
           </div>
+
+          {/* Account-Scoped Local Study Notes */}
+          <section className="rounded-2xl border border-border bg-surface p-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-brand text-lg font-bold text-foreground">
+                Personal Clinical Study Notes
+              </h2>
+              <Badge variant="outline" className="text-[10px]">
+                Device-Local Storage
+              </Badge>
+            </div>
+            <form onSubmit={handleSaveNotes} className="space-y-3">
+              <textarea
+                rows={3}
+                value={personalNotes}
+                onChange={(e) => setPersonalNotes(e.target.value)}
+                placeholder="Record clinical rotation reminders, priority nursing cues, or medication precautions for this care plan..."
+                aria-label="Personal clinical study notes"
+                className="w-full rounded-xl border border-border bg-background p-3 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-foreground-muted">
+                  {saveNotice || "Notes are stored per account in this browser."}
+                </span>
+                <Button type="submit" size="sm" className="text-xs gap-1.5">
+                  <Save className="w-3.5 h-3.5" />
+                  Save Notes Locally
+                </Button>
+              </div>
+            </form>
+          </section>
 
           {/* Related Care Plans */}
           {relatedPlans.length > 0 && (
