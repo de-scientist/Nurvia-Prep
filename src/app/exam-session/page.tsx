@@ -1361,7 +1361,8 @@ function ExamSessionContent() {
   const isSubmittingRef = React.useRef<boolean>(false);
 
   const handleSubmitExam = async () => {
-    if (isSubmitting || isSubmittingRef.current) return;
+    if (isSubmitting) return;
+    if (isSubmittingRef.current) return;
     isSubmittingRef.current = true;
     setSubmissionError(null);
     if (!attemptId) {
