@@ -186,9 +186,14 @@ export function ExamShell({
   }, [onSaveAndExit, router, exitHref]);
 
 
+  const targetEndMsRef = React.useRef<number | null>(
+    propSecondsRemaining !== undefined ? Date.now() + propSecondsRemaining * 1000 : null
+  );
+
   React.useEffect(() => {
     if (propSecondsRemaining !== undefined) {
       setInternalSeconds(propSecondsRemaining);
+      targetEndMsRef.current = Date.now() + propSecondsRemaining * 1000;
       if (propSecondsRemaining > 0) {
         hasExpiredRef.current = false;
       }
@@ -205,20 +210,43 @@ export function ExamShell({
       return () => clearInterval(elapsedInterval);
     }
     if (propSecondsRemaining === undefined) return;
-    const interval = setInterval(() => {
+
+    // Re-anchor targetEndMs when resuming from pause using current internalSeconds
+    targetEndMsRef.current = Date.now() + internalSeconds * 1000;
+
+    const syncFromDeadline = () => {
+      if (isExitingRef.current || hasExitedRef.current) return;
+      if (targetEndMsRef.current === null) return;
+      const next = Math.max(0, Math.round((targetEndMsRef.current - Date.now()) / 1000));
       setInternalSeconds((prev) => {
+        if (prev === next) return prev;
         const tick = evaluateCountdownTick({
-          prevSeconds: prev,
+          prevSeconds: next + 1,
           isExiting: isExitingRef.current,
           hasExited: hasExitedRef.current,
         });
-        if (tick.shouldExpire) {
-          clearInterval(interval);
-        }
         return tick.nextSeconds;
       });
-    }, 1000);
-    return () => clearInterval(interval);
+    };
+
+    const interval = setInterval(syncFromDeadline, 1000);
+    const handleReconcile = () => syncFromDeadline();
+    if (typeof document !== "undefined") {
+      document.addEventListener("visibilitychange", handleReconcile);
+    }
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", handleReconcile);
+    }
+
+    return () => {
+      clearInterval(interval);
+      if (typeof document !== "undefined") {
+        document.removeEventListener("visibilitychange", handleReconcile);
+      }
+      if (typeof window !== "undefined") {
+        window.removeEventListener("online", handleReconcile);
+      }
+    };
   }, [isPaused, isExiting, isTimed, showTimer, propSecondsRemaining]);
 
   React.useEffect(() => {
@@ -245,12 +273,12 @@ export function ExamShell({
   const secondsRemaining = internalSeconds;
 
   const formatTime = (secs: number) => {
-    const hours = Math.floor(secs / 3600);
-    const mins = Math.floor((secs % 3600) / 60);
-    const remainingSecs = secs % 60;
-    return `${hours.toString().padStart(2, "0")}:${mins
+    const safeSecs = Math.max(0, Math.floor(secs));
+    const totalMins = Math.floor(safeSecs / 60);
+    const remainingSecs = safeSecs % 60;
+    return `${totalMins.toString().padStart(2, "0")}:${remainingSecs
       .toString()
-      .padStart(2, "0")}:${remainingSecs.toString().padStart(2, "0")}`;
+      .padStart(2, "0")}`;
   };
 
   const totalExamCount = Math.max(totalQuestions, configuredQuestionCount ?? 0, provisionedQuestions ?? 0);
@@ -420,8 +448,15 @@ export function ExamShell({
             </div>
 
             {showTimer && (
-              <span className="text-[10px] sm:text-[11px] leading-tight font-mono font-bold text-rose-600 dark:text-rose-400">
-                Time Left : {isTimed ? formatTime(secondsRemaining) : formatTime(internalElapsed)}
+              <span
+                data-testid="exam-timer-display"
+                className="text-[10px] sm:text-[11px] leading-tight font-mono font-bold text-rose-600 dark:text-rose-400"
+              >
+                {isTimed ? (
+                  <>TIME LEFT : {formatTime(secondsRemaining)}</>
+                ) : (
+                  <>ELAPSED : {formatTime(internalElapsed)}</>
+                )}
               </span>
             )}
           </div>
