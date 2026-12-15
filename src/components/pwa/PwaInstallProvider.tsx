@@ -3,19 +3,16 @@
 import * as React from "react";
 import { Download, Smartphone, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  createPwaInstallScheduler,
+  DISMISS_MS,
+  SNOOZE_MS,
+  type PwaInstallScheduler,
+} from "./pwa-install-scheduler";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
-
-const PROMPT_STATE_KEY = "quiznurse:pwa-install-prompt:v1";
-const SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
-const DISMISS_MS = 30 * 24 * 60 * 60 * 1000;
-
-interface StoredPromptState {
-  dismissedUntil?: number;
-  visitCount?: number;
 }
 
 export type BrowserInstallPlatform = "ios-safari" | "chromium" | "other";
@@ -56,6 +53,9 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
   const [showContextualPrompt, setShowContextualPrompt] = React.useState(false);
   const [showManualInstructions, setShowManualInstructions] = React.useState(false);
 
+  const schedulerRef = React.useRef<PwaInstallScheduler | null>(null);
+  const isInstalledRef = React.useRef(false);
+
   React.useEffect(() => {
     if (typeof window === "undefined") return;
     setPlatform(detectInstallPlatform());
@@ -67,6 +67,7 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
     };
 
     if (checkInstalled()) {
+      isInstalledRef.current = true;
       setIsInstalled(true);
       return;
     }
@@ -75,90 +76,101 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
 
+    let safeStorage: Storage | null = null;
+    try {
+      safeStorage = window.localStorage;
+    } catch {
+      safeStorage = null;
+    }
+
+    const scheduler = createPwaInstallScheduler({
+      storage: safeStorage,
+      isInstalled: () => isInstalledRef.current || checkInstalled(),
+      onVisibilityChange: (visible) => {
+        setShowContextualPrompt(visible);
+      },
+    });
+    schedulerRef.current = scheduler;
+
     const onBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     const onAppInstalled = () => {
+      isInstalledRef.current = true;
       setIsInstalled(true);
       setDeferredPrompt(null);
-      setShowContextualPrompt(false);
       setShowManualInstructions(false);
+      scheduler.handleInstalled();
+      setShowContextualPrompt(false);
+    };
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        scheduler.handleTabVisible();
+      }
+    };
+
+    const onStorage = (e: StorageEvent) => {
+      scheduler.handleStorageChange(e.key);
     };
 
     window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
     window.addEventListener("appinstalled", onAppInstalled);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("storage", onStorage);
 
-    // Engagement-based contextual prompt (never interrupts first load)
-    let state: StoredPromptState = {};
-    try {
-      const raw = window.localStorage.getItem(PROMPT_STATE_KEY);
-      if (raw) state = JSON.parse(raw) as StoredPromptState;
-    } catch {
-      state = {};
-    }
-
-    const nextVisits = (state.visitCount ?? 0) + 1;
-    try {
-      window.localStorage.setItem(
-        PROMPT_STATE_KEY,
-        JSON.stringify({ ...state, visitCount: nextVisits })
-      );
-    } catch {
-      // ignore storage errors
-    }
-
-    const isSnoozed = Boolean(state.dismissedUntil && Date.now() < state.dismissedUntil);
-    let timerId: ReturnType<typeof setTimeout> | null = null;
-    if (!isSnoozed && nextVisits >= 2) {
-      timerId = setTimeout(() => {
-        if (!checkInstalled()) {
-          setShowContextualPrompt(true);
-        }
-      }, 20_000);
-    }
+    scheduler.start();
 
     return () => {
       window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
       window.removeEventListener("appinstalled", onAppInstalled);
-      if (timerId) clearTimeout(timerId);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("storage", onStorage);
+      scheduler.destroy();
+      if (schedulerRef.current === scheduler) {
+        schedulerRef.current = null;
+      }
     };
   }, []);
 
   const dismissContextual = React.useCallback((durationMs: number) => {
+    schedulerRef.current?.snooze(durationMs);
     setShowContextualPrompt(false);
-    if (typeof window !== "undefined") {
-      try {
-        const raw = window.localStorage.getItem(PROMPT_STATE_KEY);
-        const state = raw ? (JSON.parse(raw) as StoredPromptState) : {};
-        window.localStorage.setItem(
-          PROMPT_STATE_KEY,
-          JSON.stringify({ ...state, dismissedUntil: Date.now() + durationMs })
-        );
-      } catch {
-        // ignore
-      }
-    }
   }, []);
 
   const promptInstall = React.useCallback(async (): Promise<
     "accepted" | "dismissed" | "manual-instructions"
   > => {
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      setDeferredPrompt(null);
-      if (choice.outcome === "accepted") {
-        setIsInstalled(true);
-        setShowContextualPrompt(false);
-        return "accepted";
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        setDeferredPrompt(null);
+        if (choice.outcome === "accepted") {
+          isInstalledRef.current = true;
+          setIsInstalled(true);
+          schedulerRef.current?.handleInstalled();
+          setShowContextualPrompt(false);
+          return "accepted";
+        }
+        return "dismissed";
+      } catch {
+        setDeferredPrompt(null);
+        setShowManualInstructions(true);
+        return "manual-instructions";
       }
-      return "dismissed";
     }
     setShowManualInstructions(true);
     return "manual-instructions";
   }, [deferredPrompt]);
+
+  const handleContextualInstall = React.useCallback(() => {
+    schedulerRef.current?.dismissPermanently();
+    setShowContextualPrompt(false);
+    void promptInstall();
+  }, [promptInstall]);
 
   const value = React.useMemo<PwaInstallContextValue>(
     () => ({
@@ -210,7 +222,8 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
             <Button
               type="button"
               size="sm"
-              onClick={() => void promptInstall()}
+              data-testid="pwa-contextual-install-btn"
+              onClick={handleContextualInstall}
               className="h-7 text-[11px] bg-brand-teal hover:bg-brand-tealDark text-white"
             >
               <Download className="w-3 h-3 mr-1" />
