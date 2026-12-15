@@ -831,15 +831,15 @@ function mapStudySetCardItem(item: Record<string, any>): import('./api-types').S
             ? item.createdDate.trim()
             : null,
     isNew:
-      (typeof item.createdAt === 'string' && item.createdAt.trim() && isExamNew(item.createdAt.trim())) ||
-      (typeof item.createdAtUtc === 'string' && item.createdAtUtc.trim() && isExamNew(item.createdAtUtc.trim())) ||
-      (typeof item.isNew === 'boolean'
+      typeof item.isNew === 'boolean'
         ? item.isNew
         : typeof item.is_new === 'boolean'
           ? item.is_new
           : typeof item.isNewExam === 'boolean'
             ? item.isNewExam
-            : String(item.badge || item.tag || '').trim().toUpperCase() === 'NEW'),
+            : String(item.badge || item.tag || '').trim().toUpperCase() === 'NEW'
+              ? true
+              : undefined,
   };
 }
 

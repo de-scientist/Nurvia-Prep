@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import type { StudySetCardDto } from "@/lib/api-types";
-import { isExamNew, resolveExamBodyLabel } from "@/lib/utils/exams/compareExams";
+import { resolveExamBodyLabel } from "@/lib/utils/exams/compareExams";
 import { StudySetCardActions } from "./StudySetCardActions";
 
 interface StudySetCardProps {
@@ -47,11 +47,6 @@ export function StudySetCard({
 }: StudySetCardProps) {
   const detailHref = isPublic ? `/exams/${studySet.id}` : `/learner/library/${studySet.id}`;
 
-  const isAuthoritativeNew =
-    typeof studySet.isNew === "boolean"
-      ? studySet.isNew && (studySet.createdAt ? isExamNew(studySet.createdAt) : true)
-      : isExamNew(studySet.createdAt);
-
   const hasQuestions =
     typeof studySet.totalQuestions === "number" && studySet.totalQuestions >= 0;
   const questionCount = hasQuestions ? studySet.totalQuestions : null;
@@ -70,8 +65,7 @@ export function StudySetCard({
         : null;
 
   const examBody = resolveExamBodyLabel(studySet);
-  const showNewBadge =
-    (studySet.isNew && isAuthoritativeNew) || (!("isNew" in studySet) && isAuthoritativeNew);
+  const showNewBadge = studySet.isNew === true;
 
   return (
     <Card
@@ -91,19 +85,9 @@ export function StudySetCard({
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
               </span>
             )}
-            {/* Authoritative dynamic NEW badge; regression anchor: studySet.isNew && */}
-            {showNewBadge ? (
-              <span
-                className="inline-flex items-center rounded-full border border-teal-600/30 bg-teal-50 px-1.5 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wide text-teal-700 shadow-xs dark:border-teal-500/40 dark:bg-teal-950/50 dark:text-teal-300 shrink-0"
-                aria-label="New examination"
-              >
-                <span className="sr-only">New examination</span>
-                <span aria-hidden="true">NEW</span>
-              </span>
-            ) : null}
           </div>
 
-          <div className="flex items-center justify-center sm:justify-self-center min-w-0">
+          <div className="flex flex-wrap items-center justify-center gap-1.5 sm:justify-self-center min-w-0">
             {examBody && (
               <span
                 data-testid="exam-body-badge"
@@ -112,6 +96,17 @@ export function StudySetCard({
                 {examBody}
               </span>
             )}
+            {showNewBadge ? (
+              <span
+                data-testid="exam-new-badge"
+                className="inline-flex items-center gap-1 rounded-md border border-[#C58B43]/60 bg-gradient-to-r from-[#0A6265] to-[#193B42] px-2 py-0.5 text-[9px] sm:text-[10px] font-extrabold uppercase tracking-widest text-[#F5EDE2] shadow-xs ring-1 ring-[#C58B43]/30 dark:border-[#C58B43]/70 dark:from-[#0A6265] dark:to-[#193B42] dark:text-[#F5EDE2] shrink-0"
+                aria-label="New examination"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-[#C58B43]" aria-hidden="true" />
+                <span className="sr-only">New examination</span>
+                <span aria-hidden="true">NEW</span>
+              </span>
+            ) : null}
           </div>
 
           <div className="flex items-center gap-1 text-right ml-auto sm:ml-0 sm:justify-self-end min-w-0">
