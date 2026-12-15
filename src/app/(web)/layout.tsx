@@ -1,5 +1,6 @@
 import Navbar from "@/app/(web)/includes/navbar";
 import Footer from "@/app/(web)/includes/footer";
+import { PublicShellPresenceProvider } from "@/components/layout/public-shell";
 import type { Metadata } from "next";
 import { APP_NAME } from "@/lib/config/config";
 import { SITE_URL, SITE_LINKS } from "@/lib/config/siteLinks";
@@ -51,7 +52,9 @@ export default function WebLayout({ children }: { children: React.ReactNode }) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(siteJsonLd) }}
       />
       <Navbar />
-      <main className="flex-1 w-full">{children}</main>
+      <PublicShellPresenceProvider>
+        <main className="flex-1 w-full">{children}</main>
+      </PublicShellPresenceProvider>
       <Footer />
     </div>
   );
