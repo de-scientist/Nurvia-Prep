@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerCastoSession } from '@/lib/lexmacasto/session';
 import { communityStore } from '@/lib/community/community-store';
+import {
+  checkForumParticipationPermission,
+  resolveForumPathway,
+  resolveServerForumPermissions,
+} from '@/lib/community/forum-permissions';
 import type { CommunityPostType, CreateCommunityPostRequest } from '@/lib/api-types';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -56,10 +60,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const session = await getServerCastoSession();
-    const authorName = session ? `Nurse_${session.castoLine.slice(0, 6)}` : 'Nurse_Learner';
+    const perms = await resolveServerForumPermissions(request);
+    const targetPathway = resolveForumPathway({
+      channelId: body.channelId,
+      cohortLabel: body.cohortLabel,
+    });
+    const decision = checkForumParticipationPermission(perms, targetPathway);
+    if (!decision.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: decision.message,
+          errorCode: decision.errorCode,
+        },
+        { status: decision.status, headers: NO_STORE_HEADERS }
+      );
+    }
 
-    const newPost = communityStore.createPost(authorName, body);
+    const authorName =
+      perms.learner?.userId
+        ? `Nurse_${perms.learner.userId.slice(0, 6)}`
+        : 'Nurse_Learner';
+    const idempotencyKey =
+      request.headers.get('idempotency-key') ||
+      (typeof (body as unknown as Record<string, unknown>).clientRequestId === 'string'
+        ? String((body as unknown as Record<string, unknown>).clientRequestId)
+        : undefined);
+
+    const newPost = communityStore.createPost(authorName, body, idempotencyKey);
 
     return NextResponse.json(
       {

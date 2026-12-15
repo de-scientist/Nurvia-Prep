@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getServerCastoSession } from '@/lib/lexmacasto/session';
 import { communityStore } from '@/lib/community/community-store';
+import {
+  checkForumParticipationPermission,
+  resolveForumPathway,
+  resolveServerForumPermissions,
+} from '@/lib/community/forum-permissions';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -23,10 +27,44 @@ export async function POST(
       );
     }
 
-    const session = await getServerCastoSession();
-    const authorName = session ? `Nurse_${session.castoLine.slice(0, 6)}` : 'Nurse_Peer';
+    const existingPost = communityStore.getPostById(id);
+    if (!existingPost) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Community post not found.',
+          errorCode: 'NOT_FOUND',
+        },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
 
-    const reply = communityStore.addReply(id, authorName, body.content);
+    const perms = await resolveServerForumPermissions(request);
+    const targetPathway = resolveForumPathway({
+      channelId: existingPost.channelId,
+      cohortLabel: existingPost.cohortLabel,
+    });
+    const decision = checkForumParticipationPermission(perms, targetPathway);
+    if (!decision.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: decision.message,
+          errorCode: decision.errorCode,
+        },
+        { status: decision.status, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const authorName =
+      perms.learner?.userId
+        ? `Nurse_${perms.learner.userId.slice(0, 6)}`
+        : 'Nurse_Peer';
+    const idempotencyKey =
+      request.headers.get('idempotency-key') ||
+      (typeof body.clientRequestId === 'string' ? body.clientRequestId : undefined);
+
+    const reply = communityStore.addReply(id, authorName, body.content, idempotencyKey);
     if (!reply) {
       return NextResponse.json(
         {

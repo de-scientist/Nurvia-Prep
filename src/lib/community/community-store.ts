@@ -148,154 +148,14 @@ export const COMMUNITY_CATEGORY_GROUPS: CommunityCategoryGroupDto[] = [
   },
 ];
 
-// Initial seeded posts
-const initialPosts: CommunityPostDetailDto[] = [
-  {
-    id: 'post-1',
-    channelId: 'nclex-study-plans',
-    channelName: 'NCLEX Study Plans',
-    authorName: 'NurseElena_RN',
-    cohortLabel: 'NCLEX-RN · Dec 2026 Cohort',
-    title: '8-Week NCLEX-RN study plan for internationally educated nurses working full time',
-    content: `Graduated in Manila, working 36 hrs/week as a clinic aide while preparing for NCLEX-RN. Sharing the 8-week schedule that got me through:
-
-- **Weekdays (2 hrs/night):** 50 NGN practice questions on NURVIA Study Library + thorough rationale breakdown.
-- **Saturdays (4 hrs):** Pharmacology deep-dive using Mark K Lecture 2 notes & high-alert medication cards.
-- **Sundays (3 hrs):** One full-length CAT exam simulation.
-
-Remember: quality of rationale review matters far more than question volume! Would love feedback from other IEN test takers.`,
-    replyCount: 8,
-    likeCount: 42,
-    voteScore: 42,
-    views: 1420,
-    likedByCaller: false,
-    isOwnedByCaller: false,
-    createdAtUtc: new Date(Date.now() - 3 * 86400000).toISOString(),
-    postType: 'Discussion',
-    status: 'Open',
-    tags: ['IEN', 'study-plan', 'nclex-rn', 'pharmacology'],
-    region: 'United States',
-    replies: [
-      {
-        id: 'rep-1',
-        postId: 'post-1',
-        authorName: 'SarahM_BSN',
-        content: 'This schedule is golden! The Sunday CAT simulation really builds cognitive endurance for 150 questions.',
-        isOwnedByCaller: false,
-        createdAtUtc: new Date(Date.now() - 2 * 86400000).toISOString(),
-      },
-      {
-        id: 'rep-2',
-        postId: 'post-1',
-        authorName: 'Marcus_RN',
-        content: 'Agreed. Tracking CPR weaknesses early in Week 3 made a massive difference for me.',
-        isOwnedByCaller: false,
-        createdAtUtc: new Date(Date.now() - 1 * 86400000).toISOString(),
-      },
-    ],
-  },
-  {
-    id: 'post-2',
-    channelId: 'dosage-calculations',
-    channelName: 'Dosage Calculations',
-    authorName: 'ClinicalInstructor_Dave',
-    cohortLabel: 'Faculty & Preceptor',
-    title: 'Dimensional analysis for IV drip rates – my 3-step foolproof method',
-    content: `A lot of nursing students struggle with mL/hr vs gtt/min conversions. Here is the single line setup:
-
-1. **Start with what you want on top left:** e.g., \`[gtt / min]\`.
-2. **Bring in the drop factor first:** e.g., \`[15 gtt / 1 mL]\`.
-3. **Multiply by volume over time in minutes:** e.g., \`[1000 mL / 480 min]\`.
-
-Cross off units: mL cancels with mL, leaving \`gtt / min\`. Zero memorized conversion formulas needed!`,
-    replyCount: 14,
-    likeCount: 78,
-    voteScore: 78,
-    views: 2950,
-    likedByCaller: false,
-    isOwnedByCaller: false,
-    createdAtUtc: new Date(Date.now() - 6 * 86400000).toISOString(),
-    postType: 'Discussion',
-    status: 'Solved',
-    tags: ['dosage-calc', 'IV', 'dimensional-analysis', 'med-surg'],
-    region: 'United States',
-  },
-  {
-    id: 'post-3',
-    channelId: 'i-passed',
-    channelName: 'Passed! (Success Stories)',
-    authorName: 'Jasmine_NewRN',
-    cohortLabel: 'NCLEX-RN Passed',
-    title: 'NCLEX-RN Passed in 85 questions! Here is what actually showed up on my test',
-    content: `Took the exam yesterday at 8:00 AM, shut off right at 85 questions! Got the unofficial quick results today and official license on the board registry!
-
-- **NGN Case Studies:** 3 unfolding case studies (one sepsis, one pediatric dehydration, one preeclampsia).
-- **Standalone NGN:** Multiple Bowtie questions and matrix multi-response.
-- **Topics:** Prioritization was 40% of the entire exam. Knowing ABCs + acute vs. chronic saved me.
-- **Study Resources Used:** NURVIA Study Library (completed 1,800 questions), Mark K Lecture Notes 1 & 12.`,
-    replyCount: 22,
-    likeCount: 115,
-    voteScore: 115,
-    views: 4800,
-    likedByCaller: false,
-    isOwnedByCaller: false,
-    createdAtUtc: new Date(Date.now() - 4 * 86400000).toISOString(),
-    postType: 'ExamResult',
-    status: 'Open',
-    tags: ['nclex-rn', 'passed', 'NGN', 'prioritization'],
-    examResultMeta: {
-      examType: 'NCLEX-RN',
-      outcome: 'Pass',
-      examDate: '2026-11-14',
-      questionCount: 85,
-      weeksStudied: 8,
-      prepResourcesUsed: ['NURVIA Study Library', 'Mark Klimek Notes'],
-    },
-  },
-  {
-    id: 'post-4',
-    channelId: 'next-gen-ngn',
-    channelName: 'Next Gen (NGN) Strategies',
-    authorName: 'Kwame_NursingStudent',
-    cohortLabel: 'Senior BSN Cohort',
-    title: 'How do you approach NGN Matrix grid questions when two answers sound equally plausible?',
-    content: `On matrix multiple response questions with 3-4 columns (e.g. Indicated vs. Contraindicated vs. Non-Essential), what is your rule of thumb for ruling out medications that could be benign but aren't strictly ordered? Do you lose points if you leave it or mark non-essential?`,
-    replyCount: 6,
-    likeCount: 19,
-    voteScore: 19,
-    views: 890,
-    likedByCaller: false,
-    isOwnedByCaller: false,
-    createdAtUtc: new Date(Date.now() - 1 * 86400000).toISOString(),
-    postType: 'Question',
-    status: 'Open',
-    tags: ['NGN', 'clinical-judgment', 'matrix', 'SATA'],
-  },
-  {
-    id: 'post-5',
-    channelId: 'burnout',
-    channelName: 'Burnout & Exhaustion',
-    authorName: 'Maya_LPN',
-    cohortLabel: 'LPN / Bridge Student',
-    title: 'Managing clinical shift fatigue while working 12s on night shift',
-    content: `Any tips from night shifters on balancing 3x12s at the hospital with morning coursework? How do you schedule sleep on transition days without feeling completely disoriented?`,
-    replyCount: 11,
-    likeCount: 34,
-    voteScore: 34,
-    views: 1100,
-    likedByCaller: false,
-    isOwnedByCaller: false,
-    createdAtUtc: new Date(Date.now() - 5 * 86400000).toISOString(),
-    postType: 'Discussion',
-    status: 'Open',
-    tags: ['night-shift', 'burnout', 'wellness'],
-  },
-];
+// Real discussions only — no fabricated seed posts.
+const initialPosts: CommunityPostDetailDto[] = [];
 
 class CommunityStore {
   private posts: CommunityPostDetailDto[] = [...initialPosts];
   private reportedPostIds = new Set<string>();
   private reportedPosts: ReportedCommunityPostRecord[] = [];
+  private processedIdempotencyKeys: Map<string, string> = new Map();
 
   getCategoryGroups(): CommunityCategoryGroupDto[] {
     return COMMUNITY_CATEGORY_GROUPS;
@@ -401,10 +261,19 @@ class CommunityStore {
     return post;
   }
 
-  createPost(authorName: string, req: CreateCommunityPostRequest): CommunityPostDetailDto {
+  createPost(
+    authorName: string,
+    req: CreateCommunityPostRequest,
+    idempotencyKey?: string
+  ): CommunityPostDetailDto {
+    if (idempotencyKey) {
+      const existingId = this.processedIdempotencyKeys.get(`post:${idempotencyKey}`);
+      const existing = existingId ? this.posts.find((p) => p.id === existingId) : undefined;
+      if (existing) return existing;
+    }
     const category = this.getCategoryBySlug(req.channelId);
     const newPost: CommunityPostDetailDto = {
-      id: `post-${Date.now()}`,
+      id: `post-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       channelId: req.channelId,
       channelName: category?.name || req.channelId,
       authorName,
@@ -434,15 +303,29 @@ class CommunityStore {
     };
 
     this.posts.unshift(newPost);
+    if (idempotencyKey) {
+      this.processedIdempotencyKeys.set(`post:${idempotencyKey}`, newPost.id);
+    }
     return newPost;
   }
 
-  addReply(postId: string, authorName: string, content: string): CommunityReplyDto | null {
+  addReply(
+    postId: string,
+    authorName: string,
+    content: string,
+    idempotencyKey?: string
+  ): CommunityReplyDto | null {
     const post = this.posts.find((p) => p.id === postId);
     if (!post) return null;
 
+    if (idempotencyKey) {
+      const existingId = this.processedIdempotencyKeys.get(`reply:${postId}:${idempotencyKey}`);
+      const existing = existingId ? post.replies?.find((r) => r.id === existingId) : undefined;
+      if (existing) return existing;
+    }
+
     const newReply: CommunityReplyDto = {
-      id: `rep-${Date.now()}`,
+      id: `rep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       postId,
       authorName,
       content: content.trim(),
@@ -453,6 +336,9 @@ class CommunityStore {
     if (!post.replies) post.replies = [];
     post.replies.push(newReply);
     post.replyCount = post.replies.length;
+    if (idempotencyKey) {
+      this.processedIdempotencyKeys.set(`reply:${postId}:${idempotencyKey}`, newReply.id);
+    }
     return newReply;
   }
 

@@ -36,6 +36,34 @@ export default function CommunityPage() {
 
   const [replyText, setReplyText] = React.useState("");
   const [replying, setReplying] = React.useState(false);
+  const [canParticipate, setCanParticipate] = React.useState(false);
+  const [activePathwayLabel, setActivePathwayLabel] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/community/permissions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!active || !json?.success || !json?.data) return;
+        const entitled: string[] = Array.isArray(json.data.entitledPathways)
+          ? json.data.entitledPathways
+          : [];
+        setCanParticipate(entitled.length > 0);
+        if (json.data.activePathway === "PN_LPN") {
+          setActivePathwayLabel("LPN Pathway");
+          setNewCohort("LPN NCLEX Track");
+        } else if (json.data.activePathway === "RN") {
+          setActivePathwayLabel("RN Pathway");
+          setNewCohort("RN NCLEX Track");
+        }
+      })
+      .catch(() => {
+        // Leave read-only if check fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const loadPosts = React.useCallback(async () => {
     setLoading(true);
@@ -132,7 +160,12 @@ export default function CommunityPage() {
       <div className="space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <Badge variant="teal">Peer Learning</Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="teal">Peer Learning</Badge>
+              <Badge variant="outline">
+                {activePathwayLabel ? `${activePathwayLabel} Active` : "Read-Only Preview"}
+              </Badge>
+            </div>
             <h1 className="font-brand text-2xl sm:text-3xl font-bold text-foreground">
               Student Cohort Community
             </h1>
@@ -142,8 +175,10 @@ export default function CommunityPage() {
           </div>
           <Button
             size="sm"
+            disabled={!canParticipate}
             onClick={() => setShowCreate((v) => !v)}
-            className="gap-1.5 bg-brand-teal hover:bg-brand-tealDark text-white"
+            title={canParticipate ? "Start a new discussion" : "Active RN or LPN subscription required to participate"}
+            className="gap-1.5 bg-brand-teal hover:bg-brand-tealDark text-white disabled:opacity-50"
           >
             <Plus className="w-4 h-4" />
             {showCreate ? "Close Form" : "Start Discussion"}

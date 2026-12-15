@@ -45,6 +45,43 @@ function ForumContent() {
   const [newPostTitle, setNewPostTitle] = React.useState<string>("");
   const [newPostContent, setNewPostContent] = React.useState<string>("");
   const [showAiPanel, setShowAiPanel] = React.useState(false);
+  const [activeForumPathway, setActiveForumPathway] = React.useState<"RN" | "PN_LPN">("RN");
+  const [permissions, setPermissions] = React.useState<{
+    authenticated: boolean;
+    canParticipateRN: boolean;
+    canParticipateLPN: boolean;
+    entitledPathways: Array<"RN" | "PN_LPN">;
+    activePathway: "RN" | "PN_LPN" | null;
+  }>({
+    authenticated: false,
+    canParticipateRN: false,
+    canParticipateLPN: false,
+    entitledPathways: [],
+    activePathway: null,
+  });
+
+  React.useEffect(() => {
+    let active = true;
+    fetch("/api/community/permissions", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!active || !json?.success || !json?.data) return;
+        setPermissions(json.data);
+        if (json.data.activePathway === "RN" || json.data.activePathway === "PN_LPN") {
+          setActiveForumPathway(json.data.activePathway);
+        }
+      })
+      .catch(() => {
+        // Default to read-only unsubscribed view if permissions check fails
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const canParticipateInSelectedPathway =
+    activeForumPathway === "RN" ? permissions.canParticipateRN : permissions.canParticipateLPN;
+  const hasAnySubscription = permissions.entitledPathways.length > 0;
 
   const fetchPosts = React.useCallback(async () => {
     setLoading(true);
@@ -141,9 +178,11 @@ function ForumContent() {
     if (!title || !content) return;
 
     setCreatingPost(true);
-    const channelId = (selectedCategory || "general").replace(/\s+/g, "") || "general";
+    const defaultChannel = activeForumPathway === "PN_LPN" ? "pn-study-resources" : "nclex-study-plans";
+    const channelId = (selectedCategory || defaultChannel).replace(/\s+/g, "") || defaultChannel;
     const payload: CreateCommunityPostRequest = {
       channelId,
+      cohortLabel: activeForumPathway === "PN_LPN" ? "LPN Pathway" : "RN Pathway",
       title,
       content,
       postType: "Discussion",
@@ -235,8 +274,17 @@ function ForumContent() {
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="space-y-1">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="teal">QuizNurse Community</Badge>
+                  {permissions.activePathway ? (
+                    <Badge variant="outline" data-testid="forum-active-pathway-badge">
+                      {permissions.activePathway === "PN_LPN" ? "LPN Pathway Entitled" : "RN Pathway Entitled"}
+                    </Badge>
+                  ) : (
+                    <Badge variant="outline" data-testid="forum-readonly-badge">
+                      Read-Only Preview
+                    </Badge>
+                  )}
                 </div>
                 <h1 className="font-brand text-2xl sm:text-3xl font-extrabold text-foreground">
                   Community Forum
@@ -356,38 +404,94 @@ function ForumContent() {
               </div>
             )}
 
-            {/* Quick Composer Bar */}
-            <form
-              onSubmit={handleCreatePost}
-              className="space-y-2.5 p-3.5 rounded-xl border border-border bg-background hover:border-brand-teal/50 transition-colors"
-            >
-              <div className="flex flex-col sm:flex-row gap-2">
-                <input
-                  type="text"
-                  value={newPostTitle}
-                  onChange={(e) => setNewPostTitle(e.target.value)}
-                  placeholder="Discussion title (e.g. How to prioritize airway vs. circulation in sepsis)..."
-                  aria-label="Discussion title"
-                  className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                />
+            {/* RN / LPN Community Switcher & Subscription Notice */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#0A6265]/20 bg-[#F1F6F4] p-3.5 dark:border-[#0A6265]/40 dark:bg-[#193B42]/60">
+              <div className="flex items-center gap-2" role="tablist" aria-label="Community pathways">
                 <Button
-                  type="submit"
-                  disabled={creatingPost || !newPostTitle.trim() || !newPostContent.trim()}
-                  className="text-xs px-4 shrink-0"
+                  type="button"
+                  size="sm"
+                  role="tab"
+                  aria-selected={activeForumPathway === "RN"}
+                  data-testid="forum-pathway-tab-rn"
+                  variant={activeForumPathway === "RN" ? "primary" : "outline"}
+                  onClick={() => {
+                    setActiveForumPathway("RN");
+                    setSelectedCategory(undefined);
+                  }}
+                  className="text-xs font-bold"
                 >
-                  <Send className="w-3.5 h-3.5 mr-1" />
-                  {creatingPost ? "Posting..." : "Post"}
+                  RN Community {permissions.canParticipateRN ? "" : "(Read-Only)"}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  role="tab"
+                  aria-selected={activeForumPathway === "PN_LPN"}
+                  data-testid="forum-pathway-tab-lpn"
+                  variant={activeForumPathway === "PN_LPN" ? "primary" : "outline"}
+                  onClick={() => {
+                    setActiveForumPathway("PN_LPN");
+                    setSelectedCategory(undefined);
+                  }}
+                  className="text-xs font-bold"
+                >
+                  LPN Community {permissions.canParticipateLPN ? "" : "(Read-Only)"}
                 </Button>
               </div>
-              <textarea
-                rows={2}
-                value={newPostContent}
-                onChange={(e) => setNewPostContent(e.target.value)}
-                placeholder="Ask a question, share an exam experience, or start a study group…"
-                aria-label="Discussion content"
-                className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
-              />
-            </form>
+              {!canParticipateInSelectedPathway && (
+                <div
+                  data-testid="forum-participation-gate-notice"
+                  className="flex flex-wrap items-center gap-2 text-xs text-[#193B42] dark:text-[#D6E9E3]"
+                >
+                  <span>
+                    {!hasAnySubscription
+                      ? "An active RN or LPN pathway subscription is required to post, reply, or vote."
+                      : `Your active subscription does not cover ${activeForumPathway === "RN" ? "RN" : "LPN"} participation.`}
+                  </span>
+                  <Link
+                    href="/learner/subscription"
+                    className="font-bold text-[#0A6265] underline underline-offset-2 hover:text-[#193B42] dark:text-[#C58B43]"
+                  >
+                    View Plans
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Quick Composer Bar */}
+            {canParticipateInSelectedPathway ? (
+              <form
+                onSubmit={handleCreatePost}
+                className="space-y-2.5 p-3.5 rounded-xl border border-border bg-background hover:border-brand-teal/50 transition-colors"
+              >
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="text"
+                    value={newPostTitle}
+                    onChange={(e) => setNewPostTitle(e.target.value)}
+                    placeholder={`Share a ${activeForumPathway === "PN_LPN" ? "LPN" : "RN"} discussion title...`}
+                    aria-label="Discussion title"
+                    className="flex-1 px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={creatingPost || !newPostTitle.trim() || !newPostContent.trim()}
+                    className="text-xs px-4 shrink-0"
+                  >
+                    <Send className="w-3.5 h-3.5 mr-1" />
+                    {creatingPost ? "Posting..." : "Post"}
+                  </Button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={newPostContent}
+                  onChange={(e) => setNewPostContent(e.target.value)}
+                  placeholder="Ask a question, share an exam experience, or start a study group…"
+                  aria-label="Discussion content"
+                  className="w-full px-3 py-2 text-xs rounded-lg border border-border bg-surface text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                />
+              </form>
+            ) : null}
           </div>
         </section>
 
@@ -479,8 +583,9 @@ function ForumContent() {
                         <div className="flex flex-col items-center justify-start rounded-lg bg-surface-muted/60 p-1 shrink-0 text-center">
                           <button
                             type="button"
+                            disabled={!canParticipateInSelectedPathway}
                             onClick={() => handleVote(post.id, "up")}
-                            className={`p-1.5 rounded hover:bg-surface text-xs ${
+                            className={`p-1.5 rounded hover:bg-surface text-xs disabled:opacity-40 disabled:cursor-not-allowed ${
                               post.userVote === "up" ? "text-brand-teal font-bold" : "text-foreground-muted"
                             }`}
                             aria-label="Upvote"
@@ -492,8 +597,9 @@ function ForumContent() {
                           </span>
                           <button
                             type="button"
+                            disabled={!canParticipateInSelectedPathway}
                             onClick={() => handleVote(post.id, "down")}
-                            className={`p-1.5 rounded hover:bg-surface text-xs ${
+                            className={`p-1.5 rounded hover:bg-surface text-xs disabled:opacity-40 disabled:cursor-not-allowed ${
                               post.userVote === "down" ? "text-rose-500 font-bold" : "text-foreground-muted"
                             }`}
                             aria-label="Downvote"
@@ -634,31 +740,37 @@ function ForumContent() {
                           )}
 
                           {/* Reply Input Form */}
-                          <div className="flex gap-2 pt-2">
-                            <input
-                              type="text"
-                              placeholder="Write a supportive, constructive response…"
-                              value={replyInput[post.id] || ""}
-                              onChange={(e) =>
-                                setReplyInput((prev) => ({ ...prev, [post.id]: e.target.value }))
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") {
-                                  void handleReplySubmit(post.id);
+                          {canParticipateInSelectedPathway ? (
+                            <div className="flex gap-2 pt-2">
+                              <input
+                                type="text"
+                                placeholder="Write a supportive, constructive response…"
+                                value={replyInput[post.id] || ""}
+                                onChange={(e) =>
+                                  setReplyInput((prev) => ({ ...prev, [post.id]: e.target.value }))
                                 }
-                              }}
-                              className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
-                            />
-                            <Button
-                              size="sm"
-                              disabled={submittingReply || !replyInput[post.id]?.trim()}
-                              onClick={() => handleReplySubmit(post.id)}
-                              className="text-xs px-4"
-                            >
-                              <Send className="w-3.5 h-3.5 mr-1" />
-                              Reply
-                            </Button>
-                          </div>
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") {
+                                    void handleReplySubmit(post.id);
+                                  }
+                                }}
+                                className="flex-1 px-3 py-2 text-xs rounded-xl border border-border bg-background text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-brand-teal"
+                              />
+                              <Button
+                                size="sm"
+                                disabled={submittingReply || !replyInput[post.id]?.trim()}
+                                onClick={() => handleReplySubmit(post.id)}
+                                className="text-xs px-4"
+                              >
+                                <Send className="w-3.5 h-3.5 mr-1" />
+                                Reply
+                              </Button>
+                            </div>
+                          ) : (
+                            <p className="text-xs text-foreground-muted italic pt-1">
+                              Active {activeForumPathway === "RN" ? "RN" : "LPN"} pathway subscription required to reply.
+                            </p>
+                          )}
                         </div>
                       )}
                     </Card>
