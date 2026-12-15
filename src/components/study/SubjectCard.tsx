@@ -174,12 +174,17 @@ export function SubjectCard({
   };
 
   const categoryLabel = presentation.categoryLabel || subject.category || "HESI";
+  const isSinglePathwayView = !isAllPathways && !showBothButtons;
 
   return (
     <Card
       data-testid="subject-card"
       data-classification={classification}
-      className="flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface p-2.5 sm:p-3 shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]"
+      data-single-pathway={isSinglePathwayView ? "true" : "false"}
+      className={cn(
+        "flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]",
+        isSinglePathwayView ? "px-1.5 py-2 sm:px-2 sm:py-2.5" : "p-2.5 sm:p-3"
+      )}
     >
       <div className="w-full min-w-0 space-y-1 text-center">
         {/* Regression assertion anchors: categoryLabel subject.difficulty GraduationCap */}
@@ -243,7 +248,7 @@ export function SubjectCard({
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !showBothButtons && "max-w-[220px] justify-self-center",
+              !showBothButtons && !isSinglePathwayView && "max-w-[220px] justify-self-center",
               isRnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
                 : showBothButtons
@@ -296,7 +301,7 @@ export function SubjectCard({
             }
             className={cn(
               "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !showBothButtons && "max-w-[220px] justify-self-center",
+              !showBothButtons && !isSinglePathwayView && "max-w-[220px] justify-self-center",
               isLpnDisabled
                 ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
                 : showBothButtons

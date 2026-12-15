@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Mail } from "lucide-react";
+import { Mail, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
@@ -384,6 +384,9 @@ export function StudyLibraryView({
         .then((response) => {
           if (!active || currentRequestId !== latestRequestIdRef.current) return;
           if (!response.success || !response.data) {
+            setStudySets([]);
+            setTotalCount(0);
+            setTotalPages(1);
             setError(response.message || "Unable to load examinations for this subject.");
           } else {
             const items = response.data.items || [];
@@ -410,6 +413,9 @@ export function StudyLibraryView({
         .then((response) => {
           if (!active || currentRequestId !== latestRequestIdRef.current) return;
           if (!response.success || !response.data) {
+            setSubjects([]);
+            setTotalCount(0);
+            setTotalPages(1);
             setError(response.message || "Unable to load published subjects.");
           } else {
             const sorted = [...response.data.items].sort((a, b) => {
@@ -483,6 +489,7 @@ export function StudyLibraryView({
   const handleBackToSubjectCatalogue = () => {
     // Subject Catalogue / Back to Subject Catalogue breadcrumb return flow
     selectedCardRef.current = null;
+    setStudySets([]);
     setSelectedSubjectIds([]);
     setSelectedProgramId("");
     setSelectedSubjectFilter("All");
@@ -937,6 +944,23 @@ export function StudyLibraryView({
             })}
           </div>
 
+          {/* C2. Backend-driven Year & Season Filters */}
+          <YearSeasonFilterBar
+            academicYear={advanced.academicYear}
+            season={advanced.season}
+            academicYears={filtersData?.academicYears ?? []}
+            seasons={filtersData?.seasons ?? []}
+            loading={filtersLoading}
+            onChangeYear={(nextYear) => {
+              setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
+              setPageNumber(1);
+            }}
+            onChangeSeason={(nextSeason) => {
+              setAdvanced((prev) => ({ ...prev, season: nextSeason }));
+              setPageNumber(1);
+            }}
+          />
+
           {/* Loading, Error, Empty & Ordinary Subjects Grid */}
           {isInitialLoading && <StudyLibraryLoadingState />}
 
@@ -963,7 +987,11 @@ export function StudyLibraryView({
           {!isInitialLoading && !error && visibleRegularSubjects.length > 0 && (
             <div
               data-testid="regular-subjects-grid"
-              className={cn("grid gap-2.5 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200", isUpdating && "opacity-60 pointer-events-none")}
+              className={cn(
+                "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200",
+                pathway !== "All" ? "gap-2 sm:gap-2.5" : "gap-2.5 sm:gap-3.5",
+                isUpdating && "opacity-60 pointer-events-none"
+              )}
             >
               {visibleRegularSubjects.map((subject) => (
                 <SubjectCard
@@ -973,6 +1001,7 @@ export function StudyLibraryView({
                   activePathway={pathway}
                   onSelectSubjectSource={(selection) => {
                     selectedCardRef.current = selection.card;
+                    setStudySets([]);
                     setPathway(selection.pathway);
                     setSelectedProgramId(String(selection.programId));
                     setSelectedSubjectIds(selection.subjectIds);
@@ -984,6 +1013,7 @@ export function StudyLibraryView({
                     setPageNumber(1);
                   }}
                   onSelectSubject={(subjectName, selectedPathway) => {
+                    setStudySets([]);
                     if (selectedPathway) {
                       setPathway(selectedPathway);
                       const pid = programIdForPathway(selectedPathway);
@@ -1205,7 +1235,25 @@ export function StudyLibraryView({
                 handleBackToSubjectCatalogue();
                 return;
               }
+              setStudySets([]);
               setAdvanced((prev) => ({ ...prev, subject: nextSub, examId: "" }));
+              setPageNumber(1);
+            }}
+          />
+
+          {/* C. Backend-driven Year & Season Filters */}
+          <YearSeasonFilterBar
+            academicYear={advanced.academicYear}
+            season={advanced.season}
+            academicYears={filtersData?.academicYears ?? []}
+            seasons={filtersData?.seasons ?? []}
+            loading={filtersLoading}
+            onChangeYear={(nextYear) => {
+              setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
+              setPageNumber(1);
+            }}
+            onChangeSeason={(nextSeason) => {
+              setAdvanced((prev) => ({ ...prev, season: nextSeason }));
               setPageNumber(1);
             }}
           />
@@ -1260,6 +1308,126 @@ export function StudyLibraryView({
         onReset={handleClearAllFilters}
         onDismiss={() => setDismissedFilterSignature(currentFilterSignature)}
       />
+    </div>
+  );
+}
+
+function YearSeasonFilterBar({
+  academicYear,
+  season,
+  academicYears,
+  seasons,
+  loading,
+  onChangeYear,
+  onChangeSeason,
+}: {
+  academicYear: string;
+  season: string;
+  academicYears: number[];
+  seasons: string[];
+  loading: boolean;
+  onChangeYear: (value: string) => void;
+  onChangeSeason: (value: string) => void;
+}) {
+  const yearOptions = React.useMemo(
+    () =>
+      Array.from(
+        new Set(
+          academicYears
+            .filter((y) => typeof y === "number" && Number.isFinite(y))
+            .map(String)
+        )
+      ),
+    [academicYears]
+  );
+
+  const seasonOptions = React.useMemo(
+    () => Array.from(new Set(seasons.map((s) => s.trim()).filter(Boolean))),
+    [seasons]
+  );
+
+  if (!loading && yearOptions.length === 0 && seasonOptions.length === 0) {
+    return null;
+  }
+
+  return (
+    <div
+      data-testid="year-season-filter-bar"
+      className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-surface px-3 py-2"
+      role="group"
+      aria-label="Year and Season filters"
+    >
+      <div className="flex items-center gap-1.5 min-w-0">
+        <label
+          htmlFor="library-filter-year"
+          className="text-xs font-semibold text-foreground-secondary shrink-0"
+        >
+          Year
+        </label>
+        <select
+          id="library-filter-year"
+          value={academicYear}
+          disabled={loading || yearOptions.length === 0}
+          onChange={(e) => onChangeYear(e.target.value)}
+          className="h-8 min-w-[110px] rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        >
+          <option value="">
+            {loading ? "Loading…" : yearOptions.length === 0 ? "Unavailable" : "All Years"}
+          </option>
+          {yearOptions.map((y) => (
+            <option key={y} value={y}>
+              {y}
+            </option>
+          ))}
+        </select>
+        {academicYear && (
+          <button
+            type="button"
+            onClick={() => onChangeYear("")}
+            aria-label="Clear Year filter"
+            title="Clear Year filter"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
+
+      <div className="flex items-center gap-1.5 min-w-0">
+        <label
+          htmlFor="library-filter-season"
+          className="text-xs font-semibold text-foreground-secondary shrink-0"
+        >
+          Season
+        </label>
+        <select
+          id="library-filter-season"
+          value={season}
+          disabled={loading || seasonOptions.length === 0}
+          onChange={(e) => onChangeSeason(e.target.value)}
+          className="h-8 min-w-[120px] rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+        >
+          <option value="">
+            {loading ? "Loading…" : seasonOptions.length === 0 ? "Unavailable" : "All Seasons"}
+          </option>
+          {seasonOptions.map((s) => (
+            <option key={s} value={s}>
+              {s}
+            </option>
+          ))}
+        </select>
+        {season && (
+          <button
+            type="button"
+            onClick={() => onChangeSeason("")}
+            aria-label="Clear Season filter"
+            title="Clear Season filter"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        )}
+      </div>
     </div>
   );
 }
