@@ -185,12 +185,12 @@ describe("QuizNurse Exam Session Refinement & Platform-Wide UX Improvements", ()
     const logoSrc = read("src/components/brand/QuizNurseLogo.tsx");
     const examShell = read("src/components/layout/exam-shell.tsx");
     const tabsSrc = read("src/components/study/StudyLibraryCategoryTabs.tsx");
+    const examBodyFiltersSrc = read("src/lib/study-library/exam-body-filters.ts");
 
-    assert.ok(logoSrc.includes("symbol: 34") && logoSrc.includes("symbol: 42"), "QuizNurseLogo sizes increased for QN monogram visibility");
+    assert.ok(logoSrc.includes("symbol: 40") && logoSrc.includes("symbol: 48"), "QuizNurseLogo sizes increased for QN monogram visibility");
     assert.ok(examShell.includes('<Logo size="md" variant="symbol"'), "ExamShell uses larger md symbol logo");
     assert.ok(tabsSrc.includes("APPROVED_PATHWAY_IDS"), "Pathways restricted to the 4 approved backend pathways");
-    assert.ok(tabsSrc.includes("RN_ALLOWED_EXAM_BODY_SLOTS"), "RN exam bodies restricted to approved list");
-    assert.ok(tabsSrc.includes("LPN_ALLOWED_EXAM_BODY_SLOTS"), "LPN exam bodies restricted to approved list");
-    assert.ok(tabsSrc.includes('"ATI EXIT": 6') && tabsSrc.includes('"HESI EXIT": 7'), "ATI EXIT precedes HESI EXIT");
+    assert.ok(tabsSrc.includes("filterCoursesForPathway"), "Exam body filters use backend-driven filterCoursesForPathway");
+    assert.ok(examBodyFiltersSrc.includes("sortCoursesByBackendOrder"), "Exam body filters preserve backend ordering");
   });
 });
