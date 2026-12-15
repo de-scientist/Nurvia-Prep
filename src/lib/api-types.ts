@@ -835,7 +835,13 @@ export interface StudyLibraryFiltersDto {
   exams: StudyLibraryExamOptionDto[];
   /** Academic Strata hierarchy options; populated by lexmacasto/strata-filters when available. */
   programs?: Array<{ id: string; name: string; domainId?: string }>;
-  courses?: Array<{ id: string; name: string; programId?: string }>;
+  courses?: Array<{
+    id: string;
+    name: string;
+    code?: string;
+    programId?: string;
+    order?: string | number | null;
+  }>;
 }
 
 export interface StudyLibrarySummaryDto {

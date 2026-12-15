@@ -2356,11 +2356,16 @@ export const nurviaApi = {
     const courses = curriculum.authorizedCourses
       .map((c) => {
         const pid = parseStrictProgramId(c.programId ?? c.program_id);
+        const rawOrder = c.order ?? c.displayOrder ?? c.sortOrder ?? null;
         return {
           id: pickId(c),
           name: pickName(c),
           code: typeof c.code === 'string' && c.code.trim() ? c.code.trim() : undefined,
           programId: pid !== null ? String(pid) : undefined,
+          order:
+            typeof rawOrder === 'number' || (typeof rawOrder === 'string' && rawOrder.trim())
+              ? rawOrder
+              : null,
         };
       })
       .filter((c, idx, arr) => c.id && c.name && arr.findIndex((x) => x.id === c.id) === idx);

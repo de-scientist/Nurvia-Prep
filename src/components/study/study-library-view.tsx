@@ -37,6 +37,7 @@ import {
   matchesSubjectFilter,
   simplifySubjectName,
 } from "@/lib/study-library/subject-filters";
+import { isCourseValidForPathway } from "@/lib/study-library/exam-body-filters";
 import { StudyLibraryHeader, type StudyLibraryTrackHeader } from "./StudyLibraryHeader";
 import { StudyLibrarySearch } from "./StudyLibrarySearch";
 import {
@@ -510,6 +511,14 @@ export function StudyLibraryView({
     const mappedCat = canonicalToDisplayCategory[category] ?? category;
     if (category !== "All" && !validCats.includes(category) && !validCats.includes(mappedCat)) {
       setCategory("All");
+    }
+    const courseStillValid = isCourseValidForPathway(
+      advanced.course,
+      next,
+      filtersData?.courses
+    );
+    if (!courseStillValid) {
+      setAdvanced((prev) => ({ ...prev, course: "" }));
     }
     if (isExamView) {
       const activeCard =
