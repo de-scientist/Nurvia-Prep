@@ -3,6 +3,7 @@
 import * as React from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { LearnerShell } from "@/components/layout/learner-shell";
+import { PaymentConsentModal } from "@/components/subscriptions/PaymentConsentModal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -152,6 +153,7 @@ function SubscriptionContent() {
     const raw = (urlPathway || "").toUpperCase();
     return raw.includes("PN") || raw.includes("LPN") ? "PN_LPN" : "RN";
   });
+  const [consentTargetItem, setConsentTargetItem] = React.useState<SubscriptionCartItem | null>(null);
   const isCheckoutInFlightRef = React.useRef(false);
 
   const isRnActive = React.useMemo(() => {
@@ -606,15 +608,15 @@ function SubscriptionContent() {
     }
 
     if (addResult.status === "replaced" && addResult.previousItem) {
-      feedback.success(
-        `Selected '${pkg.name}'. Proceeding to checkout…`,
+      feedback.info(
+        `Selected '${pkg.name}'. Review payment consent to proceed.`,
         "Cart Updated"
       );
     } else if (addResult.status !== "duplicate") {
-      feedback.success(`Selected '${pkg.name}'. Proceeding to checkout…`, "Proceeding to Checkout");
+      feedback.info(`Selected '${pkg.name}'. Review payment consent to proceed.`, "Plan Selected");
     }
 
-    await handleProceedCheckout(addResult.item);
+    setConsentTargetItem(addResult.item);
   };
 
   const handleRemoveFromCart = () => {
@@ -927,7 +929,11 @@ function SubscriptionContent() {
                 type="button"
                 size="sm"
                 disabled={busyPlanId === cartItem.id}
-                onClick={() => void handleProceedCheckout()}
+                onClick={() => {
+                  if (cartItem && !isCheckoutInFlightRef.current) {
+                    setConsentTargetItem(cartItem);
+                  }
+                }}
                 className="bg-[#0A6265] hover:bg-[#193B42] text-white text-xs font-bold gap-2 px-5 py-2.5 rounded-xl shadow-xs"
               >
                 <CreditCard className="h-4 w-4" />
@@ -1220,6 +1226,34 @@ function SubscriptionContent() {
           })}
         </div>
       )}
+
+      <PaymentConsentModal
+        isOpen={Boolean(consentTargetItem)}
+        plan={
+          consentTargetItem
+            ? {
+                id: consentTargetItem.id,
+                name: consentTargetItem.name,
+                amount: consentTargetItem.amount,
+                currency: consentTargetItem.currency,
+                pathway: consentTargetItem.pathway,
+                validityLabel: consentTargetItem.validityLabel,
+              }
+            : null
+        }
+        isSubmitting={Boolean(busyPlanId)}
+        onCancel={() => {
+          if (!isCheckoutInFlightRef.current) {
+            setConsentTargetItem(null);
+          }
+        }}
+        onConfirmPay={async () => {
+          if (!consentTargetItem) return;
+          const target = consentTargetItem;
+          await handleProceedCheckout(target);
+          setConsentTargetItem(null);
+        }}
+      />
     </div>
   );
 }

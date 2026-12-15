@@ -46,6 +46,13 @@ export default function TermsPage() {
             </p>
           </section>
 
+          <section id="refund-policy" className="space-y-2 scroll-mt-24">
+            <h2 className="font-brand text-lg font-bold text-foreground">4. Subscription Billing, Cancellation &amp; Refund Policy</h2>
+            <p>
+              Subscription access is granted for the selected nursing pathway (RN or LPN) for the duration specified at checkout. All digital subscription purchases are non-refundable once access is activated, except where required by applicable law. Cancelling a subscription disables future renewal while preserving paid access through the end of the current billing period.
+            </p>
+          </section>
+
           <section className="space-y-2 rounded-lg border border-amber-300/70 bg-amber-50/70 p-4 text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
             <h2 className="font-brand text-sm font-bold">Owner / Legal Counsel Action Required</h2>
             <p className="text-xs leading-relaxed">
