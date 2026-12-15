@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { APP_NAME } from "@/lib/config/config";
 import { useState, useMemo } from "react";
@@ -366,91 +365,60 @@ export default function HesiA2Page() {
 
   return (
     <div className="bg-white dark:bg-[#0B1220] text-[#0F172A] dark:text-slate-100">
-      {/* {PROGRAM_NAME} Hero Section */}
-      <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-gradient-to-b from-[#F8FAFC] to-white dark:from-[#111C2E] dark:to-[#0B1220] py-12 lg:py-16">
+      {/* Compact Branded HESI A2 Header */}
+      <section className="relative overflow-hidden border-b border-slate-200 dark:border-slate-800 bg-gradient-to-b from-[#F8FAFC] to-white dark:from-[#111C2E] dark:to-[#0B1220] py-5 sm:py-6">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Column */}
-            <div className="lg:col-span-7">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3.5 py-1 text-xs font-semibold text-[#0D9488] dark:text-teal-300 mb-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="space-y-1.5 max-w-3xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#0D9488]/25 bg-[#0D9488]/10 px-3 py-0.5 text-xs font-semibold text-[#0D9488] dark:text-teal-300">
                 <span>QuizNurse Clinical Programme Track</span>
                 <span className="text-slate-400">•</span>
                 <span>{PROGRAM_NAME}</span>
               </div>
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-[#0F172A] dark:text-white mb-4">
-                {PROGRAM_NAME} Exam Prep with <span className="text-[#0D9488]">{APP_NAME}</span>
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0F172A] dark:text-white">
+                {PROGRAM_NAME} Practice Exams with <span className="text-[#0D9488]">{APP_NAME}</span>
               </h1>
-              <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
-                {PROGRAM_NAME} Exam is your first step — and <strong className="text-[#0F172A] dark:text-white">{APP_NAME}</strong> has the clinical preparation you
-                need to succeed. Boost your confidence, sharpen your skills, and get test-ready
-                with realistic practice questions and rationales.
+              <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                Realistic {PROGRAM_NAME} practice examinations with step-by-step rationales and blueprint-aligned scoring.
               </p>
-              <p className="mb-6">
-                <a href="#pricing" className="text-sm font-semibold text-[#0D9488] hover:text-[#0F766E] underline underline-offset-4">
-                  Ready to get started? Explore study plans below →
-                </a>
-              </p>
-
-              <div className="flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={handleStartPractice}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] px-6 py-3.5 text-sm font-semibold text-white shadow-sm transition"
-                >
-                  <span>Start Practice Now</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-
-                {!isAuthenticated ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAuthTab("login");
-                      setAuthOpen(true);
-                    }}
-                    className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-6 py-3.5 text-sm font-semibold text-[#0F172A] dark:text-slate-100 shadow-xs transition"
-                  >
-                    Sign In Now
-                  </button>
-                ) : (
-                  <a
-                    href="#pricing"
-                    className="inline-flex items-center justify-center rounded-xl border border-[#0D9488]/40 bg-[#0D9488]/10 hover:bg-[#0D9488]/20 px-6 py-3.5 text-sm font-semibold text-[#0D9488] dark:text-teal-300 transition"
-                  >
-                    View Our Plans
-                  </a>
-                )}
-              </div>
             </div>
 
-            {/* Right Column (Image) */}
-            <div className="lg:col-span-5">
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-lg overflow-hidden">
-                <Image
-                  src="/images/pages/exams/hesi-a2/hero.png"
-                  alt={`${PROGRAM_NAME} Exam Prep`}
-                  width={560}
-                  height={420}
-                  className="w-full h-auto object-cover rounded-xl"
-                />
-              </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleStartPractice}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition"
+              >
+                <span>Start Practice Now</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              {!isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthTab("login");
+                    setAuthOpen(true);
+                  }}
+                  className="inline-flex items-center justify-center rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 px-5 py-2.5 text-sm font-semibold text-[#0F172A] dark:text-slate-100 shadow-xs transition"
+                >
+                  Sign In Now
+                </button>
+              ) : (
+                <a
+                  href="#pricing"
+                  className="inline-flex items-center justify-center rounded-xl border border-[#0D9488]/40 bg-[#0D9488]/10 hover:bg-[#0D9488]/20 px-5 py-2.5 text-sm font-semibold text-[#0D9488] dark:text-teal-300 transition"
+                >
+                  View Our Plans
+                </a>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* Features Overview Banner */}
-      <section className="border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1220] py-10 text-center">
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-          <h2 className="text-2xl md:text-3xl font-bold text-[#0F172A] dark:text-white mb-3">
-            Start your <span className="text-[#0D9488]">{PROGRAM_NAME} Exam</span> with {APP_NAME}
-          </h2>
-          <p className="text-base text-slate-600 dark:text-slate-300 mx-auto max-w-3xl leading-relaxed">
-            At <strong>{APP_NAME}</strong>, we&apos;re committed to your clinical readiness. Our educators have crafted{" "}
-            <strong>up-to-date {PROGRAM_NAME} resources</strong>, ensuring our practice exams mirror the latest blueprints and item formats.
-          </p>
-        </div>
-      </section>
+      {/* 2026 HESI A2 Exam Catalogue — Prioritised at the top */}
+      <Verified2026ExamsSection examFamily="HESI_A2" />
 
       {/* Pricing / Subscription Items */}
       <section id="pricing" className="py-12 bg-[#F8FAFC] dark:bg-[#111C2E]/60 border-b border-slate-200 dark:border-slate-800">
@@ -525,7 +493,6 @@ export default function HesiA2Page() {
       </section>
 
       {/* What is This Exam Section */}
-      <Verified2026ExamsSection examFamily="HESI_A2" />
 
       <section className="py-10 bg-[#F8FAFC] dark:bg-[#111C2E]/40 border-b border-slate-200 dark:border-slate-800">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
