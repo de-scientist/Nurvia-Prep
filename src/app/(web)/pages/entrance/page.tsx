@@ -6,11 +6,7 @@ import {
     ClipboardList,
     Stethoscope,
     HeartPulse,
-    GraduationCap,
-    Award,
-    BookOpen,
     Syringe,
-    School,
     ArrowRight,
     Layers,
     LucideIcon,
@@ -49,26 +45,6 @@ const SEGMENT_PRESENTATION: Record<string, SegmentPresentation> = {
         accent: "from-emerald-500 to-emerald-700",
         ring: "hover:ring-emerald-400",
     },
-    PRE_NURSING: {
-        icon: School,
-        accent: "from-amber-500 to-amber-700",
-        ring: "hover:ring-amber-400",
-    },
-    CERTIFICATION: {
-        icon: Award,
-        accent: "from-purple-500 to-purple-700",
-        ring: "hover:ring-purple-400",
-    },
-    GED: {
-        icon: GraduationCap,
-        accent: "from-teal-500 to-teal-700",
-        ring: "hover:ring-teal-400",
-    },
-    CNA: {
-        icon: BookOpen,
-        accent: "from-orange-500 to-orange-700",
-        ring: "hover:ring-orange-400",
-    },
 };
 
 const DEFAULT_PRESENTATION: SegmentPresentation = {
@@ -78,29 +54,43 @@ const DEFAULT_PRESENTATION: SegmentPresentation = {
 };
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Dashboard routing
+// QuizNurse Entrance Offerings & Destinations (QuizNurse-exclusive)
 // ─────────────────────────────────────────────────────────────────────────────
 
-const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
-    ATI_TEAS: "ati-teas",
-    HESI_A2: "hesi-a2",
-    PRE_NURSING: "pre-nursing",
-    RN_NURSING: "rn-nursing",
-    LPN_NURSING: "lpn-nursing",
-    NCLEX_RN: "nclex-rn",
-    NCLEX_PN: "nclex-pn",
-    CERTIFICATION: "certification",
+interface EntranceDestination {
+    displayTitle?: string;
+    practiceHref: string;
+    plansHref: string;
+}
+
+const QUIZNURSE_ENTRANCE_DESTINATIONS: Record<string, EntranceDestination> = {
+    RN_NURSING: {
+        displayTitle: "RN Nursing Exams",
+        practiceHref: "/learner/library?track=RN",
+        plansHref: "/nursing-exams/rn",
+    },
+    LPN_NURSING: {
+        displayTitle: "LPN Nursing Exams",
+        practiceHref: "/learner/library?track=PN_LPN",
+        plansHref: "/nursing-exams/lpn",
+    },
+    ATI_TEAS: {
+        displayTitle: "ATI TEAS",
+        practiceHref: "/teas",
+        plansHref: "/pages/exams/ati-teas",
+    },
+    HESI_A2: {
+        displayTitle: "HESI A2",
+        practiceHref: "/pages/exams/hesi-a2",
+        plansHref: "/pages/exams/hesi-a2",
+    },
 };
 
 const SEGMENT_ORDER = [
-    "ATI_TEAS",
-    "HESI_A2",
-    "PRE_NURSING",
     "RN_NURSING",
     "LPN_NURSING",
-    "GED",
-    "CNA",
-    "CERTIFICATION",
+    "ATI_TEAS",
+    "HESI_A2",
 ] as const;
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -110,20 +100,22 @@ const SEGMENT_ORDER = [
 export default function EntrancePage() {
     const { programs, isLoading } = useRelativeStrataPrograms();
 
-    const orderedPrograms = [...programs].sort((a, b) => {
-        const aIndex = SEGMENT_ORDER.indexOf(
-            (a.segment ?? "") as (typeof SEGMENT_ORDER)[number]
-        );
+    const orderedPrograms = [...programs]
+        .filter((p) => Boolean(QUIZNURSE_ENTRANCE_DESTINATIONS[p.segment ?? ""]))
+        .sort((a, b) => {
+            const aIndex = SEGMENT_ORDER.indexOf(
+                (a.segment ?? "") as (typeof SEGMENT_ORDER)[number]
+            );
 
-        const bIndex = SEGMENT_ORDER.indexOf(
-            (b.segment ?? "") as (typeof SEGMENT_ORDER)[number]
-        );
+            const bIndex = SEGMENT_ORDER.indexOf(
+                (b.segment ?? "") as (typeof SEGMENT_ORDER)[number]
+            );
 
-        return (
-            (aIndex === -1 ? SEGMENT_ORDER.length : aIndex) -
-            (bIndex === -1 ? SEGMENT_ORDER.length : bIndex)
-        );
-    });
+            return (
+                (aIndex === -1 ? SEGMENT_ORDER.length : aIndex) -
+                (bIndex === -1 ? SEGMENT_ORDER.length : bIndex)
+            );
+        });
 
     return (
         <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1220] px-4 py-8 sm:px-6 sm:py-12 lg:px-8">
@@ -161,11 +153,12 @@ export default function EntrancePage() {
                         const segment = program.segment ?? "";
                         const presentation = SEGMENT_PRESENTATION[segment] ?? DEFAULT_PRESENTATION;
                         const Icon = presentation.icon;
-                        const dashboardSlug = SEGMENT_DASHBOARD_MAP[segment];
-                        if (!dashboardSlug) return null;
+                        const destination = QUIZNURSE_ENTRANCE_DESTINATIONS[segment];
+                        if (!destination) return null;
 
-                        const accessHref = `/dashboards/${dashboardSlug}`;
-                        const subscriptionsHref = `/pages/exams/${dashboardSlug}`;
+                        const accessHref = destination.practiceHref;
+                        const subscriptionsHref = destination.plansHref;
+                        const displayTitle = destination.displayTitle ?? program.name;
 
                         return (
                             <div
@@ -186,7 +179,7 @@ export default function EntrancePage() {
                                             <Icon size={22} />
                                         </div>
                                         <h2 className="min-w-0 break-words text-base font-bold leading-snug text-[#0F172A] dark:text-white lg:text-lg">
-                                            {program.name}
+                                            {displayTitle}
                                         </h2>
                                     </div>
 

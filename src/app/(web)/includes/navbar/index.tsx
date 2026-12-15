@@ -7,7 +7,7 @@ import { APP_NAME } from "@/lib/config/config";
 import {
   PUBLIC_NAV_ITEMS,
   PUBLIC_MORE_LINKS,
-  SEGMENT_DASHBOARD_MAP,
+  QUIZNURSE_NAV_DESTINATIONS,
   FALLBACK_DASHBOARDS,
   isPublicNavItemActive,
   type PublicNavIconKey,
@@ -455,21 +455,21 @@ export default function Navbar() {
                           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                         </Link>
                         <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                          Exam Workspaces &amp; Dashboards
+                          Exam Tracks
                         </p>
                         <ul className="space-y-0.5 max-h-52 overflow-y-auto">
                           {programs.length > 0
                             ? programs.map((program) => {
-                                const slug = SEGMENT_DASHBOARD_MAP[program.segment ?? ""];
-                                if (!slug) return null;
+                                const dest = QUIZNURSE_NAV_DESTINATIONS[program.segment ?? ""];
+                                if (!dest) return null;
                                 return (
                                   <li key={program.guidId}>
                                     <Link
-                                      href={`/dashboards/${slug}`}
+                                      href={dest.href}
                                       onClick={() => setActiveDropdown(null)}
                                       className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A6265] transition-colors"
                                     >
-                                      <span>{program.name ? program.name.replace(/NCLEX-?/gi, "").trim() || program.name : "Exam Track"}</span>
+                                      <span>{dest.label}</span>
                                       <ArrowRight className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
                                     </Link>
                                   </li>
@@ -478,7 +478,7 @@ export default function Navbar() {
                             : FALLBACK_DASHBOARDS.map((d) => (
                                 <li key={d.slug}>
                                   <Link
-                                    href={`/dashboards/${d.slug}`}
+                                    href={d.href}
                                     onClick={() => setActiveDropdown(null)}
                                     className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#0A6265] transition-colors"
                                   >

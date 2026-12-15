@@ -90,13 +90,18 @@ export const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
   CERTIFICATION: "certification",
 };
 
+export const QUIZNURSE_NAV_DESTINATIONS: Record<string, { label: string; href: string }> = {
+  RN_NURSING: { label: "RN Nursing Exams", href: "/learner/library?track=RN" },
+  LPN_NURSING: { label: "LPN Nursing Exams", href: "/learner/library?track=PN_LPN" },
+  ATI_TEAS: { label: "ATI TEAS", href: "/teas" },
+  HESI_A2: { label: "HESI A2", href: "/pages/exams/hesi-a2" },
+};
+
 export const FALLBACK_DASHBOARDS = [
-  { name: "ATI TEAS Dashboard", slug: "ati-teas" },
-  { name: "HESI A2 Dashboard", slug: "hesi-a2" },
-  { name: "RN Nursing Dashboard", slug: "rn-nursing" },
-  { name: "LPN Nursing Dashboard", slug: "lpn-nursing" },
-  { name: "RN NCLEX Dashboard", slug: "nclex-rn" },
-  { name: "LPN NCLEX Dashboard", slug: "nclex-pn" },
+  { name: "RN Nursing Exams", slug: "rn-nursing", href: "/learner/library?track=RN" },
+  { name: "LPN Nursing Exams", slug: "lpn-nursing", href: "/learner/library?track=PN_LPN" },
+  { name: "ATI TEAS", slug: "ati-teas", href: "/teas" },
+  { name: "HESI A2", slug: "hesi-a2", href: "/pages/exams/hesi-a2" },
 ];
 
 export function isPublicNavItemActive(
