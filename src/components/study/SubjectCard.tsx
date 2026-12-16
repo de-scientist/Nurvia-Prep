@@ -197,7 +197,7 @@ export function SubjectCard({
       data-single-pathway={isSinglePathwayView ? "true" : "false"}
       className={cn(
         "flex h-full min-w-0 flex-col justify-between gap-2 rounded-xl border border-brand-teal/20 bg-surface shadow-xs transition-all duration-200 hover:border-brand-teal/45 hover:shadow-[0_4px_16px_-4px_rgba(10,98,101,0.14)] focus-within:border-brand-teal/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal/50 dark:border-brand-teal/25 dark:hover:border-brand-teal/50 dark:hover:shadow-[0_4px_16px_-4px_rgba(45,212,191,0.14)]",
-        isSinglePathwayView ? "px-1.5 py-2 sm:px-2 sm:py-2.5" : "p-2.5 sm:p-3"
+        isSinglePathwayView ? "px-1.5 py-2 sm:py-2.5" : "p-2.5 sm:p-3"
       )}
     >
       <div className="w-full min-w-0 space-y-1 text-center">

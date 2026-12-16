@@ -805,6 +805,11 @@ export function StudyLibraryView({
     return ["All", ...Array.from(new Set(resolved))];
   }, [filtersData?.pathways]);
 
+  const subjectGridClassName =
+    pathway !== "All"
+      ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5"
+      : "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5 sm:gap-3.5";
+
   return (
     <div className="space-y-4">
       {/* 1. Header with Compact Search on Desktop Right / Mobile Stacked */}
@@ -971,8 +976,8 @@ export function StudyLibraryView({
             <div
               data-testid="regular-subjects-grid"
               className={cn(
-                "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 transition-opacity duration-200",
-                pathway !== "All" ? "gap-2 sm:gap-2.5" : "gap-2.5 sm:gap-3.5",
+                subjectGridClassName,
+                "transition-opacity duration-200",
                 isUpdating && "opacity-60 pointer-events-none"
               )}
             >
@@ -1131,7 +1136,7 @@ export function StudyLibraryView({
                         </span>
                         <div className="h-px flex-1 bg-border/70" aria-hidden="true" />
                       </div>
-                      <div className="grid gap-2.5 sm:gap-3.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+                      <div className={subjectGridClassName}>
                         {group.items.map((subject) => (
                           <SubjectCard
                             key={subject.presentationId ?? subject.id}
