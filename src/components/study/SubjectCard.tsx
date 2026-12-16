@@ -176,6 +176,20 @@ export function SubjectCard({
   const categoryLabel = presentation.categoryLabel || subject.category || "HESI";
   const isSinglePathwayView = !isAllPathways && !showBothButtons;
 
+  const getPathwayButtonClasses = (isDisabled: boolean) =>
+    cn(
+      "font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors min-w-0",
+      isSinglePathwayView
+        ? "h-auto min-h-[32px] sm:min-h-0 sm:h-7 w-fit max-w-full justify-self-center px-2.5 sm:px-3 py-1 sm:py-0.5 text-[11px] whitespace-nowrap"
+        : "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full text-[10px] min-[375px]:text-[11px] sm:text-xs px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
+      !showBothButtons && !isSinglePathwayView && "max-w-[220px] justify-self-center",
+      isDisabled
+        ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
+        : showBothButtons
+          ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
+          : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
+    );
+
   return (
     <Card
       data-testid="subject-card"
@@ -246,15 +260,7 @@ export function SubjectCard({
                 ? `No ${rnLabel} exams available`
                 : `${rnLabel} · ${metrics.rnExamCount} ${metrics.rnExamCount === 1 ? "exam" : "exams"}`
             }
-            className={cn(
-              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !showBothButtons && !isSinglePathwayView && "max-w-[220px] justify-self-center",
-              isRnDisabled
-                ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
-                : showBothButtons
-                  ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
-                  : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
-            )}
+            className={getPathwayButtonClasses(isRnDisabled)}
           >
             <span className="min-w-0 break-words sm:truncate">
               {metrics.rnExamCount > 0 ? (
@@ -276,7 +282,8 @@ export function SubjectCard({
             {!isRnDisabled && (
               <ArrowRight
                 className={cn(
-                  "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
+                  "shrink-0",
+                  isSinglePathwayView ? "h-3 w-3" : "h-3 w-3 sm:h-3.5 sm:w-3.5",
                   showBothButtons && "hidden sm:inline-block"
                 )}
                 aria-hidden="true"
@@ -299,15 +306,7 @@ export function SubjectCard({
                 ? `No ${lpnLabel} exams available`
                 : `${lpnLabel} · ${metrics.pnExamCount} ${metrics.pnExamCount === 1 ? "exam" : "exams"}`
             }
-            className={cn(
-              "h-auto min-h-[38px] sm:min-h-0 sm:h-7.5 w-full min-w-0 text-[10px] min-[375px]:text-[11px] sm:text-xs font-normal leading-tight text-center rounded-md flex items-center justify-center gap-1 transition-colors px-1 sm:px-2 py-1 whitespace-normal sm:whitespace-nowrap",
-              !showBothButtons && !isSinglePathwayView && "max-w-[220px] justify-self-center",
-              isLpnDisabled
-                ? "border border-border bg-surface-muted text-foreground-muted shadow-none hover:bg-surface-muted hover:text-foreground-muted dark:border-border dark:bg-surface-muted dark:text-foreground-muted dark:hover:bg-surface-muted disabled:opacity-60 cursor-not-allowed pointer-events-none"
-                : showBothButtons
-                  ? "border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
-                  : "bg-brand-teal hover:bg-brand-tealDark text-white shadow-2xs"
-            )}
+            className={getPathwayButtonClasses(isLpnDisabled)}
           >
             <span className="min-w-0 break-words sm:truncate">
               {metrics.pnExamCount > 0 ? (
@@ -329,7 +328,8 @@ export function SubjectCard({
             {!isLpnDisabled && (
               <ArrowRight
                 className={cn(
-                  "h-3 w-3 sm:h-3.5 sm:w-3.5 shrink-0",
+                  "shrink-0",
+                  isSinglePathwayView ? "h-3 w-3" : "h-3 w-3 sm:h-3.5 sm:w-3.5",
                   showBothButtons && "hidden sm:inline-block"
                 )}
                 aria-hidden="true"

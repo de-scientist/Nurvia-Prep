@@ -153,6 +153,7 @@ export function StudyLibraryResultsHeader({
   totalPages,
   itemLabel = "exam",
   isUpdating = false,
+  filtersSlot,
 }: {
   shownCount: number;
   totalCount: number;
@@ -160,20 +161,34 @@ export function StudyLibraryResultsHeader({
   totalPages: number;
   itemLabel?: string;
   isUpdating?: boolean;
+  filtersSlot?: React.ReactNode;
 }) {
   const plural = totalCount === 1 ? itemLabel : `${itemLabel}s`;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-foreground-muted" aria-live="polite">
-      <div className="flex items-center gap-3">
-        <p>
-          Showing <span className="font-semibold text-foreground">{shownCount}</span> of{" "}
-          <span className="font-semibold text-foreground">{totalCount}</span> published{" "}
-          {plural}
-        </p>
-        {isUpdating && <InlineLoader message="Updating results…" />}
+    <div
+      className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs text-foreground-muted"
+      aria-live="polite"
+    >
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 min-w-0">
+        <div className="flex items-center gap-2.5">
+          <p className="text-foreground-secondary">
+            Showing <span className="font-semibold text-foreground">{shownCount}</span> of{" "}
+            <span className="font-semibold text-foreground">{totalCount}</span> published{" "}
+            {plural}
+          </p>
+          {isUpdating && <InlineLoader message="Updating results…" />}
+        </div>
+        {filtersSlot && (
+          <>
+            <span className="hidden sm:inline text-border select-none" aria-hidden="true">
+              |
+            </span>
+            {filtersSlot}
+          </>
+        )}
       </div>
       {totalPages > 1 && (
-        <p>
+        <p className="shrink-0">
           Page <span className="font-semibold text-foreground">{pageNumber}</span> of {totalPages}
         </p>
       )}

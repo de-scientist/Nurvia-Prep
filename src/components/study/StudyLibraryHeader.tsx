@@ -19,6 +19,7 @@ interface StudyLibraryHeaderProps {
   selectedPathway?: string;
   selectedSubject?: string;
   searchSlot?: React.ReactNode;
+  resultsCountSlot?: React.ReactNode;
   trackHeader?: StudyLibraryTrackHeader;
   onBackToCatalogue?: () => void;
 }
@@ -28,6 +29,7 @@ export function StudyLibraryHeader({
   selectedPathway,
   selectedSubject,
   searchSlot,
+  resultsCountSlot,
   trackHeader,
   onBackToCatalogue,
 }: StudyLibraryHeaderProps) {
@@ -140,8 +142,13 @@ export function StudyLibraryHeader({
             </p>
           </div>
           {searchSlot && (
-            <div className="w-full lg:w-72 xl:w-80 shrink-0">
+            <div className="w-full lg:w-72 xl:w-80 shrink-0 space-y-1.5">
               {searchSlot}
+              {resultsCountSlot && (
+                <div data-testid="subject-count-below-search" className="px-0.5">
+                  {resultsCountSlot}
+                </div>
+              )}
             </div>
           )}
         </div>
@@ -163,8 +170,13 @@ export function StudyLibraryHeader({
         </p>
       </div>
       {searchSlot && (
-        <div className="w-full md:w-72 lg:w-80 shrink-0">
+        <div className="w-full md:w-72 lg:w-80 shrink-0 space-y-1.5">
           {searchSlot}
+          {resultsCountSlot && (
+            <div data-testid="subject-count-below-search" className="px-0.5">
+              {resultsCountSlot}
+            </div>
+          )}
         </div>
       )}
     </header>

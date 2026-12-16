@@ -823,6 +823,18 @@ export function StudyLibraryView({
             placeholder={isExamView ? "Search examinations..." : "Search subjects, exams, or keywords..."}
           />
         }
+        resultsCountSlot={
+          !isExamView && !isInitialLoading && !error ? (
+            <StudyLibraryResultsHeader
+              shownCount={visibleRegularSubjects.length + visibleExitSubjects.length}
+              totalCount={subjects.length}
+              pageNumber={pageNumber}
+              totalPages={totalPages}
+              itemLabel="subject"
+              isUpdating={isUpdating}
+            />
+          ) : undefined
+        }
       />
 
 
@@ -897,19 +909,7 @@ export function StudyLibraryView({
             })}
           </div>
 
-          {/* B. Result Count — Directly below Pathway Filters */}
-          {!isInitialLoading && !error && (
-            <StudyLibraryResultsHeader
-              shownCount={visibleRegularSubjects.length + visibleExitSubjects.length}
-              totalCount={subjects.length}
-              pageNumber={pageNumber}
-              totalPages={totalPages}
-              itemLabel="subject"
-              isUpdating={isUpdating}
-            />
-          )}
-
-          {/* C. Subject Filters — Directly below Result Count (Single-line Horizontal Scrolling Filter Strip) */}
+          {/* B. Subject Filters — Directly below Pathway Filters (Single-line Horizontal Scrolling Filter Strip) */}
           <div
             className="w-full min-w-0 flex flex-nowrap items-center gap-2 overflow-x-auto overflow-y-hidden whitespace-nowrap scroll-smooth subject-filter-scrollbar pb-2.5 pt-1 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-teal/40"
             role="tablist"
@@ -943,23 +943,6 @@ export function StudyLibraryView({
               );
             })}
           </div>
-
-          {/* C2. Backend-driven Year & Season Filters */}
-          <YearSeasonFilterBar
-            academicYear={advanced.academicYear}
-            season={advanced.season}
-            academicYears={filtersData?.academicYears ?? []}
-            seasons={filtersData?.seasons ?? []}
-            loading={filtersLoading}
-            onChangeYear={(nextYear) => {
-              setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
-              setPageNumber(1);
-            }}
-            onChangeSeason={(nextSeason) => {
-              setAdvanced((prev) => ({ ...prev, season: nextSeason }));
-              setPageNumber(1);
-            }}
-          />
 
           {/* Loading, Error, Empty & Ordinary Subjects Grid */}
           {isInitialLoading && <StudyLibraryLoadingState />}
@@ -1194,7 +1177,7 @@ export function StudyLibraryView({
       {/* ============================================================== */}
       {isExamView && (!user || user?.emailVerified !== false) && !(status === "authenticated" && (verificationStatus === "loading" || verificationStatus === "error")) && (
         <div className="space-y-3.5">
-          {/* A. Examination Result Count — Directly below Header Area */}
+          {/* A. Examination Result Count + Year & Season Filters — Directly below Header Area */}
           {!isInitialLoading && !error && (
             <StudyLibraryResultsHeader
               shownCount={studySets.length}
@@ -1203,6 +1186,23 @@ export function StudyLibraryView({
               totalPages={totalPages}
               itemLabel="examination"
               isUpdating={isUpdating}
+              filtersSlot={
+                <ExaminationYearSeasonFilters
+                  academicYear={advanced.academicYear}
+                  season={advanced.season}
+                  academicYears={filtersData?.academicYears ?? []}
+                  seasons={filtersData?.seasons ?? []}
+                  loading={filtersLoading}
+                  onChangeYear={(nextYear) => {
+                    setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
+                    setPageNumber(1);
+                  }}
+                  onChangeSeason={(nextSeason) => {
+                    setAdvanced((prev) => ({ ...prev, season: nextSeason }));
+                    setPageNumber(1);
+                  }}
+                />
+              }
             />
           )}
 
@@ -1237,23 +1237,6 @@ export function StudyLibraryView({
               }
               setStudySets([]);
               setAdvanced((prev) => ({ ...prev, subject: nextSub, examId: "" }));
-              setPageNumber(1);
-            }}
-          />
-
-          {/* C. Backend-driven Year & Season Filters */}
-          <YearSeasonFilterBar
-            academicYear={advanced.academicYear}
-            season={advanced.season}
-            academicYears={filtersData?.academicYears ?? []}
-            seasons={filtersData?.seasons ?? []}
-            loading={filtersLoading}
-            onChangeYear={(nextYear) => {
-              setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
-              setPageNumber(1);
-            }}
-            onChangeSeason={(nextSeason) => {
-              setAdvanced((prev) => ({ ...prev, season: nextSeason }));
               setPageNumber(1);
             }}
           />
@@ -1312,7 +1295,7 @@ export function StudyLibraryView({
   );
 }
 
-function YearSeasonFilterBar({
+function ExaminationYearSeasonFilters({
   academicYear,
   season,
   academicYears,
@@ -1335,6 +1318,7 @@ function YearSeasonFilterBar({
         new Set(
           academicYears
             .filter((y) => typeof y === "number" && Number.isFinite(y))
+            .sort((a, b) => b - a)
             .map(String)
         )
       ),
@@ -1352,24 +1336,24 @@ function YearSeasonFilterBar({
 
   return (
     <div
-      data-testid="year-season-filter-bar"
-      className="flex flex-wrap items-center gap-2 rounded-xl border border-border/80 bg-surface px-3 py-2"
+      data-testid="examination-year-season-filters"
+      className="flex flex-wrap items-center gap-x-2 gap-y-1.5 min-w-0 max-w-full"
       role="group"
       aria-label="Year and Season filters"
     >
       <div className="flex items-center gap-1.5 min-w-0">
         <label
-          htmlFor="library-filter-year"
-          className="text-xs font-semibold text-foreground-secondary shrink-0"
+          htmlFor="exam-filter-year"
+          className="text-xs font-medium text-foreground-secondary shrink-0"
         >
           Year
         </label>
         <select
-          id="library-filter-year"
+          id="exam-filter-year"
           value={academicYear}
           disabled={loading || yearOptions.length === 0}
           onChange={(e) => onChangeYear(e.target.value)}
-          className="h-8 min-w-[110px] rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          className="h-9 sm:h-7.5 min-w-[104px] max-w-full rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
         >
           <option value="">
             {loading ? "Loading…" : yearOptions.length === 0 ? "Unavailable" : "All Years"}
@@ -1386,26 +1370,30 @@ function YearSeasonFilterBar({
             onClick={() => onChangeYear("")}
             aria-label="Clear Year filter"
             title="Clear Year filter"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+            className="inline-flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
 
+      <span className="hidden sm:inline text-border select-none" aria-hidden="true">
+        |
+      </span>
+
       <div className="flex items-center gap-1.5 min-w-0">
         <label
-          htmlFor="library-filter-season"
-          className="text-xs font-semibold text-foreground-secondary shrink-0"
+          htmlFor="exam-filter-season"
+          className="text-xs font-medium text-foreground-secondary shrink-0"
         >
           Season
         </label>
         <select
-          id="library-filter-season"
+          id="exam-filter-season"
           value={season}
           disabled={loading || seasonOptions.length === 0}
           onChange={(e) => onChangeSeason(e.target.value)}
-          className="h-8 min-w-[120px] rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+          className="h-9 sm:h-7.5 min-w-[114px] max-w-full rounded-lg border border-border bg-surface px-2.5 text-xs font-medium text-foreground disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
         >
           <option value="">
             {loading ? "Loading…" : seasonOptions.length === 0 ? "Unavailable" : "All Seasons"}
@@ -1422,7 +1410,7 @@ function YearSeasonFilterBar({
             onClick={() => onChangeSeason("")}
             aria-label="Clear Season filter"
             title="Clear Season filter"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
+            className="inline-flex h-8 w-8 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-muted text-foreground-secondary hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal"
           >
             <X className="h-3.5 w-3.5" />
           </button>
