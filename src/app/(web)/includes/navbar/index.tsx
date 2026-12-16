@@ -58,6 +58,7 @@ import {
   LogOut,
   Compass,
   ExternalLink,
+  LayoutGrid,
 } from "lucide-react";
 
 function NavItemIcon({ icon, className = "w-3.5 h-3.5 shrink-0" }: { icon: PublicNavIconKey; className?: string }) {
@@ -243,7 +244,7 @@ export default function Navbar() {
             {PUBLIC_NAV_ITEMS.map((item) => {
               const isActive = isPublicNavItemActive(pathname, item.href, item.external);
 
-              const classes = `inline-flex items-center gap-1.5 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-1 ${
+              const classes = `inline-flex items-center gap-1 min-[1400px]:gap-1.5 px-1.5 min-[1400px]:px-2.5 py-1.5 rounded-md text-xs min-[1400px]:text-[13px] font-medium transition-colors whitespace-nowrap flex-shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-1 ${
                 isActive
                   ? "text-[#0A6265] dark:text-teal-300 font-bold bg-[#0A6265]/10 dark:bg-teal-500/15"
                   : "text-slate-600 dark:text-slate-300 hover:text-[#193B42] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
@@ -259,7 +260,7 @@ export default function Navbar() {
                     onClick={() => setActiveDropdown(null)}
                     className={classes}
                   >
-                    <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0 hidden 2xl:inline-block" />
+                    <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0" />
                     <span>{item.name}</span>
                   </a>
                 );
@@ -273,7 +274,7 @@ export default function Navbar() {
                   className={classes}
                   aria-current={isActive ? "page" : undefined}
                 >
-                  <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0 hidden 2xl:inline-block" />
+                  <NavItemIcon icon={item.icon} className="w-3.5 h-3.5 shrink-0" />
                   <span>{item.name}</span>
                 </Link>
               );
@@ -297,6 +298,7 @@ export default function Navbar() {
                     : "text-slate-600 dark:text-slate-300 hover:text-[#193B42] dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                 }`}
               >
+                <LayoutGrid className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>More</span>
                 <ChevronDown
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -383,21 +385,24 @@ export default function Navbar() {
               <div className="flex items-center gap-1.5 sm:gap-2">
                 <Link
                   href="/auth/login"
-                  className="inline-flex h-8 min-[360px]:h-9 items-center justify-center rounded-lg border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] hover:border-[#A67232] active:bg-[#8E6129] px-2.5 sm:px-3.5 text-xs font-semibold text-[#10262B] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="inline-flex h-8 min-[360px]:h-9 items-center justify-center gap-1.5 rounded-lg border border-[#C58B43] bg-[#C58B43] hover:bg-[#A67232] hover:border-[#A67232] active:bg-[#8E6129] px-2.5 sm:px-3.5 text-xs font-semibold text-[#10262B] shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C58B43] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
-                  Log In
+                  <LogIn className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Log In</span>
                 </Link>
                 <Link
                   href="/auth/register"
-                  className="hidden sm:inline-flex h-9 items-center justify-center rounded-lg bg-[#0A6265] hover:bg-[#193B42] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0A6265] hover:bg-[#193B42] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
-                  Register
+                  <UserPlus className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Register</span>
                 </Link>
                 <Link
                   href="/exams"
-                  className="hidden 2xl:inline-flex h-9 items-center justify-center rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#193B42] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
+                  className="hidden 2xl:inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#193B42] hover:bg-[#10262B] px-3.5 text-xs font-semibold text-white shadow-2xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#193B42] focus-visible:ring-offset-2 whitespace-nowrap shrink-0"
                 >
-                  Explore Exams
+                  <Compass className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>Explore Exams</span>
                 </Link>
               </div>
             ) : authUser ? (
