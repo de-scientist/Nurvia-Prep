@@ -65,7 +65,8 @@ test('Phase O CastoLine forum contract inventory & path validation', async (t) =
     assert.equal(summary.readRouteCount, 6);
     assert.equal(summary.writeRouteCount, 16);
     assert.equal(summary.readIntegratedCount, 6);
-    assert.equal(summary.unsupportedWriteCount, 16);
+    assert.equal(summary.writeIntegratedCount, 16);
+    assert.equal(summary.unsupportedWriteCount, 0);
 
     const routeKeys = new Set(summary.routes.map((r) => r.routeKey));
     assert.equal(routeKeys.size, 22);

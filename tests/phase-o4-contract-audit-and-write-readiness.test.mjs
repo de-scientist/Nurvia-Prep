@@ -136,7 +136,7 @@ test('Phase O4.3: useCastolineForum & CastolineSpacesPanel enforce stale-respons
   );
 });
 
-test('Phase O4.4: All 16 documented CastoLine write routes remain UNSUPPORTED and fail closed', async () => {
+test('Phase O4.4 / O6.2: All 16 documented CastoLine write routes are WRITE_INTEGRATED and fail-closed helper remains intact', async () => {
   const contracts = await import('../src/lib/community/castoline-forum-contracts.ts');
   const client = await import('../src/lib/community/castoline-forum-client.ts');
 
@@ -144,8 +144,8 @@ test('Phase O4.4: All 16 documented CastoLine write routes remain UNSUPPORTED an
   assert.equal(writeRoutes.length, 16);
 
   for (const route of writeRoutes) {
-    assert.equal(route.integrationStatus, 'UNSUPPORTED', `${route.id} must remain UNSUPPORTED`);
-    assert.equal(route.classification, 'CONTRACT_INCOMPLETE', `${route.id} must remain CONTRACT_INCOMPLETE`);
+    assert.equal(route.integrationStatus, 'WRITE_INTEGRATED', `${route.id} must be WRITE_INTEGRATED in Phase O6.2`);
+    assert.equal(route.classification, 'WRITE_INTEGRATED', `${route.id} must be WRITE_INTEGRATED in Phase O6.2`);
     const rejection = client.rejectUnsupportedCastoForumWrite(route.id);
     assert.equal(rejection.ok, false);
     assert.equal(rejection.httpStatus, 501);

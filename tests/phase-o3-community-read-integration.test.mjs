@@ -76,10 +76,11 @@ test('Phase O3 BFF routes enforce auth, GUID validation, and read-only CastoLine
       assert.ok(src.includes('isValidCastoGuid'), 'must validate CastoLine GUID');
       assert.ok(src.includes('AUTHENTICATION_REQUIRED'), 'must return AUTHENTICATION_REQUIRED when unauthenticated');
       assert.ok(src.includes('VALIDATION_ERROR'), 'must return VALIDATION_ERROR for invalid GUID');
-      assert.ok(!src.includes('export async function POST'), 'writes must remain disabled');
-      assert.ok(!src.includes('export async function PUT'), 'writes must remain disabled');
-      assert.ok(!src.includes('export async function DELETE'), 'writes must remain disabled');
+      assert.ok(src.includes('requireSameOrigin: true'), 'writes must enforce same-origin CSRF protection');
     }
+    assert.ok(spaceDetailRoute.includes('requireForumModerator'), 'space PUT/DELETE must be moderator-gated');
+    assert.ok(spaceMembersRoute.includes('requireForumModerator'), 'member POST must be moderator-gated');
+    assert.ok(spaceMessagesRoute.includes('executeCommunityMutationWithAllowance'), 'message POST must enforce allowance & pathway isolation');
 
     assert.ok(spaceDetailRoute.includes('fetchCastoForumSpace('));
     assert.ok(spaceMembersRoute.includes('fetchCastoForumSpaceMembers('));
