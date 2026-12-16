@@ -100,6 +100,12 @@ function ForumContent() {
     setLoading(false);
   }, [activeSort, selectedCategory]);
 
+  const handleOfflineSynced = React.useCallback(() => {
+    void fetchPosts();
+    setToastMessage("Offline forum activity synchronized.");
+    setTimeout(() => setToastMessage(null), 3500);
+  }, [fetchPosts]);
+
   const {
     isOnline,
     isSyncing,
@@ -107,11 +113,7 @@ function ForumContent() {
     discard,
     retryOne,
     syncNow,
-  } = useOfflineSyncQueue(() => {
-    void fetchPosts();
-    setToastMessage("Offline forum activity synchronized.");
-    setTimeout(() => setToastMessage(null), 3500);
-  });
+  } = useOfflineSyncQueue(handleOfflineSynced);
 
   React.useEffect(() => {
     void fetchPosts();

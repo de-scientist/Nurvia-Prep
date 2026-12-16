@@ -20,13 +20,17 @@ export function useOfflineSyncQueue(onSynced?: () => void) {
   const { user } = useAuth();
   const accountKey = normalizeSyncAccountKey(getAuthAccountKey(user));
   const [operations, setOperations] = React.useState<OfflineSyncOperation[]>([]);
-  const [isOnline, setIsOnline] = React.useState<boolean>(
-    typeof navigator !== "undefined" ? navigator.onLine : true
-  );
+  const [isOnline, setIsOnline] = React.useState<boolean>(true);
   const [isSyncing, setIsSyncing] = React.useState(false);
 
+  const onSyncedRef = React.useRef(onSynced);
+  React.useEffect(() => {
+    onSyncedRef.current = onSynced;
+  }, [onSynced]);
+
   const refreshQueue = React.useCallback(() => {
-    setOperations(loadOfflineSyncQueue(accountKey));
+    const next = loadOfflineSyncQueue(accountKey);
+    setOperations((prev) => (prev.length === 0 && next.length === 0 ? prev : next));
   }, [accountKey]);
 
   const syncNow = React.useCallback(async () => {
@@ -44,17 +48,20 @@ export function useOfflineSyncQueue(onSynced?: () => void) {
         getPost: (postId) => nurviaApi.getCommunityPost(postId),
       });
       refreshQueue();
-      if (result.synced > 0 && onSynced) {
-        onSynced();
+      if (result.synced > 0 && onSyncedRef.current) {
+        onSyncedRef.current();
       }
     } finally {
       setIsSyncing(false);
     }
-  }, [accountKey, onSynced, refreshQueue]);
+  }, [accountKey, refreshQueue]);
 
   React.useEffect(() => {
     refreshQueue();
-    if (typeof navigator === "undefined" || navigator.onLine) {
+    if (typeof navigator !== "undefined" && typeof navigator.onLine === "boolean") {
+      setIsOnline(navigator.onLine);
+    }
+    if (typeof navigator === "undefined" || navigator.onLine !== false) {
       const pending = loadOfflineSyncQueue(accountKey).some((o) => o.status === "pending");
       if (pending) {
         void syncNow();
