@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { communityStore } from '@/lib/community/community-store';
 import {
-  checkForumParticipationPermission,
+  executeCommunityMutationWithAllowance,
   resolveForumPathway,
   resolveServerForumPermissions,
 } from '@/lib/community/forum-permissions';
@@ -65,38 +65,36 @@ export async function POST(request: NextRequest) {
       channelId: body.channelId,
       cohortLabel: body.cohortLabel,
     });
-    const decision = checkForumParticipationPermission(perms, targetPathway);
-    if (!decision.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: decision.message,
-          errorCode: decision.errorCode,
-        },
-        { status: decision.status, headers: NO_STORE_HEADERS }
-      );
-    }
-
-    const authorName =
-      perms.learner?.userId
-        ? `Nurse_${perms.learner.userId.slice(0, 6)}`
-        : 'Nurse_Learner';
     const idempotencyKey =
       request.headers.get('idempotency-key') ||
       (typeof (body as unknown as Record<string, unknown>).clientRequestId === 'string'
         ? String((body as unknown as Record<string, unknown>).clientRequestId)
         : undefined);
 
-    const newPost = communityStore.createPost(authorName, body, idempotencyKey);
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Discussion published successfully.',
-        data: newPost,
+    const outcome = await executeCommunityMutationWithAllowance({
+      perms,
+      targetPathway,
+      idempotencyKey,
+      mutate: async () => {
+        const authorName =
+          perms.learner?.userId
+            ? `Nurse_${perms.learner.userId.slice(0, 6)}`
+            : 'Nurse_Learner';
+        const newPost = communityStore.createPost(authorName, body, idempotencyKey);
+        return {
+          ok: true,
+          status: 201,
+          message: 'Discussion published successfully.',
+          interactionKey: `post:${newPost.id}`,
+          data: newPost,
+        };
       },
-      { status: 201, headers: NO_STORE_HEADERS }
-    );
+    });
+
+    return NextResponse.json(outcome.body, {
+      status: outcome.status,
+      headers: NO_STORE_HEADERS,
+    });
   } catch {
     return NextResponse.json(
       {

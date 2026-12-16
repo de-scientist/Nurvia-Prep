@@ -20,6 +20,7 @@ export async function GET(request: NextRequest) {
         activePathway: perms.activePathway,
         status: perms.status,
         expiresAt: perms.expiresAt,
+        freeAllowance: perms.freeAllowance ?? null,
       },
     },
     { status: 200, headers: NO_STORE_HEADERS }

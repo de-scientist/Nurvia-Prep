@@ -5,6 +5,12 @@ type AttemptLearner = NonNullable<Awaited<ReturnType<typeof resolveAttemptLearne
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import { getServerCastoSession } from '@/lib/lexmacasto/session';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
+import {
+  getCommunityAllowanceStatus,
+  recordCommunityInteraction,
+  withUserAllowanceLock,
+  type CommunityAllowanceStatus,
+} from './community-allowance-service';
 import { COMMUNITY_CATEGORY_GROUPS } from './community-store';
 
 export type ForumPathway = 'RN' | 'PN_LPN' | 'GENERAL';
@@ -21,6 +27,8 @@ export interface ForumPermissions {
   activePathway: 'RN' | 'PN_LPN' | null;
   status: 'Active' | 'Pending' | 'Expired' | 'Cancelled' | 'None' | 'Error';
   expiresAt: string | null;
+  freeAllowance?: CommunityAllowanceStatus;
+  freeAllowanceRemaining?: number;
   learner: AttemptLearner | null;
 }
 
@@ -75,7 +83,11 @@ export function checkForumParticipationPermission(
   permissions: Pick<
     ForumPermissions,
     'authenticated' | 'emailVerified' | 'isSuperadmin' | 'entitledPathways'
-  >,
+  > & {
+    status?: ForumPermissions['status'];
+    freeAllowance?: CommunityAllowanceStatus;
+    freeAllowanceRemaining?: number;
+  },
   targetPathway: ForumPathway
 ): {
   allowed: boolean;
@@ -88,7 +100,7 @@ export function checkForumParticipationPermission(
       allowed: false,
       status: 401,
       errorCode: 'UNAUTHORIZED',
-      message: 'Please sign in with an active RN or LPN subscription to participate in the community.',
+      message: 'Please sign in to participate in the community.',
     };
   }
 
@@ -106,11 +118,31 @@ export function checkForumParticipationPermission(
   }
 
   if (permissions.entitledPathways.length === 0) {
+    // Expired, Cancelled, Pending, or Error subscriptions fail closed
+    if (permissions.status && permissions.status !== 'None') {
+      return {
+        allowed: false,
+        status: 403,
+        errorCode: 'SUBSCRIPTION_REQUIRED',
+        message: 'An active RN or LPN pathway subscription is required to post, reply, or vote in the community.',
+      };
+    }
+
+    const remaining =
+      typeof permissions.freeAllowanceRemaining === 'number'
+        ? permissions.freeAllowanceRemaining
+        : permissions.freeAllowance?.remaining ?? 0;
+
+    if (remaining > 0) {
+      return { allowed: true, status: 200, message: 'Permitted via free community allowance.' };
+    }
+
     return {
       allowed: false,
       status: 403,
       errorCode: 'SUBSCRIPTION_REQUIRED',
-      message: 'An active RN or LPN pathway subscription is required to post, reply, or vote in the community.',
+      message:
+        'You have used all 10 free community interactions shared across RN and LPN Communities. Subscribe to an RN or LPN plan to continue participating.',
     };
   }
 
@@ -197,8 +229,15 @@ export async function resolveServerForumPermissions(
   }
 
   const entitledPathways = Array.from(entitledSet);
-  const canParticipateRN = emailVerified && entitledSet.has('RN');
-  const canParticipateLPN = emailVerified && entitledSet.has('PN_LPN');
+  const freeAllowance = getCommunityAllowanceStatus(learner.userId);
+  const isUnsubscribedEligible =
+    !isSuperadmin && entitledPathways.length === 0 && check.status === 'None';
+  const hasFreeAllowance = isUnsubscribedEligible && freeAllowance.remaining > 0;
+
+  const canParticipateRN =
+    emailVerified && (entitledSet.has('RN') || hasFreeAllowance);
+  const canParticipateLPN =
+    emailVerified && (entitledSet.has('PN_LPN') || hasFreeAllowance);
   const activePathway =
     entitledPathways.length === 1 ? entitledPathways[0] : entitledPathways[0] ?? null;
 
@@ -214,6 +253,96 @@ export async function resolveServerForumPermissions(
     activePathway,
     status: check.status,
     expiresAt: check.expiresAt ?? null,
+    freeAllowance: isUnsubscribedEligible ? freeAllowance : undefined,
+    freeAllowanceRemaining: isUnsubscribedEligible ? freeAllowance.remaining : undefined,
     learner,
   };
+}
+
+/**
+ * Shared server-side guard + concurrency lock + allowance recorder for all
+ * community participation mutations (create post, reply, vote, report).
+ */
+export async function executeCommunityMutationWithAllowance<T>(options: {
+  perms: ForumPermissions;
+  targetPathway: ForumPathway;
+  idempotencyKey?: string;
+  mutate: () => Promise<{
+    ok: boolean;
+    status?: number;
+    errorCode?: string;
+    message?: string;
+    interactionKey?: string;
+    data?: T;
+  }>;
+}): Promise<{
+  status: number;
+  body: Record<string, unknown>;
+}> {
+  const { perms, targetPathway, idempotencyKey, mutate } = options;
+  const userId = perms.learner?.userId || '';
+  const isTrialCandidate =
+    perms.authenticated &&
+    !perms.isSuperadmin &&
+    perms.entitledPathways.length === 0 &&
+    perms.status === 'None';
+
+  const run = async (): Promise<{ status: number; body: Record<string, unknown> }> => {
+    const allowanceSnapshot = isTrialCandidate ? getCommunityAllowanceStatus(userId) : undefined;
+    const currentPerms = isTrialCandidate
+      ? {
+          ...perms,
+          freeAllowance: allowanceSnapshot,
+          freeAllowanceRemaining: allowanceSnapshot?.remaining ?? 0,
+        }
+      : perms;
+
+    const decision = checkForumParticipationPermission(currentPerms, targetPathway);
+    if (!decision.allowed) {
+      return {
+        status: decision.status,
+        body: {
+          success: false,
+          message: decision.message,
+          errorCode: decision.errorCode,
+          freeAllowance: currentPerms.freeAllowance ?? null,
+        },
+      };
+    }
+
+    const result = await mutate();
+    if (!result.ok) {
+      return {
+        status: result.status ?? 404,
+        body: {
+          success: false,
+          message: result.message ?? 'Operation failed.',
+          errorCode: result.errorCode ?? 'NOT_FOUND',
+          freeAllowance: currentPerms.freeAllowance ?? null,
+        },
+      };
+    }
+
+    let updatedAllowance = currentPerms.freeAllowance ?? null;
+    if (isTrialCandidate && result.interactionKey) {
+      const rec = recordCommunityInteraction({
+        userId,
+        interactionKey: result.interactionKey,
+        idempotencyKey,
+      });
+      updatedAllowance = rec.status;
+    }
+
+    return {
+      status: result.status ?? 200,
+      body: {
+        success: true,
+        message: result.message ?? 'Success.',
+        ...(result.data !== undefined ? { data: result.data } : {}),
+        freeAllowance: updatedAllowance,
+      },
+    };
+  };
+
+  return isTrialCandidate ? await withUserAllowanceLock(userId, run) : await run();
 }

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { communityStore } from '@/lib/community/community-store';
 import {
-  checkForumParticipationPermission,
+  executeCommunityMutationWithAllowance,
   resolveForumPathway,
   resolveServerForumPermissions,
 } from '@/lib/community/forum-permissions';
@@ -34,37 +34,36 @@ export async function POST(
       channelId: existingPost.channelId,
       cohortLabel: existingPost.cohortLabel,
     });
-    const decision = checkForumParticipationPermission(perms, targetPathway);
-    if (!decision.allowed) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: decision.message,
-          errorCode: decision.errorCode,
-        },
-        { status: decision.status, headers: NO_STORE_HEADERS }
-      );
-    }
+    const idempotencyKey = request.headers.get('idempotency-key') || undefined;
 
-    const ok = communityStore.reportPost(id, reason);
-    if (!ok) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: 'Post not found.',
-          errorCode: 'NOT_FOUND',
-        },
-        { status: 404, headers: NO_STORE_HEADERS }
-      );
-    }
-
-    return NextResponse.json(
-      {
-        success: true,
-        message: 'Thank you. The post has been flagged for moderation review to preserve clinical integrity and safety.',
+    const outcome = await executeCommunityMutationWithAllowance({
+      perms,
+      targetPathway,
+      idempotencyKey,
+      mutate: async () => {
+        const ok = communityStore.reportPost(id, reason);
+        if (!ok) {
+          return {
+            ok: false,
+            status: 404,
+            errorCode: 'NOT_FOUND',
+            message: 'Post not found.',
+          };
+        }
+        return {
+          ok: true,
+          status: 200,
+          message:
+            'Thank you. The post has been flagged for moderation review to preserve clinical integrity and safety.',
+          interactionKey: `report:${id}`,
+        };
       },
-      { status: 200, headers: NO_STORE_HEADERS }
-    );
+    });
+
+    return NextResponse.json(outcome.body, {
+      status: outcome.status,
+      headers: NO_STORE_HEADERS,
+    });
   } catch {
     return NextResponse.json(
       {

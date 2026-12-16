@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { nurviaApi } from "@/lib/api-client";
-import type { CommunityPostDetailDto, CommunityCategoryGroupDto, CreateCommunityPostRequest } from "@/lib/api-types";
+import type { CommunityPostDetailDto, CreateCommunityPostRequest } from "@/lib/api-types";
 import {
   MessageSquare,
   ThumbsUp,
@@ -25,7 +25,6 @@ import {
 } from "lucide-react";
 import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 import { useOfflineSyncQueue } from "@/lib/sync/use-offline-sync";
-import { isTransientOutageFailure } from "@/lib/sync/offline-sync-queue";
 import { WifiOff, RefreshCw, AlertTriangle } from "lucide-react";
 
 function ForumContent() {
@@ -41,7 +40,6 @@ function ForumContent() {
   const [replyInput, setReplyInput] = React.useState<Record<string, string>>({});
   const [submittingReply, setSubmittingReply] = React.useState(false);
   const [toastMessage, setToastMessage] = React.useState<string | null>(null);
-  const [categories, setCategories] = React.useState<CommunityCategoryGroupDto[]>([]);
   const [newPostTitle, setNewPostTitle] = React.useState<string>("");
   const [newPostContent, setNewPostContent] = React.useState<string>("");
   const [showAiPanel, setShowAiPanel] = React.useState(false);
@@ -52,32 +50,38 @@ function ForumContent() {
     canParticipateLPN: boolean;
     entitledPathways: Array<"RN" | "PN_LPN">;
     activePathway: "RN" | "PN_LPN" | null;
+    freeAllowance?: {
+      limit: number;
+      used: number;
+      remaining: number;
+      exhausted: boolean;
+    } | null;
   }>({
     authenticated: false,
     canParticipateRN: false,
     canParticipateLPN: false,
     entitledPathways: [],
     activePathway: null,
+    freeAllowance: null,
   });
 
-  React.useEffect(() => {
-    let active = true;
-    fetch("/api/community/permissions", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json) => {
-        if (!active || !json?.success || !json?.data) return;
-        setPermissions(json.data);
-        if (json.data.activePathway === "RN" || json.data.activePathway === "PN_LPN") {
-          setActiveForumPathway(json.data.activePathway);
-        }
-      })
-      .catch(() => {
-        // Default to read-only unsubscribed view if permissions check fails
-      });
-    return () => {
-      active = false;
-    };
+  const refreshPermissions = React.useCallback(async () => {
+    try {
+      const r = await fetch("/api/community/permissions", { cache: "no-store" });
+      const json = await r.json();
+      if (!json?.success || !json?.data) return;
+      setPermissions(json.data);
+      if (json.data.activePathway === "RN" || json.data.activePathway === "PN_LPN") {
+        setActiveForumPathway(json.data.activePathway);
+      }
+    } catch {
+      // Default to read-only view if permissions check fails
+    }
   }, []);
+
+  React.useEffect(() => {
+    void refreshPermissions();
+  }, [refreshPermissions]);
 
   const canParticipateInSelectedPathway =
     activeForumPathway === "RN" ? permissions.canParticipateRN : permissions.canParticipateLPN;
@@ -99,7 +103,6 @@ function ForumContent() {
     isOnline,
     isSyncing,
     activeOperations,
-    enqueue,
     discard,
     retryOne,
     syncNow,
@@ -113,26 +116,16 @@ function ForumContent() {
     void fetchPosts();
   }, [fetchPosts]);
 
-  const fetchCategories = React.useCallback(async () => {
-    try {
-      const res = await nurviaApi.getCommunityCategoryGroups();
-      if (res.success && res.data) {
-        setCategories(res.data);
-      }
-    } catch {
-      // Categories fetch failure is non-critical; keep existing state.
-    }
-  }, []);
-
-  React.useEffect(() => {
-    void fetchCategories();
-  }, [fetchCategories]);
-
   const [creatingPost, setCreatingPost] = React.useState(false);
 
   const handleReplySubmit = async (postId: string) => {
     const content = replyInput[postId]?.trim();
     if (!content) return;
+    if (!isOnline) {
+      setToastMessage("An active internet connection is required to submit a reply.");
+      setTimeout(() => setToastMessage(null), 3500);
+      return;
+    }
 
     setSubmittingReply(true);
     try {
@@ -148,24 +141,17 @@ function ForumContent() {
             return p;
           })
         );
+        await refreshPermissions();
         setToastMessage("Your reply was published to the peer discussion.");
         setTimeout(() => setToastMessage(null), 3000);
-      } else if (isTransientOutageFailure(res)) {
-        enqueue("forum_add_reply", { postId, content }, res.message);
-        setReplyInput((prev) => ({ ...prev, [postId]: "" }));
-        setToastMessage("Offline: Reply saved locally and will sync automatically when online.");
-        setTimeout(() => setToastMessage(null), 4000);
       } else {
+        await refreshPermissions();
         setToastMessage(res.message || "Unable to submit reply.");
-        setTimeout(() => setToastMessage(null), 3500);
-      }
-    } catch (err) {
-      if (isTransientOutageFailure(null, err)) {
-        enqueue("forum_add_reply", { postId, content }, "Network unavailable");
-        setReplyInput((prev) => ({ ...prev, [postId]: "" }));
-        setToastMessage("Offline: Reply saved locally and will sync automatically when online.");
         setTimeout(() => setToastMessage(null), 4000);
       }
+    } catch {
+      setToastMessage("Unable to submit reply right now. Please try again.");
+      setTimeout(() => setToastMessage(null), 3500);
     } finally {
       setSubmittingReply(false);
     }
@@ -176,6 +162,11 @@ function ForumContent() {
     const title = newPostTitle.trim();
     const content = newPostContent.trim();
     if (!title || !content) return;
+    if (!isOnline) {
+      setToastMessage("An active internet connection is required to publish a discussion.");
+      setTimeout(() => setToastMessage(null), 3500);
+      return;
+    }
 
     setCreatingPost(true);
     const defaultChannel = activeForumPathway === "PN_LPN" ? "pn-study-resources" : "nclex-study-plans";
@@ -193,26 +184,17 @@ function ForumContent() {
         setPosts((prev) => [res.data!, ...prev]);
         setNewPostTitle("");
         setNewPostContent("");
+        await refreshPermissions();
         setToastMessage("Your discussion was published to the community.");
         setTimeout(() => setToastMessage(null), 3000);
-      } else if (isTransientOutageFailure(res)) {
-        enqueue("forum_create_post", payload, res.message);
-        setNewPostTitle("");
-        setNewPostContent("");
-        setToastMessage("Offline: Discussion saved locally and will sync automatically when online.");
-        setTimeout(() => setToastMessage(null), 4000);
       } else {
+        await refreshPermissions();
         setToastMessage(res.message || "Failed to publish discussion. Please try again.");
-        setTimeout(() => setToastMessage(null), 3500);
-      }
-    } catch (err) {
-      if (isTransientOutageFailure(null, err)) {
-        enqueue("forum_create_post", payload, "Network unavailable");
-        setNewPostTitle("");
-        setNewPostContent("");
-        setToastMessage("Offline: Discussion saved locally and will sync automatically when online.");
         setTimeout(() => setToastMessage(null), 4000);
       }
+    } catch {
+      setToastMessage("Failed to publish discussion. Please try again.");
+      setTimeout(() => setToastMessage(null), 3500);
     } finally {
       setCreatingPost(false);
     }
@@ -220,13 +202,22 @@ function ForumContent() {
 
   const handleReport = async (postId: string) => {
     const res = await nurviaApi.reportCommunityPost(postId, "Flagged by peer for clinical safety review");
+    await refreshPermissions();
     if (res.success) {
       setToastMessage("Post flagged for moderation review. Thank you for protecting learner safety.");
+      setTimeout(() => setToastMessage(null), 3500);
+    } else if (res.message) {
+      setToastMessage(res.message);
       setTimeout(() => setToastMessage(null), 3500);
     }
   };
 
   async function handleVote(postId: string, direction: "up" | "down") {
+    if (!isOnline) {
+      setToastMessage("An active internet connection is required to vote.");
+      setTimeout(() => setToastMessage(null), 3500);
+      return;
+    }
     try {
       const res = await nurviaApi.toggleCommunityVote(postId, direction);
       if (res.success && res.data) {
@@ -234,20 +225,15 @@ function ForumContent() {
         setPosts((prev) =>
           prev.map((p) => (p.id === postId ? { ...p, voteScore, userVote } : p))
         );
-      } else if (isTransientOutageFailure(res)) {
-        enqueue("forum_toggle_vote", { postId, direction }, res.message);
-        setToastMessage("Offline: Vote queued locally and will sync when online.");
-        setTimeout(() => setToastMessage(null), 3000);
-      }
-    } catch (err) {
-      if (isTransientOutageFailure(null, err)) {
-        enqueue("forum_toggle_vote", { postId, direction }, "Network unavailable");
-        setToastMessage("Offline: Vote queued locally and will sync when online.");
-        setTimeout(() => setToastMessage(null), 3000);
+        await refreshPermissions();
       } else {
-        setToastMessage("Failed to update vote. Please try again.");
-        setTimeout(() => setToastMessage(null), 3000);
+        await refreshPermissions();
+        setToastMessage(res.message || "Failed to update vote. Please try again.");
+        setTimeout(() => setToastMessage(null), 3500);
       }
+    } catch {
+      setToastMessage("Failed to update vote. Please try again.");
+      setTimeout(() => setToastMessage(null), 3000);
     }
   }
   return (
@@ -438,24 +424,46 @@ function ForumContent() {
                   LPN Community {permissions.canParticipateLPN ? "" : "(Read-Only)"}
                 </Button>
               </div>
-              {!canParticipateInSelectedPathway && (
+              {!canParticipateInSelectedPathway ? (
                 <div
                   data-testid="forum-participation-gate-notice"
                   className="flex flex-wrap items-center gap-2 text-xs text-[#193B42] dark:text-[#D6E9E3]"
                 >
                   <span>
-                    {!hasAnySubscription
-                      ? "An active RN or LPN pathway subscription is required to post, reply, or vote."
-                      : `Your active subscription does not cover ${activeForumPathway === "RN" ? "RN" : "LPN"} participation.`}
+                    {!permissions.authenticated
+                      ? "Sign in to participate in RN & LPN Communities (10 free interactions included)."
+                      : permissions.freeAllowance?.exhausted && !hasAnySubscription
+                        ? "You have used all 10 free community interactions shared across RN and LPN Communities. Subscribe to continue participating."
+                        : !hasAnySubscription
+                          ? "An active RN or LPN pathway subscription is required to post, reply, or vote."
+                          : `Your active ${permissions.entitledPathways.includes("RN") ? "RN" : "LPN"} subscription does not cover ${activeForumPathway === "RN" ? "RN" : "LPN"} Community participation.`}
                   </span>
                   <Link
-                    href="/learner/subscription"
+                    href={
+                      !permissions.authenticated
+                        ? `/sign-in?returnTo=${encodeURIComponent("/forum")}`
+                        : `/learner/subscription?track=${encodeURIComponent(activeForumPathway)}`
+                    }
                     className="font-bold text-[#0A6265] underline underline-offset-2 hover:text-[#193B42] dark:text-[#C58B43]"
                   >
-                    View Plans
+                    {!permissions.authenticated
+                      ? "Sign In"
+                      : activeForumPathway === "PN_LPN"
+                        ? "Subscribe to LPN Plan"
+                        : "Subscribe to RN Plan"}
                   </Link>
                 </div>
-              )}
+              ) : permissions.authenticated && !hasAnySubscription && permissions.freeAllowance ? (
+                <div
+                  data-testid="forum-free-allowance-banner"
+                  className="flex flex-wrap items-center gap-2 text-xs text-[#193B42] dark:text-[#D6E9E3]"
+                >
+                  <span className="font-semibold">
+                    Free Community Allowance: {permissions.freeAllowance.remaining} of{" "}
+                    {permissions.freeAllowance.limit} interactions remaining (shared across RN &amp; LPN)
+                  </span>
+                </div>
+              ) : null}
             </div>
 
             {/* Quick Composer Bar */}
@@ -528,25 +536,6 @@ function ForumContent() {
                   >
                     Clear filter
                   </Button>
-                </div>
-              )}
-
-              {/* Category Pill Filter */}
-              {!selectedCategory && categories.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  {categories.map((group) => (
-                    group.categories.map((cat) => (
-                      <Button
-                        key={cat.id}
-                        size="sm"
-                        variant={selectedCategory === cat.slug ? "primary" : "outline"}
-                        onClick={() => setSelectedCategory(cat.slug)}
-                        className="text-xs"
-                      >
-                        {cat.name}
-                      </Button>
-                    ))
-                  ))}
                 </div>
               )}
             </div>
