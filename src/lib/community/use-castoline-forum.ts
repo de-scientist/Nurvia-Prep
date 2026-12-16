@@ -18,20 +18,33 @@ export interface CastoForumContextOutcome<T> {
   gaps?: string[];
 }
 
+export interface CastoForumFreeAllowance {
+  limit: number;
+  used: number;
+  remaining: number;
+  exhausted: boolean;
+  sharedAcrossPathways?: boolean;
+}
+
 export interface CastoForumContextPayload {
   authenticated: boolean;
   quiznurseIdentity?: {
     userId: string;
     guidId: string | null;
     emailVerified: boolean;
+    isSuperadmin?: boolean;
     activePathway: 'RN' | 'PN_LPN' | null;
     entitledPathways: Array<'RN' | 'PN_LPN'>;
+    canParticipateRN?: boolean;
+    canParticipateLPN?: boolean;
+    freeAllowance?: CastoForumFreeAllowance | null;
   };
   castoForumMe: CastoForumContextOutcome<CastoForumUserContext>;
   castoForumSpaces: CastoForumContextOutcome<CastoForumSpaceSummary[]>;
   contractSummary?: {
     totalRoutes: number;
     readIntegratedCount: number;
+    writeIntegratedCount?: number;
     unsupportedWriteCount: number;
   };
 }
@@ -344,6 +357,276 @@ export function useCastolineForum(options?: { autoLoadSpaceDetails?: boolean }) 
     [selectedSpaceGuid, loadSpaceData]
   );
 
+  const [actionPending, setActionPending] = React.useState(false);
+  const [actionError, setActionError] = React.useState<string | null>(null);
+  const [actionNotice, setActionNotice] = React.useState<string | null>(null);
+  const [forumUsers, setForumUsers] = React.useState<
+    CastoSpaceResourceState<CastoForumUserContext[]>
+  >({
+    loading: false,
+    statusCategory: 'IDLE',
+    data: [],
+    gaps: [],
+  });
+
+  const executeBffMutation = React.useCallback(
+    async (
+      url: string,
+      options: {
+        method?: 'POST' | 'PUT' | 'DELETE';
+        body?: unknown;
+        idempotencyKey?: string;
+        refreshAfter?: 'space' | 'context' | 'both' | 'none';
+      } = {}
+    ): Promise<{
+      ok: boolean;
+      message: string;
+      errorCode?: string;
+      data?: Record<string, unknown>;
+      freeAllowance?: CastoForumFreeAllowance | null;
+    }> => {
+      setActionPending(true);
+      setActionError(null);
+      setActionNotice(null);
+      try {
+        const headers: Record<string, string> = {
+          'Content-Type': 'application/json',
+        };
+        if (options.idempotencyKey) {
+          headers['Idempotency-Key'] = options.idempotencyKey;
+        }
+        const res = await fetch(url, {
+          method: options.method ?? 'POST',
+          headers,
+          body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+        });
+        const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+        if (!res.ok || !json || json.success === false) {
+          const msg =
+            (json && typeof json.message === 'string' && json.message) ||
+            'Unable to complete CastoLine forum action.';
+          setActionError(msg);
+          return {
+            ok: false,
+            message: msg,
+            errorCode: json && typeof json.errorCode === 'string' ? json.errorCode : undefined,
+          };
+        }
+
+        if ('freeAllowance' in json && json.freeAllowance && typeof json.freeAllowance === 'object') {
+          const nextAllowance = json.freeAllowance as CastoForumFreeAllowance;
+          setContextData((prev) =>
+            prev?.quiznurseIdentity
+              ? {
+                  ...prev,
+                  quiznurseIdentity: {
+                    ...prev.quiznurseIdentity,
+                    freeAllowance: nextAllowance,
+                  },
+                }
+              : prev
+          );
+        }
+
+        const msg =
+          (typeof json.message === 'string' && json.message) || 'Action completed.';
+        setActionNotice(msg);
+
+        const refreshMode = options.refreshAfter ?? 'space';
+        if (refreshMode === 'context') {
+          await loadForumContext();
+        } else if (refreshMode === 'both') {
+          await Promise.all([loadForumContext(), refreshSpace()]);
+        } else if (refreshMode === 'space') {
+          await refreshSpace();
+        }
+
+        return {
+          ok: true,
+          message: msg,
+          data:
+            json.data && typeof json.data === 'object'
+              ? (json.data as Record<string, unknown>)
+              : undefined,
+          freeAllowance:
+            'freeAllowance' in json
+              ? (json.freeAllowance as CastoForumFreeAllowance | null)
+              : undefined,
+        };
+      } catch {
+        const msg = 'Network error while contacting QuizNurse forum BFF.';
+        setActionError(msg);
+        return { ok: false, message: msg, errorCode: 'NETWORK_ERROR' };
+      } finally {
+        setActionPending(false);
+      }
+    },
+    [loadForumContext, refreshSpace]
+  );
+
+  const postMessage = React.useCallback(
+    (
+      spaceGuid: string,
+      payload: {
+        content: string;
+        title?: string;
+        parentMessageGuid?: string;
+        spaceName?: string;
+      }
+    ) =>
+      executeBffMutation(`/api/community/spaces/${encodeURIComponent(spaceGuid)}/messages`, {
+        method: 'POST',
+        body: payload,
+        idempotencyKey:
+          typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+            ? crypto.randomUUID()
+            : `msg-${Date.now()}`,
+        refreshAfter: 'space',
+      }),
+    [executeBffMutation]
+  );
+
+  const editMessage = React.useCallback(
+    (messageGuid: string, payload: { content: string; title?: string }) =>
+      executeBffMutation(`/api/community/messages/${encodeURIComponent(messageGuid)}`, {
+        method: 'PUT',
+        body: payload,
+        refreshAfter: 'space',
+      }),
+    [executeBffMutation]
+  );
+
+  const deleteMessage = React.useCallback(
+    (messageGuid: string) =>
+      executeBffMutation(`/api/community/messages/${encodeURIComponent(messageGuid)}`, {
+        method: 'DELETE',
+        refreshAfter: 'space',
+      }),
+    [executeBffMutation]
+  );
+
+  const reactMessage = React.useCallback(
+    (
+      messageGuid: string,
+      payload?: { reaction?: string; spaceGuid?: string; spaceName?: string }
+    ) =>
+      executeBffMutation(
+        `/api/community/messages/${encodeURIComponent(messageGuid)}/reactions`,
+        {
+          method: 'POST',
+          body: payload ?? { reaction: 'like' },
+          idempotencyKey:
+            typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+              ? crypto.randomUUID()
+              : `react-${Date.now()}`,
+          refreshAfter: 'space',
+        }
+      ),
+    [executeBffMutation]
+  );
+
+  const starMessage = React.useCallback(
+    (messageGuid: string, starred?: boolean) =>
+      executeBffMutation(`/api/community/messages/${encodeURIComponent(messageGuid)}/star`, {
+        method: 'POST',
+        body: starred !== undefined ? { starred } : {},
+        refreshAfter: 'space',
+      }),
+    [executeBffMutation]
+  );
+
+  const flagMessage = React.useCallback(
+    (
+      messageGuid: string,
+      payload: { reason: string; spaceGuid?: string; spaceName?: string }
+    ) =>
+      executeBffMutation(`/api/community/messages/${encodeURIComponent(messageGuid)}/flag`, {
+        method: 'POST',
+        body: payload,
+        refreshAfter: 'none',
+      }),
+    [executeBffMutation]
+  );
+
+  const pinMessage = React.useCallback(
+    (messageGuid: string, pinned?: boolean) =>
+      executeBffMutation(`/api/community/messages/${encodeURIComponent(messageGuid)}/pin`, {
+        method: 'POST',
+        body: pinned !== undefined ? { pinned } : {},
+        refreshAfter: 'space',
+      }),
+    [executeBffMutation]
+  );
+
+  const joinSpace = React.useCallback(
+    (spaceGuid: string) =>
+      executeBffMutation(`/api/community/spaces/${encodeURIComponent(spaceGuid)}/join`, {
+        method: 'POST',
+        body: {},
+        refreshAfter: 'both',
+      }),
+    [executeBffMutation]
+  );
+
+  const leaveSpace = React.useCallback(
+    (spaceGuid: string) =>
+      executeBffMutation(`/api/community/spaces/${encodeURIComponent(spaceGuid)}/leave`, {
+        method: 'POST',
+        body: {},
+        refreshAfter: 'both',
+      }),
+    [executeBffMutation]
+  );
+
+  const markSpaceRead = React.useCallback(
+    (spaceGuid: string, lastReadMessageGuid?: string) =>
+      executeBffMutation(`/api/community/spaces/${encodeURIComponent(spaceGuid)}/read`, {
+        method: 'POST',
+        body: lastReadMessageGuid ? { lastReadMessageGuid } : {},
+        refreshAfter: 'context',
+      }),
+    [executeBffMutation]
+  );
+
+  const createSpace = React.useCallback(
+    (payload: { name: string; description?: string; visibility?: string }) =>
+      executeBffMutation('/api/community/spaces', {
+        method: 'POST',
+        body: payload,
+        refreshAfter: 'context',
+      }),
+    [executeBffMutation]
+  );
+
+  const loadUsers = React.useCallback(async () => {
+    setForumUsers({ loading: true, statusCategory: 'LOADING', data: [], gaps: [] });
+    const res = await fetchBffJson<CastoForumUserContext[]>('/api/community/users');
+    setForumUsers({
+      loading: false,
+      statusCategory: res.statusCategory,
+      errorCode: res.errorCode,
+      message: res.message,
+      data: res.ok ? (res.data ?? []) : [],
+      gaps: res.gaps ?? [],
+    });
+  }, []);
+
+  const openDirectMessage = React.useCallback(
+    async (targetUserGuid: string) => {
+      const res = await executeBffMutation('/api/community/direct', {
+        method: 'POST',
+        body: { targetUserGuid },
+        idempotencyKey: `direct-${targetUserGuid}`,
+        refreshAfter: 'context',
+      });
+      if (res.ok && res.data && typeof res.data.guid === 'string') {
+        setSelectedSpaceGuid(res.data.guid);
+      }
+      return res;
+    },
+    [executeBffMutation]
+  );
+
   return {
     contextLoading,
     contextData,
@@ -355,5 +638,26 @@ export function useCastolineForum(options?: { autoLoadSpaceDetails?: boolean }) 
     spaceDetail,
     spaceMessages,
     spaceMembers,
+    actionPending,
+    actionError,
+    actionNotice,
+    clearActionFeedback: React.useCallback(() => {
+      setActionError(null);
+      setActionNotice(null);
+    }, []),
+    postMessage,
+    editMessage,
+    deleteMessage,
+    reactMessage,
+    starMessage,
+    flagMessage,
+    pinMessage,
+    joinSpace,
+    leaveSpace,
+    markSpaceRead,
+    createSpace,
+    forumUsers,
+    loadUsers,
+    openDirectMessage,
   };
 }

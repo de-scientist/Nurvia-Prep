@@ -39,6 +39,12 @@ export default function CommunityPage() {
   const [replying, setReplying] = React.useState(false);
   const [canParticipate, setCanParticipate] = React.useState(false);
   const [activePathwayLabel, setActivePathwayLabel] = React.useState<string | null>(null);
+  const [freeAllowance, setFreeAllowance] = React.useState<{
+    limit: number;
+    used: number;
+    remaining: number;
+    exhausted: boolean;
+  } | null>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -46,10 +52,11 @@ export default function CommunityPage() {
       .then((r) => r.json())
       .then((json) => {
         if (!active || !json?.success || !json?.data) return;
-        const entitled: string[] = Array.isArray(json.data.entitledPathways)
-          ? json.data.entitledPathways
-          : [];
-        setCanParticipate(entitled.length > 0);
+        const canParticipateAny = Boolean(
+          json.data.canParticipateRN || json.data.canParticipateLPN
+        );
+        setCanParticipate(canParticipateAny);
+        setFreeAllowance(json.data.freeAllowance ?? null);
         if (json.data.activePathway === "PN_LPN") {
           setActivePathwayLabel("LPN Pathway");
           setNewCohort("LPN NCLEX Track");
@@ -164,7 +171,11 @@ export default function CommunityPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="teal">Peer Learning</Badge>
               <Badge variant="outline">
-                {activePathwayLabel ? `${activePathwayLabel} Active` : "Read-Only Preview"}
+                {activePathwayLabel
+                  ? `${activePathwayLabel} Active`
+                  : freeAllowance && !freeAllowance.exhausted
+                    ? `${freeAllowance.remaining}/${freeAllowance.limit} Free Interactions`
+                    : "Read-Only Preview"}
               </Badge>
             </div>
             <h1 className="font-brand text-2xl sm:text-3xl font-bold text-foreground">

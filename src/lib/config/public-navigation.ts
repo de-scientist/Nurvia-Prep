@@ -73,6 +73,7 @@ export const PUBLIC_MORE_LINKS: PublicMoreLink[] = [
   { name: "Our Values", href: "/pages/values", icon: "heart" },
   { name: "Our Team", href: "/pages/team", icon: "users" },
   { name: "Live Sessions", href: "/pages/live-sessions", icon: "video" },
+  { name: "Community Forum", href: "/forum", icon: "users-round" },
   { name: "Social Study Groups", href: "/pages/social-groups", icon: "users-round" },
   { name: "Blog & Articles", href: "/pages/blogs", icon: "file-text" },
   { name: "Terms of Service", href: "/pages/terms-of-service", icon: "file-text" },
