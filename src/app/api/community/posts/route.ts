@@ -5,6 +5,7 @@ import {
   resolveForumPathway,
   resolveServerForumPermissions,
 } from '@/lib/community/forum-permissions';
+import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
 import type { CommunityPostType, CreateCommunityPostRequest } from '@/lib/api-types';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
@@ -46,6 +47,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const csrf = validateSameOriginRequest(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { success: false, message: csrf.reason, errorCode: 'FORBIDDEN' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const body = (await request.json()) as CreateCommunityPostRequest;
 

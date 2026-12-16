@@ -168,6 +168,66 @@ export function checkForumParticipationPermission(
 }
 
 /**
+ * Evaluates whether an authenticated learner may submit a moderation report.
+ * Moderation reporting is a safety action and must NOT check or consume the
+ * 10-interaction free participation allowance.
+ */
+export function checkForumModerationPermission(
+  permissions: Pick<
+    ForumPermissions,
+    'authenticated' | 'emailVerified' | 'isSuperadmin' | 'entitledPathways'
+  >,
+  targetPathway: ForumPathway
+): {
+  allowed: boolean;
+  status: 200 | 401 | 403;
+  errorCode?: 'UNAUTHORIZED' | 'UNVERIFIED_EMAIL' | 'PATHWAY_ENTITLEMENT_REQUIRED';
+  message: string;
+} {
+  if (!permissions.authenticated) {
+    return {
+      allowed: false,
+      status: 401,
+      errorCode: 'UNAUTHORIZED',
+      message: 'Please sign in to report content for moderation.',
+    };
+  }
+
+  if (!permissions.emailVerified) {
+    return {
+      allowed: false,
+      status: 403,
+      errorCode: 'UNVERIFIED_EMAIL',
+      message: 'Please verify your email address before submitting a moderation report.',
+    };
+  }
+
+  if (permissions.isSuperadmin || permissions.entitledPathways.length === 0) {
+    return { allowed: true, status: 200, message: 'Permitted.' };
+  }
+
+  if (targetPathway === 'RN' && !permissions.entitledPathways.includes('RN')) {
+    return {
+      allowed: false,
+      status: 403,
+      errorCode: 'PATHWAY_ENTITLEMENT_REQUIRED',
+      message: 'Your active subscription covers the LPN pathway. An active RN subscription is required for RN community actions.',
+    };
+  }
+
+  if (targetPathway === 'PN_LPN' && !permissions.entitledPathways.includes('PN_LPN')) {
+    return {
+      allowed: false,
+      status: 403,
+      errorCode: 'PATHWAY_ENTITLEMENT_REQUIRED',
+      message: 'Your active subscription covers the RN pathway. An active LPN subscription is required for LPN community actions.',
+    };
+  }
+
+  return { allowed: true, status: 200, message: 'Permitted.' };
+}
+
+/**
  * Resolves authoritative Forum permissions from the authenticated learner's backend subscription.
  */
 export async function resolveServerForumPermissions(

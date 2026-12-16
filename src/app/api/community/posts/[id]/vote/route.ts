@@ -5,6 +5,7 @@ import {
   resolveForumPathway,
   resolveServerForumPermissions,
 } from '@/lib/community/forum-permissions';
+import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -12,6 +13,14 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const csrf = validateSameOriginRequest(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { success: false, message: csrf.reason, errorCode: 'FORBIDDEN' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const { id } = await context.params;
     const body = await request.json();

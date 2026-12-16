@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { communityStore } from '@/lib/community/community-store';
 import {
-  executeCommunityMutationWithAllowance,
+  checkForumModerationPermission,
   resolveForumPathway,
   resolveServerForumPermissions,
 } from '@/lib/community/forum-permissions';
+import { validateSameOriginRequest } from '@/lib/lexmacasto/session';
 
 const NO_STORE_HEADERS = { 'Cache-Control': 'no-store' };
 
@@ -12,6 +13,14 @@ export async function POST(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
+  const csrf = validateSameOriginRequest(request);
+  if (!csrf.ok) {
+    return NextResponse.json(
+      { success: false, message: csrf.reason, errorCode: 'FORBIDDEN' },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   try {
     const { id } = await context.params;
     const body = await request.json();
@@ -34,36 +43,41 @@ export async function POST(
       channelId: existingPost.channelId,
       cohortLabel: existingPost.cohortLabel,
     });
-    const idempotencyKey = request.headers.get('idempotency-key') || undefined;
 
-    const outcome = await executeCommunityMutationWithAllowance({
-      perms,
-      targetPathway,
-      idempotencyKey,
-      mutate: async () => {
-        const ok = communityStore.reportPost(id, reason);
-        if (!ok) {
-          return {
-            ok: false,
-            status: 404,
-            errorCode: 'NOT_FOUND',
-            message: 'Post not found.',
-          };
-        }
-        return {
-          ok: true,
-          status: 200,
-          message:
-            'Thank you. The post has been flagged for moderation review to preserve clinical integrity and safety.',
-          interactionKey: `report:${id}`,
-        };
+    const decision = checkForumModerationPermission(perms, targetPathway);
+    if (!decision.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: decision.message,
+          errorCode: decision.errorCode,
+          freeAllowance: perms.freeAllowance ?? null,
+        },
+        { status: decision.status, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    const ok = communityStore.reportPost(id, reason);
+    if (!ok) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Post not found.',
+          errorCode: 'NOT_FOUND',
+        },
+        { status: 404, headers: NO_STORE_HEADERS }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        success: true,
+        message:
+          'Thank you. The post has been flagged for moderation review to preserve clinical integrity and safety.',
+        freeAllowance: perms.freeAllowance ?? null,
       },
-    });
-
-    return NextResponse.json(outcome.body, {
-      status: outcome.status,
-      headers: NO_STORE_HEADERS,
-    });
+      { status: 200, headers: NO_STORE_HEADERS }
+    );
   } catch {
     return NextResponse.json(
       {
