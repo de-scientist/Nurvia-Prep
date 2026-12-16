@@ -354,11 +354,13 @@ async function executeWriteRoute<T = CastoForumWriteAck>(options: {
 export async function openCastoForumDirect(
   body: Record<string, unknown>,
   session: CastoSessionCredentials | null,
-  siteMeta?: OptionalSiteMetadata
+  siteMeta?: OptionalSiteMetadata,
+  idempotencyKey?: string
 ): Promise<CastoForumTransportResponse<CastoForumSpaceSummary | CastoForumWriteAck>> {
   return executeWriteRoute<CastoForumSpaceSummary | CastoForumWriteAck>({
     routeId: 'openForumDirect',
     body,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
     session,
     siteMeta,
     adapt: (raw) => {

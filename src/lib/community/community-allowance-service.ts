@@ -14,6 +14,7 @@
  * CastoLine provisions a dedicated community allowance contract.
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -56,6 +57,10 @@ const globalCommunityScope = globalThis as typeof globalThis & {
   __quiznurseCommunityAllowanceRegistry?: Map<string, LearnerCommunityAllowanceState>;
   __quiznurseCommunityAllowanceAdapter?: CommunityAllowancePersistenceAdapter;
   __quiznurseCommunityAllowanceLocks?: Map<string, Promise<unknown>>;
+  __quiznurseCommunityIdempotencyCache?: Map<
+    string,
+    { status: number; body: Record<string, unknown> }
+  >;
 };
 
 function getStorageFilePath(): string {
@@ -110,7 +115,7 @@ function createLocalJsonAllowanceAdapter(): CommunityAllowancePersistenceAdapter
         }
         const tmpPath = path.join(
           dir,
-          `.quiznurse-community-allowance.${process.pid}.${Date.now()}.tmp`
+          `.quiznurse-community-allowance.${process.pid}.${Date.now()}.${crypto.randomUUID()}.tmp`
         );
         fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), "utf8");
         fs.renameSync(tmpPath, filePath);
@@ -134,6 +139,7 @@ export function setCommunityAllowanceAdapterForTests(
   globalCommunityScope.__quiznurseCommunityAllowanceAdapter =
     adapter ?? createLocalJsonAllowanceAdapter();
   globalCommunityScope.__quiznurseCommunityAllowanceRegistry = undefined;
+  globalCommunityScope.__quiznurseCommunityIdempotencyCache = undefined;
 }
 
 function getRegistry(): Map<string, LearnerCommunityAllowanceState> {
@@ -211,6 +217,46 @@ export async function withUserAllowanceLock<T>(
       locks.delete(cleanId);
     }
   }
+}
+
+export function hasProcessedCommunityIdempotencyKey(
+  userId: string,
+  idempotencyKey?: string
+): boolean {
+  const cleanUserId = (userId || "").trim();
+  const cleanIdem = (idempotencyKey || "").trim();
+  if (!cleanUserId || !cleanIdem) return false;
+  const state = getRegistry().get(cleanUserId);
+  return Boolean(state?.processedIdempotencyKeys.has(cleanIdem));
+}
+
+export function getCachedCommunityIdempotencyResponse(
+  userId: string,
+  idempotencyKey?: string
+): { status: number; body: Record<string, unknown> } | undefined {
+  const cleanUserId = (userId || "").trim();
+  const cleanIdem = (idempotencyKey || "").trim();
+  if (!cleanUserId || !cleanIdem) return undefined;
+  return globalCommunityScope.__quiznurseCommunityIdempotencyCache?.get(
+    `${cleanUserId}::${cleanIdem}`
+  );
+}
+
+export function cacheCommunityIdempotencyResponse(
+  userId: string,
+  idempotencyKey: string | undefined,
+  response: { status: number; body: Record<string, unknown> }
+): void {
+  const cleanUserId = (userId || "").trim();
+  const cleanIdem = (idempotencyKey || "").trim();
+  if (!cleanUserId || !cleanIdem) return;
+  if (!globalCommunityScope.__quiznurseCommunityIdempotencyCache) {
+    globalCommunityScope.__quiznurseCommunityIdempotencyCache = new Map();
+  }
+  globalCommunityScope.__quiznurseCommunityIdempotencyCache.set(
+    `${cleanUserId}::${cleanIdem}`,
+    response
+  );
 }
 
 /**

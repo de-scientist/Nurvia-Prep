@@ -73,7 +73,10 @@ test('Phase O3 BFF routes enforce auth, GUID validation, and read-only CastoLine
 
     for (const src of [spaceDetailRoute, spaceMembersRoute, spaceMessagesRoute]) {
       assert.ok(src.includes('resolveServerForumPermissions'), 'must resolve server permissions');
-      assert.ok(src.includes('isValidCastoGuid'), 'must validate CastoLine GUID');
+      assert.ok(
+        src.includes('isValidCastoGuid') || src.includes('validateForumGuidOrResponse'),
+        'must validate CastoLine GUID'
+      );
       assert.ok(src.includes('AUTHENTICATION_REQUIRED'), 'must return AUTHENTICATION_REQUIRED when unauthenticated');
       assert.ok(src.includes('VALIDATION_ERROR'), 'must return VALIDATION_ERROR for invalid GUID');
       assert.ok(src.includes('requireSameOrigin: true'), 'writes must enforce same-origin CSRF protection');

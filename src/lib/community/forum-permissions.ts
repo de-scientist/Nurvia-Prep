@@ -6,7 +6,10 @@ import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import { getServerCastoSession } from '@/lib/lexmacasto/session';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
 import {
+  cacheCommunityIdempotencyResponse,
+  getCachedCommunityIdempotencyResponse,
   getCommunityAllowanceStatus,
+  hasProcessedCommunityIdempotencyKey,
   recordCommunityInteraction,
   withUserAllowanceLock,
   type CommunityAllowanceStatus,
@@ -349,6 +352,21 @@ export async function executeCommunityMutationWithAllowance<T>(options: {
 
   const run = async (): Promise<{ status: number; body: Record<string, unknown> }> => {
     const allowanceSnapshot = isTrialCandidate ? getCommunityAllowanceStatus(userId) : undefined;
+    if (isTrialCandidate && idempotencyKey && hasProcessedCommunityIdempotencyKey(userId, idempotencyKey)) {
+      const cached = getCachedCommunityIdempotencyResponse(userId, idempotencyKey);
+      return {
+        status: cached?.status ?? 200,
+        body: {
+          ...(cached?.body ?? {
+            success: true,
+            message: 'Interaction already recorded.',
+          }),
+          deduplicated: true,
+          freeAllowance: allowanceSnapshot ?? null,
+        },
+      };
+    }
+
     const currentPerms = isTrialCandidate
       ? {
           ...perms,
@@ -393,7 +411,7 @@ export async function executeCommunityMutationWithAllowance<T>(options: {
       updatedAllowance = rec.status;
     }
 
-    return {
+    const responsePayload = {
       status: result.status ?? 200,
       body: {
         success: true,
@@ -402,6 +420,10 @@ export async function executeCommunityMutationWithAllowance<T>(options: {
         freeAllowance: updatedAllowance,
       },
     };
+    if (isTrialCandidate && idempotencyKey) {
+      cacheCommunityIdempotencyResponse(userId, idempotencyKey, responsePayload);
+    }
+    return responsePayload;
   };
 
   return isTrialCandidate ? await withUserAllowanceLock(userId, run) : await run();

@@ -58,7 +58,8 @@ export async function POST(request: NextRequest) {
       const res = await openCastoForumDirect(
         { targetUserGuid, userGuid: targetUserGuid },
         auth.session,
-        siteMeta
+        siteMeta,
+        idempotencyKey
       );
       if (!res.ok) {
         return {
