@@ -62,7 +62,7 @@ export interface CastoForumRouteContract {
   pathParams: readonly ('guid' | 'memberGuid')[];
   operationKind: 'read' | 'write';
   classification: CastoForumContractClassification;
-  integrationStatus: 'READ_INTEGRATED' | 'UNSUPPORTED';
+  integrationStatus: 'READ_INTEGRATED' | 'WRITE_INTEGRATED' | 'UNSUPPORTED';
   reversible: boolean | 'unknown';
   idempotent: boolean | 'unknown';
   contractGaps: readonly string[];
@@ -82,8 +82,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: [],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: 'unknown',
     idempotent: 'unknown',
     contractGaps: [
@@ -125,8 +125,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: true,
     contractGaps: [
@@ -146,8 +146,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: 'unknown',
     contractGaps: [
@@ -166,8 +166,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: 'unknown',
     idempotent: 'unknown',
     contractGaps: [
@@ -186,8 +186,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: 'unknown',
     contractGaps: [
@@ -206,8 +206,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: 'unknown',
     contractGaps: [
@@ -226,8 +226,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: 'unknown',
     contractGaps: [
@@ -268,8 +268,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: [],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: false,
     contractGaps: [
@@ -308,8 +308,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: true,
     contractGaps: [
@@ -328,8 +328,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: 'unknown',
     contractGaps: [
@@ -348,8 +348,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: 'unknown',
     contractGaps: [
@@ -368,8 +368,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: 'unknown',
     contractGaps: [
@@ -408,8 +408,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: false,
     contractGaps: [
@@ -428,8 +428,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid', 'memberGuid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: true,
     contractGaps: [
@@ -470,8 +470,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: false,
     idempotent: false,
     contractGaps: [
@@ -490,8 +490,8 @@ export const CASTOLINE_FORUM_ROUTES: readonly CastoForumRouteContract[] = [
     requiresQuizNurseSession: true,
     pathParams: ['guid'],
     operationKind: 'write',
-    classification: 'CONTRACT_INCOMPLETE',
-    integrationStatus: 'UNSUPPORTED',
+    classification: 'WRITE_INTEGRATED',
+    integrationStatus: 'WRITE_INTEGRATED',
     reversible: true,
     idempotent: true,
     contractGaps: [
@@ -570,6 +570,7 @@ export function getCastoForumContractInventorySummary() {
     readRouteCount: readRoutes.length,
     writeRouteCount: writeRoutes.length,
     readIntegratedCount: CASTOLINE_FORUM_ROUTES.filter((r) => r.integrationStatus === 'READ_INTEGRATED').length,
+    writeIntegratedCount: CASTOLINE_FORUM_ROUTES.filter((r) => r.integrationStatus === 'WRITE_INTEGRATED').length,
     unsupportedWriteCount: CASTOLINE_FORUM_ROUTES.filter((r) => r.integrationStatus === 'UNSUPPORTED').length,
     routes: CASTOLINE_FORUM_ROUTES,
   };

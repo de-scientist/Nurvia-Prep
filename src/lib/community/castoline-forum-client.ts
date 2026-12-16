@@ -26,11 +26,13 @@ import {
   adaptCastoForumSpace,
   adaptCastoForumSpaces,
   adaptCastoForumUsers,
+  adaptCastoForumWriteAck,
   type AdapterResult,
   type CastoForumMemberSummary,
   type CastoForumPaginationMeta,
   type CastoForumSpaceSummary,
   type CastoForumUserContext,
+  type CastoForumWriteAck,
 } from './castoline-forum-adapter';
 import type { CommunityPostDetailDto } from '@/lib/api-types';
 
@@ -285,6 +287,319 @@ export async function fetchCastoForumUsers(
     session,
     siteMeta,
     adapt: adaptCastoForumUsers,
+  });
+}
+
+async function executeWriteRoute<T = CastoForumWriteAck>(options: {
+  routeId: CastoForumRouteId;
+  params?: { guid?: string; memberGuid?: string };
+  body?: unknown;
+  headers?: Record<string, string>;
+  session: CastoSessionCredentials | null;
+  siteMeta?: OptionalSiteMetadata;
+  adapt?: (raw: unknown) => AdapterResult<T>;
+}): Promise<CastoForumTransportResponse<T>> {
+  if (!options.session) {
+    return {
+      ok: false,
+      httpStatus: 401,
+      statusCategory: 'AUTHENTICATION_REQUIRED',
+      errorCode: 'UNAUTHORIZED',
+      message: 'An authenticated QuizNurse session is required.',
+    };
+  }
+
+  const contract = getCastoForumRouteContract(options.routeId);
+  if (contract.operationKind !== 'write') {
+    return {
+      ok: false,
+      httpStatus: 501,
+      statusCategory: 'UNSUPPORTED',
+      errorCode: 'UNSUPPORTED',
+      message: `${contract.action} is not a write operation.`,
+    };
+  }
+
+  let backendPath: string;
+  try {
+    backendPath = buildCastoForumPath(options.routeId, options.params);
+  } catch (err) {
+    return {
+      ok: false,
+      httpStatus: 400,
+      statusCategory: 'VALIDATION_ERROR',
+      errorCode: 'VALIDATION_ERROR',
+      message: err instanceof Error ? err.message : 'Invalid forum route parameters.',
+    };
+  }
+
+  const res = await lexmaCastoRequest<unknown>(backendPath, {
+    method: contract.method,
+    body: options.body,
+    headers: options.headers,
+    session: options.session,
+    siteMeta: options.siteMeta,
+  });
+
+  if (!res.ok) {
+    return normalizeCastoForumBackendFailure(res);
+  }
+
+  const adaptFn =
+    options.adapt ??
+    ((raw: unknown) => adaptCastoForumWriteAck(raw) as unknown as AdapterResult<T>);
+  return wrapAdaptedResult(adaptFn(res.data), res.status);
+}
+
+export async function openCastoForumDirect(
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumSpaceSummary | CastoForumWriteAck>> {
+  return executeWriteRoute<CastoForumSpaceSummary | CastoForumWriteAck>({
+    routeId: 'openForumDirect',
+    body,
+    session,
+    siteMeta,
+    adapt: (raw) => {
+      const space = adaptCastoForumSpace(raw);
+      if (space.ok) return space;
+      return adaptCastoForumWriteAck(raw);
+    },
+  });
+}
+
+export async function createCastoForumSpace(
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumSpaceSummary | CastoForumWriteAck>> {
+  return executeWriteRoute<CastoForumSpaceSummary | CastoForumWriteAck>({
+    routeId: 'createForumSpace',
+    body,
+    session,
+    siteMeta,
+    adapt: (raw) => {
+      const space = adaptCastoForumSpace(raw);
+      if (space.ok) return space;
+      return adaptCastoForumWriteAck(raw);
+    },
+  });
+}
+
+export async function updateCastoForumSpace(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumSpaceSummary | CastoForumWriteAck>> {
+  return executeWriteRoute<CastoForumSpaceSummary | CastoForumWriteAck>({
+    routeId: 'updateForumSpace',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+    adapt: (raw) => {
+      const space = adaptCastoForumSpace(raw);
+      if (space.ok) return space;
+      return adaptCastoForumWriteAck(raw);
+    },
+  });
+}
+
+export async function deleteCastoForumSpace(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'deleteForumSpace',
+    params: { guid },
+    session,
+    siteMeta,
+  });
+}
+
+export async function joinCastoForumSpace(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  body?: Record<string, unknown>
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'joinForumSpace',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function leaveCastoForumSpace(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  body?: Record<string, unknown>
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'leaveForumSpace',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function createCastoForumMember(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'createForumMember',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function updateCastoForumMember(
+  guid: string,
+  memberGuid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'updateForumMember',
+    params: { guid, memberGuid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function createCastoForumMessage(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  idempotencyKey?: string
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'createForumMessage',
+    params: { guid },
+    body,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    session,
+    siteMeta,
+  });
+}
+
+export async function markCastoForumSpaceRead(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  body?: Record<string, unknown>
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'markForumSpaceRead',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function updateCastoForumMessage(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'updateForumMessage',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function deleteCastoForumMessage(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'deleteForumMessage',
+    params: { guid },
+    session,
+    siteMeta,
+  });
+}
+
+export async function flagCastoForumMessage(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'flagForumMessage',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function pinCastoForumMessage(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  body?: Record<string, unknown>
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'pinForumMessage',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
+  });
+}
+
+export async function reactCastoForumMessage(
+  guid: string,
+  body: Record<string, unknown>,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  idempotencyKey?: string
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'reactForumMessage',
+    params: { guid },
+    body,
+    headers: idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : undefined,
+    session,
+    siteMeta,
+  });
+}
+
+export async function starCastoForumMessage(
+  guid: string,
+  session: CastoSessionCredentials | null,
+  siteMeta?: OptionalSiteMetadata,
+  body?: Record<string, unknown>
+): Promise<CastoForumTransportResponse<CastoForumWriteAck>> {
+  return executeWriteRoute({
+    routeId: 'starForumMessage',
+    params: { guid },
+    body,
+    session,
+    siteMeta,
   });
 }
 

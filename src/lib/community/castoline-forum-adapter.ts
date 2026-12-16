@@ -397,6 +397,7 @@ export function adaptCastoForumMessages(
     const createdAtUtc =
       pickString(obj, ['createdAtUtc', 'createdAt', 'sentAtUtc']) ?? '';
     const isBookmarked = pickBoolean(obj, ['isStarred', 'starred']);
+    const isPinned = pickBoolean(obj, ['isPinned', 'pinned']);
     const isOwnedByCaller = pickBoolean(obj, ['isOwnedByCaller', 'isMine']) ?? false;
     const likedByCaller = pickBoolean(obj, ['likedByCaller', 'hasReacted']) ?? false;
     const likeCount = pickNumber(obj, ['reactionCount', 'reactionsCount', 'likeCount']) ?? 0;
@@ -439,6 +440,7 @@ export function adaptCastoForumMessages(
       isOwnedByCaller,
       replyCount: replies.length,
       isBookmarked,
+      ...(isPinned !== undefined ? { isPinned } : {}),
       createdAtUtc,
       replies,
     });
@@ -450,5 +452,77 @@ export function adaptCastoForumMessages(
     data: posts,
     gaps: Array.from(gaps),
     ...(pagination ? { pagination } : {}),
+  };
+}
+
+export interface CastoForumWriteAck {
+  guid?: string;
+  message?: string;
+  isJoined?: boolean;
+  isPinned?: boolean;
+  isStarred?: boolean;
+  likedByCaller?: boolean;
+  reactionCount?: number;
+  raw?: Record<string, unknown>;
+}
+
+/**
+ * Defensive adapter for CastoLine forum write acknowledgements.
+ * Preserves server-returned identifiers and state flags without fabricating
+ * unverified fields.
+ */
+export function adaptCastoForumWriteAck(raw: unknown): AdapterResult<CastoForumWriteAck> {
+  if (raw === null || raw === undefined || raw === '') {
+    return { ok: true, data: {}, gaps: [] };
+  }
+  const unwrapped = unwrapPayloadData(raw);
+  if (typeof unwrapped === 'boolean') {
+    return { ok: true, data: {}, gaps: [] };
+  }
+  const obj = asRecord(unwrapped);
+  if (!obj) {
+    return {
+      ok: false,
+      errorCode: 'UNEXPECTED_RESPONSE',
+      message: 'CastoLine forum write response was not a valid JSON object.',
+    };
+  }
+
+  const guid = pickString(obj, [
+    'guid',
+    'guidId',
+    'messageGuid',
+    'spaceGuid',
+    'memberGuid',
+    'id',
+  ]);
+  const rootObj = asRecord(raw);
+  const message =
+    pickString(obj, ['message', 'statusMessage']) ??
+    (rootObj ? pickString(rootObj, ['message']) : undefined);
+
+  return {
+    ok: true,
+    data: {
+      ...(guid ? { guid } : {}),
+      ...(message ? { message } : {}),
+      ...(pickBoolean(obj, ['isJoined', 'joined']) !== undefined
+        ? { isJoined: pickBoolean(obj, ['isJoined', 'joined']) }
+        : {}),
+      ...(pickBoolean(obj, ['isPinned', 'pinned']) !== undefined
+        ? { isPinned: pickBoolean(obj, ['isPinned', 'pinned']) }
+        : {}),
+      ...(pickBoolean(obj, ['isStarred', 'starred']) !== undefined
+        ? { isStarred: pickBoolean(obj, ['isStarred', 'starred']) }
+        : {}),
+      ...(pickBoolean(obj, ['likedByCaller', 'hasReacted']) !== undefined
+        ? { likedByCaller: pickBoolean(obj, ['likedByCaller', 'hasReacted']) }
+        : {}),
+      ...(pickNumber(obj, ['reactionCount', 'reactionsCount', 'likeCount']) !== undefined
+        ? { reactionCount: pickNumber(obj, ['reactionCount', 'reactionsCount', 'likeCount']) }
+        : {}),
+      raw: obj,
+    },
+    gaps: [],
   };
 }

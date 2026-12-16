@@ -42,6 +42,7 @@ export async function GET(request: NextRequest) {
           contractSummary: {
             totalRoutes: inventory.totalRoutes,
             readIntegratedCount: inventory.readIntegratedCount,
+            writeIntegratedCount: inventory.writeIntegratedCount,
             unsupportedWriteCount: inventory.unsupportedWriteCount,
           },
         },
@@ -65,8 +66,12 @@ export async function GET(request: NextRequest) {
           userId: perms.learner.userId,
           guidId: perms.learner.guidId ?? null,
           emailVerified: perms.emailVerified,
+          isSuperadmin: perms.isSuperadmin,
           activePathway: perms.activePathway,
           entitledPathways: perms.entitledPathways,
+          canParticipateRN: perms.canParticipateRN,
+          canParticipateLPN: perms.canParticipateLPN,
+          freeAllowance: perms.freeAllowance ?? null,
         },
         castoForumMe: meRes.ok
           ? {
@@ -98,6 +103,7 @@ export async function GET(request: NextRequest) {
         contractSummary: {
           totalRoutes: inventory.totalRoutes,
           readIntegratedCount: inventory.readIntegratedCount,
+          writeIntegratedCount: inventory.writeIntegratedCount,
           unsupportedWriteCount: inventory.unsupportedWriteCount,
         },
       },

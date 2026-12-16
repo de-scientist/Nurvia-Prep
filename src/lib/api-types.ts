@@ -1153,6 +1153,7 @@ export interface CommunityPostDetailDto extends CommunityPostDto {
   voteScore: number;
   userVote?: 'up' | 'down' | null;
   isBookmarked?: boolean;
+  isPinned?: boolean;
   examResultMeta?: {
     examType: string;
     outcome: 'Pass' | 'Fail' | 'Waiting';
