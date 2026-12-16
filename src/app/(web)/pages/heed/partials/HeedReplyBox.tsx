@@ -1,33 +1,19 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, X, MessageSquarePlus, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Send, MessageSquarePlus, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import {
   submitSupportIssue,
   type SupportMessageItem,
 } from "@/lib/services/auth/supportService";
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
+import {
+  ISSUE_TEMPLATES,
+  SUPPORT_ISSUE_OPTIONS,
+  insertIssueTextIntoComposer,
+} from "./heedIssueHelpers";
 
-const CATEGORIES = [
-  "Unable To Access Account",
-  "Account Recovery Problem",
-  "Payment / Billing Issue",
-  "Exam or Technical Issue",
-  "Something Else",
-];
-
-const ISSUE_TEMPLATES: Record<string, string> = {
-  "Unable To Access Account":
-    "Issue: Unable To Access Account\nDetails: I am having trouble signing in or accessing my QuizNurse account. ",
-  "Account Recovery Problem":
-    "Issue: Account Recovery Problem\nDetails: I need help recovering my QuizNurse account or resetting my credentials. ",
-  "Payment / Billing Issue":
-    "Issue: Payment / Billing Issue\nDetails: I need assistance with a subscription payment or billing inquiry. ",
-  "Exam or Technical Issue":
-    "Issue: Exam or Technical Issue\nDetails: I encountered a technical or examination issue while studying. ",
-  "Something Else":
-    "Issue: General Support Inquiry\nDetails: ",
-};
+const CATEGORIES = SUPPORT_ISSUE_OPTIONS;
 
 const MIN_LENGTH = 10;
 const MIN_SUBJECT_LENGTH = 3;
@@ -41,8 +27,7 @@ export default function HeedReplyBox({
 }) {
   const { user } = useCurrentSystemUser();
 
-  const [open, setOpen] = useState(!!parent);
-  const [category, setCategory] = useState(CATEGORIES[0]);
+  const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [subject, setSubject] = useState("");
   const [text, setText] = useState("");
   const [isSending, setIsSending] = useState(false);
@@ -55,21 +40,17 @@ export default function HeedReplyBox({
 
   const selectIssueCategory = (nextCategory: string) => {
     setCategory(nextCategory);
-    setOpen(true);
     setError("");
     setSubjectError("");
     setMessageError("");
-    const template = ISSUE_TEMPLATES[nextCategory] ?? `Issue: ${nextCategory}\nDetails: `;
-    const trimmed = text.trim();
-    const prevAutofill = lastAutofilledRef.current.trim();
-    if (
-      !trimmed ||
-      trimmed === prevAutofill ||
-      Object.values(ISSUE_TEMPLATES).some((t) => t.trim() === trimmed)
-    ) {
-      setText(template);
-      lastAutofilledRef.current = template;
-    }
+    const { nextText, insertedTemplate } = insertIssueTextIntoComposer(
+      text,
+      nextCategory,
+      lastAutofilledRef.current
+    );
+    setText(nextText);
+    lastAutofilledRef.current = insertedTemplate;
+    areaRef.current?.focus();
   };
 
   useEffect(() => {
@@ -90,7 +71,7 @@ export default function HeedReplyBox({
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.min(Math.max(el.scrollHeight, parent ? 44 : 112), 200)}px`;
-  }, [text, open, parent]);
+  }, [text, parent]);
 
   useEffect(() => {
     if (!success) return;
@@ -173,24 +154,33 @@ export default function HeedReplyBox({
     }
   };
 
-  // Collapsed "new message" button (list page)
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={() => selectIssueCategory(category)}
-        className="group flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#0A6265]/35 bg-[#F1F6F4]/60 px-4 py-3 text-sm font-bold text-[#193B42] transition hover:border-[#0A6265] hover:bg-[#D6E9E3]/60 dark:border-teal-500/35 dark:bg-teal-950/20 dark:text-teal-100"
-      >
-        <MessageSquarePlus className="h-4 w-4 text-[#0A6265] transition group-hover:scale-110" />
-        Start A New Conversation
-      </button>
-    );
-  }
-
-  // Reply composer (single message thread page)
+  // Reply composer (active conversation thread)
   if (parent) {
     return (
-      <form onSubmit={handleSend} className="space-y-2">
+      <form onSubmit={handleSend} className="space-y-2.5">
+        <div className="space-y-1">
+          <span className="block text-[11px] font-semibold text-foreground-secondary">
+            Quick issue options (click to insert into your message)
+          </span>
+          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Support issue options">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c}
+                type="button"
+                disabled={isSending}
+                onClick={() => selectIssueCategory(c)}
+                aria-pressed={category === c}
+                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
+                  category === c
+                    ? "border-[#0A6265] bg-[#0A6265] text-white"
+                    : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-col sm:flex-row sm:items-end gap-2">
           <div className="w-full flex-1">
             <label htmlFor="heed-reply-message" className="sr-only">
@@ -244,46 +234,37 @@ export default function HeedReplyBox({
     );
   }
 
-  // New conversation card (mobile-first single-column form)
+  // New conversation card (always-visible mobile-first single-column form)
   return (
     <section
       aria-labelledby="heed-new-message-heading"
       className="w-full rounded-xl border border-border bg-surface p-4 sm:p-5 shadow-xs space-y-4"
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1 min-w-0">
-          <h2
-            id="heed-new-message-heading"
-            className="flex items-center gap-2 font-brand text-base font-bold text-foreground"
-          >
-            <MessageSquarePlus className="h-4 w-4 text-[#0A6265] shrink-0" />
-            <span>New Message to Support</span>
-          </h2>
-          <p className="text-xs text-foreground-secondary">
-            Send a message to QuizNurse Support about your account, billing, or an examination.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Close new message form"
-          className="rounded-lg p-1.5 text-foreground-muted hover:bg-surface-muted hover:text-foreground transition shrink-0"
+      <div className="space-y-1 min-w-0">
+        <h2
+          id="heed-new-message-heading"
+          className="flex items-center gap-2 font-brand text-base font-bold text-foreground"
         >
-          <X className="h-4 w-4" />
-        </button>
+          <MessageSquarePlus className="h-4 w-4 text-[#0A6265] shrink-0" />
+          <span>New Message to Support</span>
+        </h2>
+        <p className="text-xs text-foreground-secondary">
+          Select an issue below or type your message to QuizNurse Support.
+        </p>
       </div>
 
       <div className="space-y-1.5">
         <span className="block text-xs font-semibold text-foreground-secondary">
-          Topic
+          Select an issue
         </span>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Support issue options">
           {CATEGORIES.map((c) => (
             <button
               key={c}
               type="button"
               disabled={isSending}
               onClick={() => selectIssueCategory(c)}
+              aria-pressed={category === c}
               className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
                 category === c
                   ? "border-[#0A6265] bg-[#0A6265] text-white"

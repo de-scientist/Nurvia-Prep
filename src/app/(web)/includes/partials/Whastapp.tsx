@@ -2,13 +2,14 @@
 
 import { usePathname } from 'next/navigation';
 
-const WHATSAPP_NUMBER = '16822415179'; // country code + number, digits only
+const WHATSAPP_NUMBER = '254721414656'; // country code + number, digits only
 const WHATSAPP_MESSAGE = 'Hello, I need help with my exam preparation.';
 
 export default function Whastapp() {
   const pathname = usePathname();
   if (
     pathname?.startsWith('/pages/heed/relative') ||
+    pathname?.startsWith('/pages/heed/current') ||
     pathname?.startsWith('/pages/about-us')
   ) {
     return null;

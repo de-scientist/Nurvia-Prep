@@ -20,8 +20,6 @@ import {
   Loader2,
   Headphones,
   LogIn,
-  ChevronDown,
-  ChevronUp,
   ListFilter,
 } from "lucide-react";
 import { useOptionalAuth } from "@/components/auth/auth-provider";
@@ -40,14 +38,12 @@ import {
 } from "@/lib/services/auth/supportService";
 import { feedback } from "@/lib/feedback/feedback-context";
 import { cn } from "@/lib/utils";
+import {
+  SUPPORT_ISSUE_OPTIONS,
+  insertIssueTextIntoComposer,
+} from "@/app/(web)/pages/heed/partials/heedIssueHelpers";
 
-export const SUPPORT_CATEGORIES = [
-  "Exam or Technical Issue",
-  "Payment / Billing Issue",
-  "Unable To Access Account",
-  "Account Recovery Problem",
-  "Something Else",
-] as const;
+export const SUPPORT_CATEGORIES = SUPPORT_ISSUE_OPTIONS;
 
 export type SupportFilterTab = "All" | "Unread" | "Later" | "Starred";
 
@@ -256,17 +252,31 @@ export function NavbarSupportMessaging({
   }, [debouncedSearch, isAuthenticated, setMessageSearch]);
 
   // Always-visible composer state
-  const [showOptions, setShowOptions] = React.useState(false);
   const [composerSubject, setComposerSubject] = React.useState("");
   const [composerCategory, setComposerCategory] = React.useState<string>(
     SUPPORT_CATEGORIES[0]
   );
   const [composerMessage, setComposerMessage] = React.useState("");
+  const lastAutofilledRef = React.useRef<string>("");
+  const composerTextareaRef = React.useRef<HTMLTextAreaElement>(null);
   const [guestEmail, setGuestEmail] = React.useState("");
   const [guestPhone, setGuestPhone] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [composerError, setComposerError] = React.useState<string | null>(null);
   const [composerSuccess, setComposerSuccess] = React.useState<string | null>(null);
+
+  const handleSelectIssueChip = (nextCategory: string) => {
+    setComposerCategory(nextCategory);
+    setComposerError(null);
+    const { nextText, insertedTemplate } = insertIssueTextIntoComposer(
+      composerMessage,
+      nextCategory,
+      lastAutofilledRef.current
+    );
+    setComposerMessage(nextText);
+    lastAutofilledRef.current = insertedTemplate;
+    composerTextareaRef.current?.focus();
+  };
 
   // Selected conversation & conversation-switcher state
   const [selectedConversationId, setSelectedConversationId] = React.useState<string | null>(
@@ -414,7 +424,7 @@ export function NavbarSupportMessaging({
     const cleanSubject = composerSubject.trim();
     const formattedBody = cleanSubject
       ? `[Subject: ${cleanSubject}]\n\n${text}`
-      : selectedConversation && !showOptions
+      : selectedConversation
         ? `[Reply to "${selectedConversation.title || `Inquiry #${selectedConversation.id}`}" · Ref ${selectedConversation.guidId}]\n\n${text}`
         : text;
     const resolvedPhone =
@@ -445,7 +455,7 @@ export function NavbarSupportMessaging({
       feedback.success(confirmMsg, "Message Sent");
       setComposerSubject("");
       setComposerMessage("");
-      setShowOptions(false);
+      lastAutofilledRef.current = "";
 
       if (typeof window !== "undefined") {
         window.dispatchEvent(new Event(HEED_STATUS_EVENT));
@@ -656,45 +666,35 @@ export function NavbarSupportMessaging({
               >
                 Your message
               </label>
-              <button
-                type="button"
-                onClick={() => setShowOptions((prev) => !prev)}
-                className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#0A6265] dark:text-teal-300 hover:underline"
-              >
-                <span>{showOptions ? "Hide topic options" : "Topic & category"}</span>
-                {showOptions ? (
-                  <ChevronUp className="h-3 w-3" />
-                ) : (
-                  <ChevronDown className="h-3 w-3" />
-                )}
-              </button>
+              <span className="text-[10px] font-medium text-foreground-muted">
+                Click an issue to insert
+              </span>
             </div>
 
-            {showOptions && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                <select
-                  aria-label="Support Category"
-                  value={composerCategory}
-                  onChange={(e) => setComposerCategory(e.target.value)}
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Supported support issues"
+              data-testid="support-issue-chips"
+            >
+              {SUPPORT_CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleSelectIssueChip(c)}
+                  aria-pressed={composerCategory === c}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition",
+                    composerCategory === c
+                      ? "border-[#0A6265] bg-[#0A6265] text-white"
+                      : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
+                  )}
                 >
-                  {SUPPORT_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  type="text"
-                  maxLength={140}
-                  aria-label="Subject (Optional)"
-                  value={composerSubject}
-                  onChange={(e) => setComposerSubject(e.target.value)}
-                  placeholder="Subject (optional)…"
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                />
-              </div>
-            )}
+                  {c}
+                </button>
+              ))}
+            </div>
 
             {!isAuthenticated && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -721,12 +721,13 @@ export function NavbarSupportMessaging({
             <div className="flex items-end gap-2">
               <textarea
                 id="support-composer-message"
+                ref={composerTextareaRef}
                 rows={2}
                 required
                 value={composerMessage}
                 onChange={(e) => setComposerMessage(e.target.value)}
                 placeholder={
-                  selectedConversation && !showOptions
+                  selectedConversation
                     ? "Write a message to support (min 10 chars)…"
                     : "Type your message to QuizNurse Support (min 10 chars)…"
                 }
