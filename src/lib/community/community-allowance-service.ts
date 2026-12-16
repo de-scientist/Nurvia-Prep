@@ -97,7 +97,8 @@ function createLocalJsonAllowanceAdapter(): CommunityAllowancePersistenceAdapter
     saveAll(map: Map<string, LearnerCommunityAllowanceState>): void {
       try {
         const filePath = getStorageFilePath();
-        fs.mkdirSync(path.dirname(filePath), { recursive: true });
+        const dir = path.dirname(filePath);
+        fs.mkdirSync(dir, { recursive: true });
         const payload: PersistedCommunityAllowanceRecord[] = [];
         for (const state of map.values()) {
           payload.push({
@@ -107,7 +108,12 @@ function createLocalJsonAllowanceAdapter(): CommunityAllowancePersistenceAdapter
             lastUpdatedUtc: state.lastUpdatedUtc,
           });
         }
-        fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), "utf8");
+        const tmpPath = path.join(
+          dir,
+          `.quiznurse-community-allowance.${process.pid}.${Date.now()}.tmp`
+        );
+        fs.writeFileSync(tmpPath, JSON.stringify(payload, null, 2), "utf8");
+        fs.renameSync(tmpPath, filePath);
       } catch {
         // Non-fatal in read-only test environments
       }
