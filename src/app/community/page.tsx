@@ -62,6 +62,17 @@ export default function CommunityPage() {
   const [search, setSearch] = React.useState("");
   const [posts, setPosts] = React.useState<CommunityPostDto[]>([]);
   const [unavailableError, setUnavailableError] = React.useState<string | null>(null);
+  const [castoSummary, setCastoSummary] = React.useState<{
+    loading: boolean;
+    authenticated: boolean;
+    spacesCount: number | null;
+    statusMessage: string | null;
+  }>({
+    loading: true,
+    authenticated: false,
+    spacesCount: null,
+    statusMessage: null,
+  });
 
   React.useEffect(() => {
     let active = true;
@@ -75,6 +86,46 @@ export default function CommunityPage() {
         setUnavailableError(res.message || "Community Discussions are currently unavailable.");
       }
     });
+    void fetch("/api/community/forum-context", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => {
+        if (!active || !json?.success || !json?.data) return;
+        const data = json.data;
+        if (!data.authenticated) {
+          setCastoSummary({
+            loading: false,
+            authenticated: false,
+            spacesCount: null,
+            statusMessage: "Sign in to load your CastoLine forum spaces.",
+          });
+          return;
+        }
+        if (data.castoForumSpaces?.ok && Array.isArray(data.castoForumSpaces.data)) {
+          setCastoSummary({
+            loading: false,
+            authenticated: true,
+            spacesCount: data.castoForumSpaces.data.length,
+            statusMessage: null,
+          });
+        } else {
+          setCastoSummary({
+            loading: false,
+            authenticated: true,
+            spacesCount: null,
+            statusMessage:
+              data.castoForumSpaces?.message || "CastoLine forum spaces are currently unavailable.",
+          });
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setCastoSummary({
+          loading: false,
+          authenticated: false,
+          spacesCount: null,
+          statusMessage: "Unable to check CastoLine forum status.",
+        });
+      });
     return () => {
       active = false;
     };
@@ -161,13 +212,24 @@ export default function CommunityPage() {
         {/* Discussion Categories */}
         <section className="py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-8">
-            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
               <h2 className="font-brand text-2xl font-bold text-foreground">
                 Discussion Channels
               </h2>
-              <span className="text-xs text-foreground-muted">
-                Authenticated Participation Only
-              </span>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-foreground-muted">
+                {castoSummary.loading ? (
+                  <span>Checking CastoLine spaces…</span>
+                ) : castoSummary.authenticated && castoSummary.spacesCount !== null ? (
+                  <Link href="/forum" className="font-semibold text-brand-teal hover:underline">
+                    CastoLine Connected: {castoSummary.spacesCount}{" "}
+                    {castoSummary.spacesCount === 1 ? "Space" : "Spaces"}
+                  </Link>
+                ) : (
+                  <span data-testid="community-castoline-status">
+                    {castoSummary.statusMessage || "Authenticated Participation Only"}
+                  </span>
+                )}
+              </div>
             </div>
 
             {unavailableError && (

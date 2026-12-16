@@ -24,6 +24,7 @@ import {
   Flame,
 } from "lucide-react";
 import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
+import { CastolineSpacesPanel } from "@/components/community/CastolineSpacesPanel";
 import { useOfflineSyncQueue } from "@/lib/sync/use-offline-sync";
 import { WifiOff, RefreshCw, AlertTriangle } from "lucide-react";
 
@@ -506,6 +507,24 @@ function ForumContent() {
         {/* Sort Tabs & Feed */}
         <section className="py-8">
           <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 space-y-6">
+            {/* Phase O3: CastoLine Read-Only Spaces Integration */}
+            <CastolineSpacesPanel returnTo="/forum" />
+
+            {/* Local QuizNurse Forum Heading */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <div className="flex items-center gap-2">
+                <h2 className="font-brand text-lg font-bold text-foreground">
+                  Local QuizNurse Discussions
+                </h2>
+                <Badge variant="outline" className="text-[10px]">
+                  Local Store
+                </Badge>
+              </div>
+              <span className="text-[11px] text-foreground-muted">
+                Preserved local peer discussions &amp; pathway threads
+              </span>
+            </div>
+
             {/* Sort & Category Filter Controls */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
               <div className="flex items-center gap-1 sm:gap-2">

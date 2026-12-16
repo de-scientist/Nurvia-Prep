@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { nurviaApi } from "@/lib/api-client";
 import type { CommunityPostDto } from "@/lib/api-types";
 import { MessageSquare, Heart, Plus, Send, Trash2 } from "lucide-react";
+import { CastolineSpacesPanel } from "@/components/community/CastolineSpacesPanel";
 
 const CHANNELS = [
   { id: "all", label: "All Channels" },
@@ -183,6 +184,20 @@ export default function CommunityPage() {
             <Plus className="w-4 h-4" />
             {showCreate ? "Close Form" : "Start Discussion"}
           </Button>
+        </div>
+
+        {/* Phase O3: CastoLine Read-Only Spaces Integration */}
+        <CastolineSpacesPanel returnTo="/learner/community" compact />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+          <div className="flex items-center gap-2">
+            <h2 className="font-brand text-lg font-bold text-foreground">
+              Local Cohort Discussions
+            </h2>
+            <Badge variant="outline" className="text-[10px]">
+              Local Store
+            </Badge>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-1.5">
