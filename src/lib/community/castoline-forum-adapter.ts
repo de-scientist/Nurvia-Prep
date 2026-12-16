@@ -43,8 +43,19 @@ export interface CastoForumMemberSummary {
   joinedAtUtc?: string;
 }
 
+export interface CastoForumPaginationMeta {
+  page?: number;
+  pageSize?: number;
+  totalCount?: number;
+  totalPages?: number;
+  hasNextPage?: boolean;
+  hasPreviousPage?: boolean;
+  nextCursor?: string;
+  previousCursor?: string;
+}
+
 export type AdapterResult<T> =
-  | { ok: true; data: T; gaps: string[] }
+  | { ok: true; data: T; gaps: string[]; pagination?: CastoForumPaginationMeta }
   | { ok: false; errorCode: 'CONTRACT_INCOMPLETE' | 'UNEXPECTED_RESPONSE'; message: string };
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -102,6 +113,50 @@ function unwrapPayloadList(raw: unknown): unknown[] | null {
   if (Array.isArray(obj.members)) return obj.members;
   if (Array.isArray(obj.users)) return obj.users;
   return null;
+}
+
+function extractPaginationMeta(raw: unknown): CastoForumPaginationMeta | undefined {
+  const unwrapped = unwrapPayloadData(raw);
+  const obj = asRecord(unwrapped);
+  const root = asRecord(raw);
+  const sources = [obj, root].filter((s): s is Record<string, unknown> => Boolean(s));
+  if (sources.length === 0) return undefined;
+
+  const pickNumFromSources = (keys: readonly string[]) => {
+    for (const src of sources) {
+      const val = pickNumber(src, keys);
+      if (val !== undefined) return val;
+    }
+    return undefined;
+  };
+  const pickBoolFromSources = (keys: readonly string[]) => {
+    for (const src of sources) {
+      const val = pickBoolean(src, keys);
+      if (val !== undefined) return val;
+    }
+    return undefined;
+  };
+  const pickStrFromSources = (keys: readonly string[]) => {
+    for (const src of sources) {
+      const val = pickString(src, keys);
+      if (val !== undefined) return val;
+    }
+    return undefined;
+  };
+
+  const meta: CastoForumPaginationMeta = {
+    page: pickNumFromSources(['page', 'pageNumber', 'currentPage']),
+    pageSize: pickNumFromSources(['pageSize', 'limit', 'perPage']),
+    totalCount: pickNumFromSources(['totalCount', 'total', 'totalItems', 'count']),
+    totalPages: pickNumFromSources(['totalPages', 'pageCount']),
+    hasNextPage: pickBoolFromSources(['hasNextPage', 'hasMore', 'nextPage']),
+    hasPreviousPage: pickBoolFromSources(['hasPreviousPage', 'hasPrevPage']),
+    nextCursor: pickStrFromSources(['nextCursor', 'cursor']),
+    previousCursor: pickStrFromSources(['previousCursor', 'prevCursor']),
+  };
+
+  const hasAny = Object.values(meta).some((v) => v !== undefined);
+  return hasAny ? meta : undefined;
 }
 
 export function adaptCastoForumMe(raw: unknown): AdapterResult<CastoForumUserContext> {
@@ -225,7 +280,8 @@ export function adaptCastoForumSpaces(raw: unknown): AdapterResult<CastoForumSpa
     gaps.push('CastoLine returned 0 spaces for this context.');
   }
 
-  return { ok: true, data: spaces, gaps };
+  const pagination = extractPaginationMeta(raw);
+  return { ok: true, data: spaces, gaps, ...(pagination ? { pagination } : {}) };
 }
 
 export function adaptCastoForumMembers(raw: unknown): AdapterResult<CastoForumMemberSummary[]> {
@@ -265,7 +321,8 @@ export function adaptCastoForumMembers(raw: unknown): AdapterResult<CastoForumMe
     });
   }
 
-  return { ok: true, data: members, gaps: [] };
+  const pagination = extractPaginationMeta(raw);
+  return { ok: true, data: members, gaps: [], ...(pagination ? { pagination } : {}) };
 }
 
 export function adaptCastoForumUsers(raw: unknown): AdapterResult<CastoForumUserContext[]> {
@@ -287,7 +344,8 @@ export function adaptCastoForumUsers(raw: unknown): AdapterResult<CastoForumUser
     users.push(adapted.data);
   }
 
-  return { ok: true, data: users, gaps: [] };
+  const pagination = extractPaginationMeta(raw);
+  return { ok: true, data: users, gaps: [], ...(pagination ? { pagination } : {}) };
 }
 
 /**
@@ -386,9 +444,11 @@ export function adaptCastoForumMessages(
     });
   }
 
+  const pagination = extractPaginationMeta(raw);
   return {
     ok: true,
     data: posts,
     gaps: Array.from(gaps),
+    ...(pagination ? { pagination } : {}),
   };
 }

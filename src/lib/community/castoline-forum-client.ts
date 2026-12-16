@@ -28,6 +28,7 @@ import {
   adaptCastoForumUsers,
   type AdapterResult,
   type CastoForumMemberSummary,
+  type CastoForumPaginationMeta,
   type CastoForumSpaceSummary,
   type CastoForumUserContext,
 } from './castoline-forum-adapter';
@@ -52,6 +53,7 @@ export interface CastoForumTransportResponse<T> {
   message: string;
   data?: T;
   gaps?: string[];
+  pagination?: CastoForumPaginationMeta;
 }
 
 export function normalizeCastoForumBackendFailure(
@@ -142,6 +144,7 @@ function wrapAdaptedResult<T>(
     message: 'OK',
     data: adapted.data,
     gaps: adapted.gaps,
+    ...(adapted.pagination ? { pagination: adapted.pagination } : {}),
   };
 }
 

@@ -87,6 +87,7 @@ export async function GET(request: NextRequest) {
               statusCategory: 'OK',
               data: spacesRes.data,
               gaps: spacesRes.gaps ?? [],
+              ...(spacesRes.pagination ? { pagination: spacesRes.pagination } : {}),
             }
           : {
               ok: false,

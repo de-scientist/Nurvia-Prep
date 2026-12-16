@@ -67,6 +67,7 @@ export async function GET(
       statusCategory: 'OK',
       data: res.data ?? [],
       gaps: res.gaps ?? [],
+      ...(res.pagination ? { pagination: res.pagination } : {}),
     },
     { status: 200, headers: NO_STORE_HEADERS }
   );
