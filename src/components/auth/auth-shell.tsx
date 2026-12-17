@@ -412,7 +412,7 @@ export function AuthShell({ mode, children, includeShell = true }: AuthShellProp
             </div>
 
             {/* Bottom Security / Privacy Micro-Banner */}
-            <footer className="mt-4 pt-3 border-t border-border/60 text-center text-xs text-foreground-muted">
+            <div className="mt-4 pt-3 border-t border-border/60 text-center text-xs text-foreground-muted">
               <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
                 <span className="inline-flex items-center gap-1 font-medium text-foreground-secondary">
                   <ShieldCheck className="h-3.5 w-3.5 text-clinical-teal" />
@@ -440,7 +440,7 @@ export function AuthShell({ mode, children, includeShell = true }: AuthShellProp
                   Help & FAQ
                 </Link>
               </div>
-            </footer>
+            </div>
           </section>
         </div>
       </div>
