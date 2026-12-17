@@ -21,7 +21,9 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
-  PUBLIC_MORE_LINKS,
+  FOOTER_COPYRIGHT,
+  FOOTER_DISCLAIMER,
+  FOOTER_LINKS,
   type PublicMoreIconKey,
 } from "@/lib/config/public-navigation";
 
@@ -72,7 +74,7 @@ function FooterLinkIcon({ icon }: { icon: PublicMoreIconKey }) {
 
 export function SiteFooter({
   compact = false,
-  copyrightText = "© 2026 QuizNurse. All rights reserved. Professional Nursing Examination Preparation.",
+  copyrightText = FOOTER_COPYRIGHT,
   className,
 }: SiteFooterProps) {
   return (
@@ -94,7 +96,7 @@ export function SiteFooter({
             aria-label="Footer navigation"
             className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs font-medium"
           >
-            {PUBLIC_MORE_LINKS.map((item) => (
+            {FOOTER_LINKS.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -118,9 +120,7 @@ export function SiteFooter({
               <span className="font-semibold text-foreground-secondary">
                 Disclaimer:
               </span>{" "}
-              QuizNurse is an independent educational prep platform and is not
-              affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales
-              are intended solely for academic study.
+              {FOOTER_DISCLAIMER}
             </p>
           </div>
         </div>
