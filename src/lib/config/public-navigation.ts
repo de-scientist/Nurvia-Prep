@@ -92,10 +92,101 @@ export const FOOTER_COPYRIGHT =
 export const FOOTER_DISCLAIMER =
   "QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.";
 
+const INTERNAL_SITE_HOSTS = new Set([
+  "www.quiznurse.com",
+  "quiznurse.com",
+  "localhost",
+  "127.0.0.1",
+]);
+
+const ROUTE_ALIAS_MAP: Record<string, string> = {
+  "/pages/faqs": "/faq",
+  "/pages/exams/ati-teas": "/teas",
+  "/pages/privacy-policy": "/privacy",
+  "/pages/terms-of-service": "/terms",
+  "/pages/blogs": "/blog",
+  "/pages/social-groups": "/forum",
+  "/study-guide": "/study-guides",
+};
+
+/**
+ * Normalizes a navigation destination URL or path for reliable deduplication:
+ * - Resolves QuizNurse origins to relative internal paths
+ * - Strips hash fragments and trailing slashes (preserving root "/")
+ * - Lowercases paths and maps known equivalent route aliases
+ */
+export function normalizeDestination(href: string): string {
+  const trimmed = href.trim();
+  if (!trimmed) return "";
+
+  let pathWithQuery = trimmed;
+
+  if (/^https?:\/\//i.test(trimmed)) {
+    try {
+      const parsed = new URL(trimmed);
+      const host = parsed.hostname.toLowerCase();
+      if (INTERNAL_SITE_HOSTS.has(host)) {
+        pathWithQuery = `${parsed.pathname}${parsed.search}`;
+      } else {
+        const extPath =
+          parsed.pathname.length > 1
+            ? parsed.pathname.replace(/\/+$/, "")
+            : parsed.pathname || "/";
+        return `${parsed.protocol.toLowerCase()}//${host}${extPath.toLowerCase()}${parsed.search}`;
+      }
+    } catch {
+      pathWithQuery = trimmed;
+    }
+  }
+
+  const withoutHash = pathWithQuery.split("#")[0] ?? "";
+  const qIndex = withoutHash.indexOf("?");
+  const rawPath = qIndex >= 0 ? withoutHash.slice(0, qIndex) : withoutHash;
+  const rawSearch = qIndex >= 0 ? withoutHash.slice(qIndex) : "";
+
+  let normalizedPath = rawPath.startsWith("/") ? rawPath : `/${rawPath}`;
+  normalizedPath = normalizedPath.toLowerCase();
+  if (normalizedPath.length > 1) {
+    normalizedPath = normalizedPath.replace(/\/+$/, "");
+  }
+
+  normalizedPath = ROUTE_ALIAS_MAP[normalizedPath] ?? normalizedPath;
+
+  const normalizedSearch = rawSearch === "?" ? "" : rawSearch;
+  return `${normalizedPath}${normalizedSearch}`;
+}
+
+/**
+ * Filters secondary More dropdown links so no destination already present
+ * in primary navigation (`navItems`) appears again in More.
+ */
+export function getUniqueMoreLinks(
+  navItems: PublicNavItem[] = PUBLIC_NAV_ITEMS,
+  moreLinks: PublicMoreLink[] = FOOTER_LINKS
+): PublicMoreLink[] {
+  const normalizedPrimaryDestinations = new Set(
+    navItems.map((item) => normalizeDestination(item.href)).filter(Boolean)
+  );
+  const seenMoreDestinations = new Set<string>();
+
+  return moreLinks.filter((item) => {
+    const normalized = normalizeDestination(item.href);
+    if (!normalized) return false;
+    if (normalizedPrimaryDestinations.has(normalized)) return false;
+    if (seenMoreDestinations.has(normalized)) return false;
+    seenMoreDestinations.add(normalized);
+    return true;
+  });
+}
+
 /**
  * Authoritative secondary QuizNurse destinations rendered inside the "More" menu.
+ * Derived from FOOTER_LINKS with primary navigation destinations deduplicated.
  */
-export const PUBLIC_MORE_LINKS: PublicMoreLink[] = FOOTER_LINKS;
+export const PUBLIC_MORE_LINKS: PublicMoreLink[] = getUniqueMoreLinks(
+  PUBLIC_NAV_ITEMS,
+  FOOTER_LINKS
+);
 
 export const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
   ATI_TEAS: "ati-teas",
