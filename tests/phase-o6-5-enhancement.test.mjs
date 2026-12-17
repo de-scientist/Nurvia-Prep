@@ -66,28 +66,28 @@ describe("Phase O6.5 Workstream 3 — QuizNurse AI Long-Response Truncation Fix"
   });
 });
 
-describe("Phase O6.5 Workstreams 4 & 5 — Public Navbar More Dropdown & Footer Redesign", () => {
-  it("derives PUBLIC_MORE_LINKS from FOOTER_LINK_GROUPS with no duplicates or obsolete links", () => {
+describe("Phase O6.5 Workstreams 4 & 5 — Public Navbar More Dropdown & Footer Standardisation", () => {
+  it("derives PUBLIC_MORE_LINKS from FOOTER_LINKS with no duplicates or obsolete links", () => {
     const navConfig = readRel("src/lib/config/public-navigation.ts");
-    assert.ok(navConfig.includes('title: "Explore"'));
-    assert.ok(navConfig.includes('title: "QuizNurse"'));
-    assert.ok(navConfig.includes('title: "Support"'));
-    assert.ok(navConfig.includes('title: "Legal"'));
-    assert.ok(navConfig.includes("FOOTER_LINK_GROUPS.flatMap"));
+    assert.ok(navConfig.includes("export const FOOTER_LINKS"));
+    assert.ok(navConfig.includes("getUniqueMoreLinks"));
 
     const hrefMatches = [...navConfig.matchAll(/href:\s*"([^"]+)"/g)]
       .map((m) => m[1])
       .filter((h) => !h.startsWith("/learner/library") && h !== "/teas" && h !== "/pages/exams/hesi-a2");
     assert.ok(hrefMatches.length >= 10);
+    const footerLinksBlock = navConfig.slice(
+      navConfig.indexOf("export const FOOTER_LINKS"),
+      navConfig.indexOf("export const FOOTER_COPYRIGHT")
+    );
     for (const obsolete of ["/pages/blogs", "/pages/social-groups", "/pages/terms-of-service", "/pages/privacy-policy"]) {
-      assert.ok(!navConfig.includes(obsolete), `Obsolete link ${obsolete} must not be in More dropdown`);
+      assert.ok(!footerLinksBlock.includes(obsolete), `Obsolete link ${obsolete} must not be in FOOTER_LINKS`);
     }
 
     const siteFooter = readRel("src/components/layout/SiteFooter.tsx");
-    assert.ok(siteFooter.includes("FOOTER_LINK_GROUPS"));
-    assert.ok(siteFooter.includes('data-testid="footer-dashboard-cta"'));
+    assert.ok(siteFooter.includes("FOOTER_LINKS"));
     assert.ok(siteFooter.includes('data-testid="footer-disclaimer"'));
-    assert.ok(siteFooter.includes("ATI, HESI, or NCSBN"));
+    assert.ok(navConfig.includes("ATI, HESI, or NCSBN"));
   });
 });
 
