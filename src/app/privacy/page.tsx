@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PublicShell } from "@/components/layout/public-shell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -62,6 +63,11 @@ export default function PrivacyPage() {
             </Link>
           </div>
         </Card>
+
+        <LearnerDashboardCta
+          guestLabel="Start Learning with QuizNurse"
+          authenticatedLabel="Return to Dashboard"
+        />
       </div>
     </PublicShell>
   );

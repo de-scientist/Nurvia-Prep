@@ -20,13 +20,14 @@ export interface AiTutorMessageItem {
   content: string;
   createdAt: number;
   mode?: "llm" | "grounded-fallback" | "action-orchestrator";
+  truncated?: boolean;
   pendingAction?: AiPendingAction;
   qotdChallenge?: AiQotdChallenge;
 }
 
 export type AiTutorProviderStatus = "loading" | "configured" | "unavailable" | "error";
 
-const AI_TUTOR_CLIENT_TIMEOUT_MS = 25_000;
+const AI_TUTOR_CLIENT_TIMEOUT_MS = 55_000;
 
 interface AiTutorContextValue {
   messages: AiTutorMessageItem[];
@@ -263,6 +264,7 @@ export function AiTutorProvider({ children }: { children: React.ReactNode }) {
           content: data.reply,
           createdAt: Date.now(),
           mode: data.mode === "llm" ? "llm" : "grounded-fallback",
+          ...(data.truncated ? { truncated: true } : {}),
         };
         setMessages((prev) => [...prev, assistantMsg]);
       } catch (err) {

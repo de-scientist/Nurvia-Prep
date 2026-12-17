@@ -42,116 +42,28 @@ import {
   SUPPORT_ISSUE_OPTIONS,
   insertIssueTextIntoComposer,
 } from "@/app/(web)/pages/heed/partials/heedIssueHelpers";
+import {
+  SUPPORT_CATEGORIES,
+  SupportChatThread,
+  SupportComposerStatus,
+  SupportSendButton,
+  SupportStatusBadge,
+  filterAndSearchSupportConversations,
+  formatShortDate,
+  getConversationKey,
+  getConversationSortTime,
+  selectMostRecentConversation,
+  type SupportFilterTab,
+  type SupportSessionReply,
+} from "./SupportChatShared";
 
-export const SUPPORT_CATEGORIES = SUPPORT_ISSUE_OPTIONS;
-
-export type SupportFilterTab = "All" | "Unread" | "Later" | "Starred";
-
-function formatShortDate(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "—";
-  const now = new Date();
-  const sameYear = d.getFullYear() === now.getFullYear();
-  return d.toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-    ...(sameYear ? {} : { year: "numeric" }),
-  });
-}
-
-function formatMessageTimestamp(dateStr?: string | null): string {
-  if (!dateStr) return "—";
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return "—";
-  const now = new Date();
-  const sameDay =
-    d.getFullYear() === now.getFullYear() &&
-    d.getMonth() === now.getMonth() &&
-    d.getDate() === now.getDate();
-  if (sameDay) {
-    return d.toLocaleTimeString(undefined, {
-      hour: "numeric",
-      minute: "2-digit",
-    });
-  }
-  return `${formatShortDate(dateStr)} · ${d.toLocaleTimeString(undefined, {
-    hour: "numeric",
-    minute: "2-digit",
-  })}`;
-}
-
-function getConversationSortTime(item: HeedMessageItem): number {
-  const raw = item.respondedAt || item.updatedAt || item.createdAt;
-  if (!raw) return 0;
-  const ms = new Date(raw).getTime();
-  return Number.isFinite(ms) ? ms : 0;
-}
-
-export function getConversationKey(item: HeedMessageItem): string {
-  return item.guidId || String(item.id);
-}
-
-export function selectMostRecentConversation(
-  items: HeedMessageItem[]
-): HeedMessageItem | null {
-  if (!items || items.length === 0) return null;
-  let best = items[0];
-  let bestTime = getConversationSortTime(best);
-  for (let i = 1; i < items.length; i += 1) {
-    const candidate = items[i];
-    const t = getConversationSortTime(candidate);
-    if (t > bestTime) {
-      best = candidate;
-      bestTime = t;
-    }
-  }
-  return best;
-}
-
-function StatusBadge({ status }: { status?: string | null }) {
-  const norm = (status || "").toLowerCase();
-  const classes =
-    norm === "resolved"
-      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 border-emerald-300/40"
-      : norm === "responded"
-        ? "bg-[#D6E9E3] text-[#193B42] dark:bg-teal-950/60 dark:text-teal-300 border-[#0A6265]/30"
-        : "bg-[#F5EDE2] text-[#193B42] dark:bg-amber-950/60 dark:text-amber-300 border-[#C58B43]/40";
-
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider shrink-0",
-        classes
-      )}
-    >
-      {status || "Open"}
-    </span>
-  );
-}
-
-export function filterAndSearchSupportConversations(
-  items: HeedMessageItem[],
-  filter: SupportFilterTab,
-  query: string
-): HeedMessageItem[] {
-  const trimmed = query.trim().toLowerCase();
-  return items.filter((item) => {
-    if (filter !== "All" && item.clientReadStatus !== filter) {
-      return false;
-    }
-    if (trimmed) {
-      const hay = [item.title, item.message, item.response, item.category, item.status]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!hay.includes(trimmed)) {
-        return false;
-      }
-    }
-    return true;
-  });
-}
+export {
+  SUPPORT_CATEGORIES,
+  filterAndSearchSupportConversations,
+  getConversationKey,
+  selectMostRecentConversation,
+  type SupportFilterTab,
+};
 
 export const OPEN_SUPPORT_MESSAGING_EVENT = "quiznurse:open-support-messaging";
 
@@ -283,6 +195,7 @@ export function NavbarSupportMessaging({
     null
   );
   const [showConversationList, setShowConversationList] = React.useState(false);
+  const [sessionReplies, setSessionReplies] = React.useState<SupportSessionReply[]>([]);
 
   // Derived conversation counts independent of currently selected filter tab
   const counts = React.useMemo(() => {
@@ -453,6 +366,18 @@ export function NavbarSupportMessaging({
       const confirmMsg = "Your message has been sent to our support team.";
       setComposerSuccess(confirmMsg);
       feedback.success(confirmMsg, "Message Sent");
+      if (selectedConversation && !cleanSubject) {
+        const parentKey = getConversationKey(selectedConversation);
+        setSessionReplies((prev) => [
+          ...prev,
+          {
+            id: Date.now(),
+            parentGuidId: parentKey,
+            text,
+            sentAt: new Date().toISOString(),
+          },
+        ]);
+      }
       setComposerSubject("");
       setComposerMessage("");
       lastAutofilledRef.current = "";
@@ -653,120 +578,6 @@ export function NavbarSupportMessaging({
             </div>
           )}
 
-          {/* Always-Visible Message Composer directly below filters and search */}
-          <form
-            onSubmit={handleSendMessage}
-            data-testid="support-always-visible-composer"
-            className="p-3 border-b border-border bg-surface space-y-2 shrink-0"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <label
-                htmlFor="support-composer-message"
-                className="text-xs font-bold text-[#193B42] dark:text-teal-200"
-              >
-                Your message
-              </label>
-              <span className="text-[10px] font-medium text-foreground-muted">
-                Click an issue to insert
-              </span>
-            </div>
-
-            <div
-              className="flex flex-wrap gap-1.5"
-              role="group"
-              aria-label="Supported support issues"
-              data-testid="support-issue-chips"
-            >
-              {SUPPORT_CATEGORIES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  disabled={submitting}
-                  onClick={() => handleSelectIssueChip(c)}
-                  aria-pressed={composerCategory === c}
-                  className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition",
-                    composerCategory === c
-                      ? "border-[#0A6265] bg-[#0A6265] text-white"
-                      : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
-                  )}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-
-            {!isAuthenticated && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <input
-                  type="email"
-                  required
-                  aria-label="Your Email"
-                  value={guestEmail}
-                  onChange={(e) => setGuestEmail(e.target.value)}
-                  placeholder="Your email (required) *"
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                />
-                <input
-                  type="tel"
-                  aria-label="Phone (Optional)"
-                  value={guestPhone}
-                  onChange={(e) => setGuestPhone(e.target.value)}
-                  placeholder="Phone (optional)"
-                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
-                />
-              </div>
-            )}
-
-            <div className="flex items-end gap-2">
-              <textarea
-                id="support-composer-message"
-                ref={composerTextareaRef}
-                rows={2}
-                required
-                value={composerMessage}
-                onChange={(e) => setComposerMessage(e.target.value)}
-                placeholder={
-                  selectedConversation
-                    ? "Write a message to support (min 10 chars)…"
-                    : "Type your message to QuizNurse Support (min 10 chars)…"
-                }
-                className="flex-1 min-w-0 rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265] resize-none"
-              />
-              <button
-                type="submit"
-                disabled={submitting}
-                aria-label="Send message"
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] text-white px-3.5 text-xs font-bold shadow-xs transition disabled:opacity-50"
-              >
-                {submitting ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Send className="h-3.5 w-3.5" />
-                )}
-                <span>{submitting ? "Sending…" : "Send"}</span>
-              </button>
-            </div>
-
-            {composerError && (
-              <div
-                role="alert"
-                className="rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 p-2 text-[11px] text-rose-800 dark:text-rose-200"
-              >
-                {composerError}
-              </div>
-            )}
-            {composerSuccess && (
-              <div
-                role="status"
-                className="rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 p-2 text-[11px] text-emerald-800 dark:text-emerald-200 flex items-center gap-1.5"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
-                <span>{composerSuccess}</span>
-              </div>
-            )}
-          </form>
-
           {/* Body Content: Conversational Thread, Switcher List, or Empty/Guest State */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[180px] max-h-[300px] bg-background/40">
             {!isAuthenticated ? (
@@ -904,7 +715,7 @@ export function NavbarSupportMessaging({
                       </div>
 
                       <div className="flex items-center justify-between gap-2 mt-2 pt-1.5 border-t border-border/60">
-                        <StatusBadge status={item.status} />
+                        <SupportStatusBadge status={item.status} />
                         <div className="flex items-center gap-0.5 shrink-0">
                           <button
                             type="button"
@@ -979,7 +790,7 @@ export function NavbarSupportMessaging({
                   </div>
 
                   <div className="flex items-center gap-1 shrink-0">
-                    <StatusBadge status={selectedConversation.status} />
+                    <SupportStatusBadge status={selectedConversation.status} />
                     <button
                       type="button"
                       disabled={isUpdating}
@@ -1047,54 +858,116 @@ export function NavbarSupportMessaging({
                   </div>
                 </div>
 
-                {/* Chronological Chat Bubbles */}
-                <div className="space-y-2.5">
-                  {/* Learner Message Bubble (Right-aligned) */}
-                  <div
-                    data-testid="support-learner-bubble"
-                    className="flex flex-col items-end"
-                  >
-                    <div className="max-w-[85%] rounded-2xl rounded-br-sm bg-[#0A6265] text-white px-3.5 py-2.5 shadow-2xs">
-                      <p className="text-xs whitespace-pre-wrap break-words leading-relaxed">
-                        {selectedConversation.message}
-                      </p>
-                    </div>
-                    <span className="mt-1 px-1 text-[10px] text-foreground-muted">
-                      You · {formatMessageTimestamp(selectedConversation.createdAt)}
-                    </span>
-                  </div>
-
-                  {/* Support Feedback Bubble (Left-aligned) */}
-                  {selectedConversation.response ? (
-                    <div
-                      data-testid="support-response-bubble"
-                      className="flex flex-col items-start"
-                    >
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-[#0A6265]/25 bg-[#F1F6F4] dark:bg-teal-950/40 text-[#193B42] dark:text-slate-100 px-3.5 py-2.5 shadow-2xs">
-                        <p className="text-[10px] font-bold text-[#0A6265] dark:text-teal-300 mb-1">
-                          QuizNurse Support
-                        </p>
-                        <p className="text-xs whitespace-pre-wrap break-words leading-relaxed">
-                          {selectedConversation.response}
-                        </p>
-                      </div>
-                      <span className="mt-1 px-1 text-[10px] text-foreground-muted">
-                        Support · {formatMessageTimestamp(selectedConversation.respondedAt)}
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-start">
-                      <div className="max-w-[85%] rounded-2xl rounded-bl-sm border border-dashed border-border bg-surface px-3 py-2">
-                        <p className="text-[11px] text-foreground-secondary">
-                          Our support team is reviewing your message and will reply here shortly.
-                        </p>
-                      </div>
-                    </div>
+                {/* Chronological Chat Bubbles (Shared WhatsApp-style Thread) */}
+                <SupportChatThread
+                  conversation={selectedConversation}
+                  sessionReplies={sessionReplies.filter(
+                    (r) => r.parentGuidId === getConversationKey(selectedConversation)
                   )}
-                </div>
+                  compact
+                  testIdVariant="support"
+                />
               </div>
             ) : null}
           </div>
+
+          {/* Bottom-Docked Persistent Message Composer (WhatsApp-style) */}
+          <form
+            onSubmit={handleSendMessage}
+            data-testid="support-always-visible-composer"
+            className="p-3 border-t border-border bg-surface space-y-2 shrink-0"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="support-composer-message"
+                className="text-xs font-bold text-[#193B42] dark:text-teal-200"
+              >
+                {selectedConversation ? "Reply to conversation" : "Your message"}
+              </label>
+              <span className="text-[10px] font-medium text-foreground-muted">
+                Enter to send · Shift+Enter for new line
+              </span>
+            </div>
+
+            <div
+              className="flex flex-wrap gap-1.5"
+              role="group"
+              aria-label="Supported support issues"
+              data-testid="support-issue-chips"
+            >
+              {SUPPORT_CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => handleSelectIssueChip(c)}
+                  aria-pressed={composerCategory === c}
+                  className={cn(
+                    "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition",
+                    composerCategory === c
+                      ? "border-[#0A6265] bg-[#0A6265] text-white"
+                      : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
+                  )}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+
+            {!isAuthenticated && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="email"
+                  required
+                  aria-label="Your Email"
+                  value={guestEmail}
+                  onChange={(e) => setGuestEmail(e.target.value)}
+                  placeholder="Your email (required) *"
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                />
+                <input
+                  type="tel"
+                  aria-label="Phone (Optional)"
+                  value={guestPhone}
+                  onChange={(e) => setGuestPhone(e.target.value)}
+                  placeholder="Phone (optional)"
+                  className="w-full rounded-xl border border-border bg-background px-2.5 py-1.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265]"
+                />
+              </div>
+            )}
+
+            <div className="flex items-end gap-2">
+              <textarea
+                id="support-composer-message"
+                ref={composerTextareaRef}
+                rows={2}
+                required
+                value={composerMessage}
+                onChange={(e) => setComposerMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    if (!submitting) {
+                      void handleSendMessage(e as unknown as React.FormEvent);
+                    }
+                  }
+                }}
+                placeholder={
+                  selectedConversation
+                    ? "Write a message to support (min 10 chars)…"
+                    : "Type your message to QuizNurse Support (min 10 chars)…"
+                }
+                className="flex-1 min-w-0 rounded-xl border border-border bg-background p-2.5 text-xs text-foreground placeholder:text-foreground-muted focus:outline-none focus:ring-2 focus:ring-[#0A6265] resize-none"
+              />
+              <SupportSendButton submitting={submitting} />
+            </div>
+
+            <SupportComposerStatus
+              error={composerError}
+              success={composerSuccess}
+              onRetry={composerError ? () => void handleSendMessage({ preventDefault: () => {} } as React.FormEvent) : undefined}
+            />
+          </form>
 
           {/* Footer: Open Full Inbox Page */}
           <div className="border-t border-border bg-surface-muted/50 p-2.5 flex items-center justify-between gap-2 shrink-0">

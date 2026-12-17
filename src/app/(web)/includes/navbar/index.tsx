@@ -59,6 +59,10 @@ import {
   Compass,
   ExternalLink,
   LayoutGrid,
+  ClipboardCheck,
+  ShieldCheck,
+  MessageSquareText,
+  Scale,
 } from "lucide-react";
 
 function NavItemIcon({ icon, className = "w-3.5 h-3.5 shrink-0" }: { icon: PublicNavIconKey; className?: string }) {
@@ -115,6 +119,20 @@ function MoreLinkIcon({ icon }: { icon: PublicMoreIconKey }) {
       return <Video className={cls} aria-hidden="true" />;
     case "users-round":
       return <UsersRound className={cls} aria-hidden="true" />;
+    case "stethoscope":
+      return <Stethoscope className={cls} aria-hidden="true" />;
+    case "clipboard-check":
+      return <ClipboardCheck className={cls} aria-hidden="true" />;
+    case "book-open":
+      return <BookOpen className={cls} aria-hidden="true" />;
+    case "compass":
+      return <Compass className={cls} aria-hidden="true" />;
+    case "shield-check":
+      return <ShieldCheck className={cls} aria-hidden="true" />;
+    case "message-square":
+      return <MessageSquareText className={cls} aria-hidden="true" />;
+    case "scale":
+      return <Scale className={cls} aria-hidden="true" />;
     default:
       return <File className={cls} aria-hidden="true" />;
   }
@@ -122,7 +140,9 @@ function MoreLinkIcon({ icon }: { icon: PublicMoreIconKey }) {
 
 export default function Navbar() {
   const { status: authStatus, user: authUser, signOut } = useAuth();
-  const { user: legacyUser } = useCurrentSystemUser();
+  const { user: legacyUser } = useCurrentSystemUser({
+    enabled: authStatus === "authenticated",
+  });
   const { programs } = useRelativeStrataPrograms();
   const { theme, toggleTheme } = useThemeContext();
   const pathname = usePathname();
@@ -530,6 +550,7 @@ export default function Navbar() {
             {/* Mobile Hamburger Button */}
             <button
               type="button"
+              data-testid="public-navbar-mobile-toggle"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
@@ -543,7 +564,7 @@ export default function Navbar() {
 
       {/* Mobile Drawer Backdrop and Slide-Over Navigation */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 z-50 xl:hidden" role="dialog" aria-modal="true" aria-label="QuizNurse Navigation Menu">
+        <div className="fixed inset-0 z-[60] xl:hidden" role="dialog" aria-modal="true" aria-label="QuizNurse Navigation Menu">
           <div
             className="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"
             onClick={() => setMobileMenuOpen(false)}

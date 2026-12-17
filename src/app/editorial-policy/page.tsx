@@ -18,6 +18,7 @@ import {
 } from "@/lib/seo/quiznurse-seo";
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { EditorialReviewJsonLd } from "@/components/seo/EditorialReviewJsonLd";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 const pageTitle = "Editorial Policy & Clinical Review Methodology";
 const pageDescription =
@@ -186,6 +187,12 @@ export default function EditorialPolicyPage() {
               Browse Study Guides
             </Link>
           </div>
+          <LearnerDashboardCta
+            guestLabel="Start Learning with QuizNurse"
+            authenticatedLabel="Continue to Dashboard"
+            heading="Study with clinically reviewed rationales"
+            description="Open your QuizNurse learner dashboard to practice RN and LPN questions aligned with our editorial review standards."
+          />
         </div>
       </div>
     </PublicShell>

@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  Check,
   CheckCheck,
   Clock,
   Inbox,
@@ -26,8 +25,15 @@ import {
 } from "@/lib/hooks/users/heed/relative/useRelativeHeedMessage";
 import { useUpdateHeedMessageStatus } from "@/lib/hooks/users/heed/status/useUpdateHeedMessageStatus";
 import type { ClientReadStatus } from "@/lib/services/auth/supportService";
+import {
+  SupportChatThread,
+  SupportStatusBadge,
+  getConversationSortTime,
+  selectMostRecentConversation,
+  type SupportSessionReply,
+} from "@/components/support/SupportChatShared";
 import HeedReplyBox from "../partials/HeedReplyBox";
-import { categoryTone, formatDay, formatTime, timeAgo } from "../partials/heedFormat";
+import { categoryTone, timeAgo } from "../partials/heedFormat";
 
 const DEFAULT_PER_PAGE = 10;
 
@@ -38,36 +44,6 @@ const FILTERS: { key: Filter; label: string; icon: React.ReactNode }[] = [
   { key: "Later", label: "Later", icon: <Clock className="h-3.5 w-3.5" /> },
   { key: "Starred", label: "Starred", icon: <Star className="h-3.5 w-3.5" /> },
 ];
-
-type SessionReply = { id: number; parentGuidId: string; text: string; sentAt: string };
-
-function getSortTimestamp(item: HeedMessageItem): number {
-  const raw = item.respondedAt ?? item.updatedAt ?? item.createdAt;
-  if (!raw) return 0;
-  const ms = new Date(raw).getTime();
-  return Number.isFinite(ms) ? ms : 0;
-}
-
-function selectMostRecentConversation(items: HeedMessageItem[]): HeedMessageItem | null {
-  if (items.length === 0) return null;
-  return items.reduce((best, candidate) =>
-    getSortTimestamp(candidate) > getSortTimestamp(best) ? candidate : best
-  );
-}
-
-function StatusBadge({ status }: { status?: string | null }) {
-  const classes =
-    status === "Resolved"
-      ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
-      : status === "Responded"
-        ? "bg-[#D6E9E3] text-[#193B42] dark:bg-teal-950/60 dark:text-teal-300"
-        : "bg-[#F5EDE2] text-[#193B42] dark:bg-amber-950/60 dark:text-amber-300";
-  return (
-    <span className={`whitespace-nowrap rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${classes}`}>
-      {status || "Open"}
-    </span>
-  );
-}
 
 const getVisiblePages = (current: number, total: number, windowSize = 2) => {
   const pages: (number | "ellipsis")[] = [];
@@ -94,6 +70,7 @@ export default function RelativeHeedMessagesPage() {
   const { messages: rawMessages, setMessageSearch, isLoading, error, refetch } = useRelativeHeedMessage({
     items: 100,
     clientStatus: null,
+    pollMs: isAuthenticated ? 30_000 : 0,
     enabled: isAuthenticated,
   });
   const { updateStatus, isUpdating, error: updateError } = useUpdateHeedMessageStatus();
@@ -105,8 +82,7 @@ export default function RelativeHeedMessagesPage() {
   const [activeGuidId, setActiveGuidId] = useState<string | null>(null);
   const [mobileShowThread, setMobileShowThread] = useState(false);
   const [composeNewMode, setComposeNewMode] = useState(false);
-  const [sessionReplies, setSessionReplies] = useState<SessionReply[]>([]);
-  const threadBottomRef = useRef<HTMLDivElement>(null);
+  const [sessionReplies, setSessionReplies] = useState<SupportSessionReply[]>([]);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -141,7 +117,7 @@ export default function RelativeHeedMessagesPage() {
       }
       return true;
     });
-    return [...filtered].sort((a, b) => getSortTimestamp(b) - getSortTimestamp(a));
+    return [...filtered].sort((a, b) => getConversationSortTime(b) - getConversationSortTime(a));
   }, [rawMessages, statusFilter, searchInput]);
 
   // Automatically open the learner's most recent conversation when one exists
@@ -226,12 +202,6 @@ export default function RelativeHeedMessagesPage() {
         : [],
     [sessionReplies, activeConversation]
   );
-
-  useEffect(() => {
-    if (activeSessionReplies.length > 0) {
-      threadBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-    }
-  }, [activeSessionReplies.length]);
 
   const iconBtn =
     "flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-foreground-secondary transition hover:border-[#0A6265] hover:text-[#0A6265] disabled:opacity-40";
@@ -577,7 +547,7 @@ export default function RelativeHeedMessagesPage() {
                               </p>
 
                               <div className="mt-1.5 flex items-center gap-1.5">
-                                <StatusBadge status={m.status} />
+                                <SupportStatusBadge status={m.status} />
                                 {isStarred && <Star className="h-3 w-3 fill-[#C58B43] text-[#C58B43]" />}
                                 {isLater && <Clock className="h-3 w-3 text-[#C58B43]" />}
                               </div>
@@ -687,7 +657,7 @@ export default function RelativeHeedMessagesPage() {
                               {activeConversation.title || `Inquiry: ${activeConversation.category}`}
                             </h2>
                             <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                              <StatusBadge status={activeConversation.status} />
+                              <SupportStatusBadge status={activeConversation.status} />
                               <span className="text-[11px] font-semibold text-[#0A6265] dark:text-teal-300">
                                 {activeConversation.category}
                               </span>
@@ -782,92 +752,18 @@ export default function RelativeHeedMessagesPage() {
                         </div>
                       </div>
 
-                      {/* Chronological Conversation Bubbles */}
+                      {/* Chronological Conversation Bubbles (renders data-testid="heed-learner-message" & data-testid="heed-support-response") */}
                       <div
                         data-testid="heed-chat-thread"
-                        className="flex-1 space-y-4 p-4 sm:p-5 bg-background/40 max-h-[460px] overflow-y-auto"
+                        className="flex-1 p-4 sm:p-5 bg-background/40 max-h-[460px] overflow-y-auto"
                       >
-                        {formatDay(activeConversation.createdAt) && (
-                          <div className="flex justify-center">
-                            <span className="rounded-full bg-surface-muted px-3 py-0.5 text-[11px] font-semibold text-foreground-secondary">
-                              {formatDay(activeConversation.createdAt)}
-                            </span>
-                          </div>
-                        )}
-
-                        {/* Learner Message Bubble (Right-aligned) */}
-                        <div className="flex justify-end" data-testid="heed-learner-message">
-                          <div className="max-w-[85%] md:max-w-[75%]">
-                            <p className="mb-1 mr-2 text-right text-[11px] font-bold uppercase tracking-wide text-foreground-muted">
-                              You
-                            </p>
-                            <div className="rounded-2xl rounded-tr-sm bg-[#0A6265] px-4 py-3 text-white shadow-xs">
-                              <p className="whitespace-pre-wrap break-words text-sm">
-                                {activeConversation.message}
-                              </p>
-                              <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-teal-100">
-                                <span>{formatTime(activeConversation.createdAt)}</span>
-                                {activeConversation.response ? (
-                                  <CheckCheck className="h-3.5 w-3.5 text-teal-200" />
-                                ) : (
-                                  <Check className="h-3.5 w-3.5" />
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* QuizNurse Support Response Bubble (Left-aligned, beneath learner message) */}
-                        {activeConversation.response ? (
-                          <div className="flex items-end gap-2.5" data-testid="heed-support-response">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#193B42] text-white shadow-2xs">
-                              <Headset className="h-4 w-4" />
-                            </div>
-                            <div className="max-w-[85%] md:max-w-[75%]">
-                              <p className="mb-1 ml-2 text-[11px] font-bold uppercase tracking-wide text-foreground-muted">
-                                QuizNurse Support
-                              </p>
-                              <div className="rounded-2xl rounded-tl-sm border border-[#0A6265]/30 bg-[#F1F6F4] dark:bg-teal-950/30 px-4 py-3 text-foreground shadow-xs">
-                                <p className="whitespace-pre-wrap break-words text-sm">
-                                  {activeConversation.response}
-                                </p>
-                                <div className="mt-1.5 text-right text-[10px] text-foreground-muted">
-                                  {formatTime(activeConversation.respondedAt)}
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ) : (
-                          <div className="flex items-end gap-2.5">
-                            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#193B42] text-white shadow-2xs">
-                              <Headset className="h-4 w-4" />
-                            </div>
-                            <div className="rounded-2xl rounded-tl-sm border border-dashed border-border bg-surface px-4 py-2.5">
-                              <p className="text-xs text-foreground-secondary">
-                                QuizNurse Support is reviewing your message and will reply here shortly.
-                              </p>
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Confirmed Session Replies */}
-                        {activeSessionReplies.map((r) => (
-                          <div key={r.id} className="flex justify-end">
-                            <div className="max-w-[85%] md:max-w-[75%]">
-                              <p className="mb-1 mr-2 text-right text-[11px] font-bold uppercase tracking-wide text-foreground-muted">
-                                You
-                              </p>
-                              <div className="rounded-2xl rounded-tr-sm bg-[#0A6265] px-4 py-3 text-white shadow-xs">
-                                <p className="whitespace-pre-wrap break-words text-sm">{r.text}</p>
-                                <div className="mt-1 flex items-center justify-end gap-1 text-[10px] text-teal-100">
-                                  <span>{formatTime(r.sentAt)}</span>
-                                  <Check className="h-3.5 w-3.5" />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        ))}
-                        <div ref={threadBottomRef} />
+                        <SupportChatThread
+                          conversation={activeConversation}
+                          sessionReplies={activeSessionReplies}
+                          testIdVariant="heed"
+                          learnerBubbleTestId="heed-learner-message"
+                          supportBubbleTestId="heed-support-response"
+                        />
                       </div>
 
                       {/* Reply Composer */}

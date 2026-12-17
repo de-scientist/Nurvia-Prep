@@ -13,6 +13,7 @@ import {
   getPublishedBlogArticles,
 } from "@/lib/content/blog-repository";
 import { BookOpen, Clock, ArrowRight } from "lucide-react";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 const PAGE_TITLE = "QuizNurse Nursing Education Blog";
 const PAGE_DESCRIPTION =
@@ -229,6 +230,13 @@ async function BlogLandingContent({
             </div>
           )}
         </section>
+
+        <LearnerDashboardCta
+          guestLabel="Start Learning with QuizNurse"
+          authenticatedLabel="Continue to Dashboard"
+          heading="Turn reading into clinical readiness"
+          description="Practice RN and LPN exam-style questions, review rationales, and track your mastery in your QuizNurse learner dashboard."
+        />
       </div>
     </PublicShell>
   );

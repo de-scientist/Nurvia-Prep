@@ -216,7 +216,17 @@ export function AiTutorChatPanel({ compact = false, className, pageContext }: Ai
                 )}
               >
                 {msg.role === "assistant" ? (
-                  <SafeMarkdown content={msg.content} />
+                  <>
+                    <SafeMarkdown content={msg.content} />
+                    {msg.truncated && (
+                      <p
+                        data-testid="ai-response-truncated-notice"
+                        className="mt-2 border-t border-border/60 pt-1.5 text-[11px] font-medium text-amber-700 dark:text-amber-300"
+                      >
+                        Response reached the maximum output length. Ask a follow-up if you&apos;d like me to continue.
+                      </p>
+                    )}
+                  </>
                 ) : (
                   msg.content
                 )}

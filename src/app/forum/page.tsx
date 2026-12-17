@@ -26,6 +26,7 @@ import {
 import { AiTutorChatPanel } from "@/components/ai-tutor/AiTutorChatPanel";
 import { CastolineSpacesPanel } from "@/components/community/CastolineSpacesPanel";
 import { useOfflineSyncQueue } from "@/lib/sync/use-offline-sync";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 import { WifiOff, RefreshCw, AlertTriangle } from "lucide-react";
 
 function ForumContent() {
@@ -241,7 +242,7 @@ function ForumContent() {
   }
   return (
     <PublicShell learnerSidebar>
-      <div className="bg-background text-foreground min-h-screen">
+      <div className="bg-background text-foreground min-h-full">
         {/* Toast Alert */}
         {toastMessage && (
           <div className="fixed bottom-6 right-6 z-50 rounded-xl bg-brand-teal px-4 py-3 text-xs font-semibold text-white shadow-xl flex items-center gap-2">
@@ -788,6 +789,15 @@ function ForumContent() {
                 })}
               </div>
             )}
+
+            <div className="pt-4">
+              <LearnerDashboardCta
+                guestLabel="Continue to Learner Dashboard"
+                authenticatedLabel="Go to Learner Dashboard"
+                heading="Ready to practice with your study group?"
+                description="Jump back into RN and LPN practice exams, study sets, and clinical rationales in your QuizNurse workspace."
+              />
+            </div>
           </div>
         </section>
       </div>

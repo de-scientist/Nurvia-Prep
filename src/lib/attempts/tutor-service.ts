@@ -851,7 +851,7 @@ async function tryOptionalLlmTutor(params: {
         body: JSON.stringify({
           model: cfg.model,
           temperature: 0.3,
-          max_tokens: 800,
+          max_tokens: 2500,
           messages: [
             { role: 'system', content: systemPrompt },
             { role: 'user', content: sanitizedUserPrompt },
@@ -884,7 +884,7 @@ async function tryOptionalLlmTutor(params: {
               parts: [{ text: `${systemPrompt}\n\n${sanitizedUserPrompt}` }],
             },
           ],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 800 },
+          generationConfig: { temperature: 0.3, maxOutputTokens: 2500 },
         }),
         signal: controller.signal,
       });

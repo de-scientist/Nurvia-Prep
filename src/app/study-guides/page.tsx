@@ -26,6 +26,7 @@ import {
   FileText,
   Headphones,
 } from "lucide-react";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 function StudyGuidesContent() {
   const searchParams = useSearchParams();
@@ -77,8 +78,8 @@ function StudyGuidesContent() {
     : [];
 
   return (
-    <div className="min-h-screen bg-slate-50 py-10">
-      <div className="container mx-auto max-w-6xl px-4 sm:px-6">
+    <div className="min-h-screen bg-background text-foreground py-10">
+      <div className="container mx-auto max-w-6xl px-4 sm:px-6 space-y-8">
         {/* Topic Reader Mode */}
         {currentTopic ? (
           <div className="space-y-6">
@@ -443,6 +444,12 @@ function StudyGuidesContent() {
             )}
           </div>
         )}
+        <LearnerDashboardCta
+          guestLabel="Continue to Dashboard"
+          authenticatedLabel="Go to Learner Dashboard"
+          heading="Apply these study guides in practice exams"
+          description="Test your recall with RN and LPN question sets, clinical rationales, and SRS flashcards in your QuizNurse learner dashboard."
+        />
       </div>
     </div>
   );

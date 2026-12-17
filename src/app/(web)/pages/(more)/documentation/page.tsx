@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import PageWrapper from '@/app/(web)/wrapper'
 import type { PageContent } from '@/lib/types/PageContent';
 import { apiFetch } from '@/lib/api/api/api';
+import { LearnerDashboardCta } from '@/components/shared/LearnerDashboardCta';
 
 export default function PolicyPage() {
   const [data, setData] = useState<PageContent | null>(null);
@@ -45,6 +46,13 @@ useEffect(() => {
               for more information.
             </p>
           </div>
+        </div>
+
+        <div className="mt-8">
+          <LearnerDashboardCta
+            guestLabel="Start Learning with QuizNurse"
+            authenticatedLabel="Continue to Dashboard"
+          />
         </div>
       </div>
     </PageWrapper>

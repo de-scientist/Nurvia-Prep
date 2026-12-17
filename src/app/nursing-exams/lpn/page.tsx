@@ -12,6 +12,7 @@ import {
   Sparkles,
   HeartPulse,
 } from "lucide-react";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 const PN_SCOPE_RULES = [
   {
@@ -35,10 +36,10 @@ const PN_SCOPE_RULES = [
 export default function LPNExamPathwayPage() {
   return (
     <PublicShell learnerSidebar>
-      <div className="min-h-screen bg-slate-50 py-10">
-        <div className="container mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="min-h-screen bg-background text-foreground py-10">
+        <div className="container mx-auto max-w-5xl px-4 sm:px-6 space-y-10">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-teal mb-4">
             <Link href="/" className="hover:underline">
               Home
             </Link>
@@ -47,7 +48,7 @@ export default function LPNExamPathwayPage() {
               Exams
             </Link>
             <span>/</span>
-            <span className="text-slate-700">LPN/LVN Pathway</span>
+            <span className="text-foreground-secondary">LPN/LVN Pathway</span>
           </div>
 
           {/* Hero Banner */}
@@ -83,21 +84,21 @@ export default function LPNExamPathwayPage() {
 
           {/* Scope of Practice Critical Rules */}
           <div className="mb-10">
-            <h2 className="text-2xl font-bold text-slate-900">
+            <h2 className="font-brand text-2xl font-bold text-foreground">
               LPN/LVN Scope of Practice Guidelines
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-foreground-secondary">
               Delegation and assignment questions test whether you understand the legal boundaries between RN, LPN, and UAP.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               {PN_SCOPE_RULES.map((item, idx) => (
-                <Card key={idx} className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm">
-                  <div className="flex items-center gap-2 mb-2 text-teal-800 font-bold text-sm">
-                    <ShieldCheck className="h-5 w-5 text-teal-600 flex-shrink-0" />
+                <Card key={idx} className="rounded-2xl border-border bg-surface p-5 shadow-sm">
+                  <div className="flex items-center gap-2 mb-2 text-brand-teal font-bold text-sm">
+                    <ShieldCheck className="h-5 w-5 text-brand-teal flex-shrink-0" />
                     <span>{item.title}</span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{item.rule}</p>
+                  <p className="text-xs text-foreground-secondary leading-relaxed">{item.rule}</p>
                 </Card>
               ))}
             </div>
@@ -106,35 +107,43 @@ export default function LPNExamPathwayPage() {
           {/* Quick Links */}
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
             <Link href="/groups?track=PN_LPN">
-              <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
+              <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
                 <Users className="h-5 w-5 text-rose-600 mb-2" />
-                <h3 className="font-bold text-slate-900 text-sm">PN Study Groups</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="font-bold text-foreground text-sm">PN Study Groups</h3>
+                <p className="mt-1 text-xs text-foreground-secondary">
                   Connect with fellow practical nursing candidates studying for upcoming test dates.
                 </p>
               </Card>
             </Link>
 
             <Link href="/qotd">
-              <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
-                <HeartPulse className="h-5 w-5 text-teal-600 mb-2" />
-                <h3 className="font-bold text-slate-900 text-sm">Question of the Day</h3>
-                <p className="mt-1 text-xs text-slate-500">
+              <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
+                <HeartPulse className="h-5 w-5 text-brand-teal mb-2" />
+                <h3 className="font-bold text-foreground text-sm">Question of the Day</h3>
+                <p className="mt-1 text-xs text-foreground-secondary">
                   Build daily testing stamina with daily clinical practice items and rationales.
                 </p>
               </Card>
             </Link>
 
             <Link href="/insights">
-              <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
+              <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
                 <Sparkles className="h-5 w-5 text-amber-600 mb-2" />
-                <h3 className="font-bold text-slate-900 text-sm">PN Pass Rates</h3>
-                <p className="mt-1 text-xs text-slate-500">
+                <h3 className="font-bold text-foreground text-sm">PN Pass Rates</h3>
+                <p className="mt-1 text-xs text-foreground-secondary">
                   Review self-reported outcomes and high-yield resources for PN candidates.
                 </p>
               </Card>
             </Link>
           </div>
+
+          <LearnerDashboardCta
+            guestLabel="Start LPN Exam Prep"
+            authenticatedLabel="Open LPN Learning Dashboard"
+            heading="Continue your LPN/LVN preparation in your workspace"
+            description="Practice LPN scope-of-practice scenarios, pharmacology math, and exit predictors in your QuizNurse learner dashboard."
+            returnTo="/learner?track=PN_LPN"
+          />
         </div>
       </div>
     </PublicShell>

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { buildCanonicalUrl, QUIZNURSE_SITE_URL, QUIZNURSE_ORG_NAME } from "@/lib/seo/quiznurse-seo";
 import { getPublicQuestions } from "@/lib/content/public-questions-repository";
 import { buttonVariants } from "@/components/ui/button";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 const PAGE_PATH = "/pages/about-us";
 const CANONICAL_URL = buildCanonicalUrl(PAGE_PATH);
@@ -365,6 +366,13 @@ export default function AboutPage() {
             <Link href="/study-guides" className={buttonVariants({ variant: "outline", size: "md" })}>
               Browse Study Guides
             </Link>
+          </div>
+          <div className="pt-4">
+            <LearnerDashboardCta
+              variant="button"
+              guestLabel="Start Your QuizNurse Journey"
+              authenticatedLabel="Go to Learner Dashboard"
+            />
           </div>
         </div>
       </section>

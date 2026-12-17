@@ -11,6 +11,7 @@ import {
   FileText,
   Headphones,
 } from "lucide-react";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 const CJMM_STEPS = [
   { step: 1, title: "Recognize Cues", desc: "Identify relevant and important clinical data from patient chart and vitals" },
@@ -24,10 +25,10 @@ const CJMM_STEPS = [
 export default function RNExamPathwayPage() {
   return (
     <PublicShell learnerSidebar>
-      <div className="min-h-screen bg-slate-50 py-10">
-        <div className="container mx-auto max-w-5xl px-4 sm:px-6">
+      <div className="min-h-screen bg-background text-foreground py-10">
+        <div className="container mx-auto max-w-5xl px-4 sm:px-6 space-y-10">
           {/* Breadcrumb */}
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-teal-700 mb-4">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-brand-teal mb-4">
             <Link href="/" className="hover:underline">
               Home
             </Link>
@@ -36,7 +37,7 @@ export default function RNExamPathwayPage() {
               Exams
             </Link>
             <span>/</span>
-            <span className="text-slate-700">RN Pathway</span>
+            <span className="text-foreground-secondary">RN Pathway</span>
           </div>
 
           {/* Hero Banner */}
@@ -72,23 +73,23 @@ export default function RNExamPathwayPage() {
 
           {/* Clinical Judgment Framework */}
           <div className="mb-10">
-            <h2 className="text-2xl font-bold text-slate-900">
+            <h2 className="font-brand text-2xl font-bold text-foreground">
               NCSBN Clinical Judgment Measurement Model (CJMM)
             </h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-foreground-secondary">
               Every NGN item evaluates one of these six cognitive functions. QuizNurse test items mirror this exact structure.
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {CJMM_STEPS.map((s) => (
-                <Card key={s.step} className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm">
+                <Card key={s.step} className="rounded-2xl border-border bg-surface p-5 shadow-sm">
                   <div className="flex items-center gap-3 mb-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-teal-50 text-teal-800 font-bold text-sm">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-brand-teal/15 text-brand-teal font-bold text-sm">
                       {s.step}
                     </span>
-                    <h3 className="font-bold text-slate-900 text-sm">{s.title}</h3>
+                    <h3 className="font-bold text-foreground text-sm">{s.title}</h3>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{s.desc}</p>
+                  <p className="text-xs text-foreground-secondary leading-relaxed">{s.desc}</p>
                 </Card>
               ))}
             </div>
@@ -96,49 +97,57 @@ export default function RNExamPathwayPage() {
 
           {/* Integrated Study Assets Grid */}
           <div className="mb-10">
-            <h2 className="text-2xl font-bold text-slate-900">Integrated RN Preparation Tools</h2>
-            <p className="mt-1 text-sm text-slate-600">
+            <h2 className="font-brand text-2xl font-bold text-foreground">Integrated RN Preparation Tools</h2>
+            <p className="mt-1 text-sm text-foreground-secondary">
               Directly connected learning modules designed to accelerate your clinical reasoning:
             </p>
 
             <div className="mt-6 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               <Link href="/mark-k">
-                <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
+                <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
                   <div className="flex items-center gap-3 mb-2">
                     <Headphones className="h-5 w-5 text-amber-600" />
-                    <h3 className="font-bold text-slate-900">Mark Klimek Lectures</h3>
+                    <h3 className="font-bold text-foreground">Mark Klimek Lectures</h3>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-foreground-secondary leading-relaxed">
                     12 high-yield audio lectures and yellow book study notes on Acid-Base, Cardiac, Maternity, and Prioritization.
                   </p>
                 </Card>
               </Link>
 
               <Link href="/care-plans">
-                <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
+                <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
                   <div className="flex items-center gap-3 mb-2">
                     <FileText className="h-5 w-5 text-emerald-600" />
-                    <h3 className="font-bold text-slate-900">Nursing Care Plans</h3>
+                    <h3 className="font-bold text-foreground">Nursing Care Plans</h3>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-foreground-secondary leading-relaxed">
                     Over 50 evidence-based care plans categorized by body system with NANDA diagnoses, NOC goals, and NIC interventions.
                   </p>
                 </Card>
               </Link>
 
               <Link href="/groups?track=RN">
-                <Card className="rounded-2xl border-slate-200 bg-white p-5 shadow-sm hover:border-teal-300 hover:shadow-md transition-all h-full">
+                <Card className="rounded-2xl border-border bg-surface p-5 shadow-sm hover:border-brand-teal/50 hover:shadow-md transition-all h-full">
                   <div className="flex items-center gap-3 mb-2">
                     <Users className="h-5 w-5 text-rose-600" />
-                    <h3 className="font-bold text-slate-900">RN Study Groups</h3>
+                    <h3 className="font-bold text-foreground">RN Study Groups</h3>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">
+                  <p className="text-xs text-foreground-secondary leading-relaxed">
                     Join live virtual study pods targeting upcoming testing dates with shared question targets and peer accountability.
                   </p>
                 </Card>
               </Link>
             </div>
           </div>
+
+          <LearnerDashboardCta
+            guestLabel="Start RN Exam Prep"
+            authenticatedLabel="Open RN Learning Dashboard"
+            heading="Continue your RN preparation in your workspace"
+            description="Launch RN practice exams, track clinical judgment mastery, and review rationales in your QuizNurse learner dashboard."
+            returnTo="/learner?track=RN"
+          />
         </div>
       </div>
     </PublicShell>

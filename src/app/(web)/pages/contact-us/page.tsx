@@ -9,6 +9,7 @@ import PhoneInput from 'react-phone-number-input'
 import 'react-phone-number-input/style.css'
 import { submitSupportIssue } from '@/lib/services/auth/supportService'
 import { useCurrentSystemUser } from '@/lib/hooks/users/account/current/useCurrentSystemUser'
+import { LearnerDashboardCta } from '@/components/shared/LearnerDashboardCta'
 
 // ─────────────────────────────────────────────────────────────────────────────
 type IssueCategory =
@@ -288,6 +289,14 @@ export default function SupportPage() {
             >
               Switch to Email and Password / PIN?
             </Link>
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-slate-200 dark:border-slate-800 flex justify-center">
+            <LearnerDashboardCta
+              variant="button"
+              guestLabel="Go to Learner Dashboard"
+              authenticatedLabel="Return to Dashboard"
+            />
           </div>
 
         </div>

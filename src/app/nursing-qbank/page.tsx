@@ -22,6 +22,7 @@ import {
 import { JsonLdScript } from "@/components/seo/JsonLdScript";
 import { GlobalSearchAutocomplete } from "@/components/search/GlobalSearchAutocomplete";
 import { ClinicalReviewerCard } from "@/components/seo/ClinicalReviewerCard";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 import { STUDY_GUIDE_CATALOGUE } from "@/lib/content/study-guides-repository";
 import { getPublicQuestions } from "@/lib/content/public-questions-repository";
 
@@ -323,6 +324,13 @@ export default function NursingQBankPillarPage() {
               ))}
             </div>
           </section>
+
+          <LearnerDashboardCta
+            guestLabel="Explore Your Learning Dashboard"
+            authenticatedLabel="Go to Learning Dashboard"
+            heading="Ready to practice the full QuizNurse Q-Bank?"
+            description="Unlock structured RN and LPN practice sets, Review, Exam, and Tutor modes, and AI-guided rationales."
+          />
 
           <ClinicalReviewerCard
             reviewedDate="2026-12-01"

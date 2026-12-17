@@ -18,7 +18,9 @@ const NO_STORE_HEADERS = {
   Pragma: 'no-cache',
 };
 
-const PROVIDER_TIMEOUT_MS = 20_000;
+const PROVIDER_TIMEOUT_MS = 50_000;
+const MAX_HISTORY_ITEM_CHARS = 16_000;
+const MAX_OUTPUT_TOKENS = 4096;
 const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 20;
 const learnerRequestLog = new Map<string, number[]>();
@@ -261,7 +263,7 @@ export async function POST(request: NextRequest) {
       typeof item !== 'object' ||
       (item.role !== 'user' && item.role !== 'assistant') ||
       typeof item.content !== 'string' ||
-      item.content.length > 4000
+      item.content.length > MAX_HISTORY_ITEM_CHARS
     ) {
       return NextResponse.json(
         { success: false, message: 'Conversation history contains an invalid entry.', errorCode: 'VALIDATION_ERROR' },
@@ -310,7 +312,7 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({
           model: providerConfig.model || 'gpt-4o-mini',
           temperature: 0.4,
-          max_tokens: 900,
+          max_tokens: MAX_OUTPUT_TOKENS,
           messages: [
             { role: 'system', content: systemInstruction },
             ...history.map((h) => ({ role: h.role, content: h.content })),
@@ -338,9 +340,11 @@ export async function POST(request: NextRequest) {
       }
 
       const data = (await res.json().catch(() => null)) as {
-        choices?: Array<{ message?: { content?: string } }>;
+        choices?: Array<{ message?: { content?: string }; finish_reason?: string }>;
       } | null;
-      const reply = data?.choices?.[0]?.message?.content?.trim();
+      const choice = data?.choices?.[0];
+      const reply = choice?.message?.content?.trim();
+      const truncated = choice?.finish_reason === 'length';
       if (!reply) {
         return NextResponse.json(
           {
@@ -358,6 +362,7 @@ export async function POST(request: NextRequest) {
         {
           success: true,
           reply,
+          truncated,
           mode: 'llm',
           providerConfigured: true,
           provider: 'openai',
@@ -401,12 +406,14 @@ export async function POST(request: NextRequest) {
       config: {
         systemInstruction,
         temperature: 0.4,
-        maxOutputTokens: 900,
+        maxOutputTokens: MAX_OUTPUT_TOKENS,
         abortSignal: controller.signal,
       },
     });
 
     const reply = response?.text?.trim();
+    const finishReason = response?.candidates?.[0]?.finishReason;
+    const truncated = finishReason === 'MAX_TOKENS';
     if (!reply) {
       return NextResponse.json(
         {
@@ -424,6 +431,7 @@ export async function POST(request: NextRequest) {
       {
         success: true,
         reply,
+        truncated,
         mode: 'llm',
         providerConfigured: true,
         provider: 'gemini',

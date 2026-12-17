@@ -1,10 +1,11 @@
 // src/app/(web)/pages/(more)/about/page.tsx
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
 
 export const metadata: Metadata = {
-    title: "About Us",
-    description: "Learn more about our platform, mission, and the team behind it.",
+    title: "Reviews & Learner Outcomes",
+    description: "Read how nursing students use QuizNurse to prepare for RN, LPN, ATI, HESI, and exit examinations.",
 };
 
 export default function AboutPage() {
@@ -153,13 +154,12 @@ export default function AboutPage() {
                     <p className="text-slate-600 dark:text-slate-300 mb-8">
                         Join thousands of students already using our platform to ace their exams.
                     </p>
-                    <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                        <Link
-                            href="/auth/register"
-                            className="px-6 py-3 rounded-xl bg-[#142B4A] hover:bg-[#0D9488] text-white font-semibold text-sm shadow-sm transition"
-                        >
-                            Get Started Free
-                        </Link>
+                    <div className="flex flex-col sm:flex-row gap-3 justify-center items-center">
+                        <LearnerDashboardCta
+                            variant="button"
+                            guestLabel="Start Your QuizNurse Journey"
+                            authenticatedLabel="Go to Learner Dashboard"
+                        />
                         <Link
                             href="/pages/contact-us"
                             className="px-6 py-3 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-sm hover:border-[#0D9488] hover:text-[#0D9488] transition"
