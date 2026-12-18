@@ -10,7 +10,11 @@ console.log('=== QUIZNURSE COMPREHENSIVE ENHANCEMENT REGRESSION SUITE ===');
 // Track A: Homepage Hero Alignment & Mobile Decorative Lines
 const homePage = readRel('src/app/page.tsx');
 assert.ok(homePage.includes('text-center sm:text-left'), 'Hero heading must be centered on mobile and left-aligned on sm+');
-assert.ok(homePage.includes('justify-center gap-2 pt-0.5 sm:justify-start'), 'Hero rating strip must be centered on mobile and left-aligned on sm+');
+assert.ok(
+  homePage.includes('justify-center gap-2 sm:justify-start') ||
+    homePage.includes('justify-center gap-2 pt-0.5 sm:justify-start'),
+  'Hero rating strip must be centered on mobile and left-aligned on sm+'
+);
 assert.ok(homePage.includes('h-px w-4 shrink-0 bg-brand-teal/70 sm:w-10'), 'Hero left decorative line must remain visible on mobile');
 assert.ok(homePage.includes('h-px w-4 shrink-0 bg-brand-teal/30 sm:w-5'), 'Hero right decorative line must remain visible on mobile');
 assert.ok(!homePage.includes('hidden h-px w-10'), 'Hero decorative lines must not be hidden on mobile');
