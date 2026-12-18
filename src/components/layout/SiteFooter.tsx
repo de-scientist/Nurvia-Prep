@@ -29,6 +29,7 @@ import {
 
 interface SiteFooterProps {
   compact?: boolean;
+  reserveFloatingSupportSpace?: boolean;
   copyrightText?: string;
   className?: string;
 }
@@ -74,6 +75,7 @@ function FooterLinkIcon({ icon }: { icon: PublicMoreIconKey }) {
 
 export function SiteFooter({
   compact = false,
+  reserveFloatingSupportSpace = false,
   copyrightText = FOOTER_COPYRIGHT,
   className,
 }: SiteFooterProps) {
@@ -88,7 +90,11 @@ export function SiteFooter({
       <div
         className={cn(
           "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5",
-          compact ? "pb-20 lg:pb-6" : "py-6"
+          compact
+            ? "pb-20 lg:pb-6"
+            : reserveFloatingSupportSpace
+              ? "py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] xl:pb-6"
+              : "py-6"
         )}
       >
         <div className="flex flex-col items-center gap-4 text-center">

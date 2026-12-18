@@ -72,7 +72,7 @@ export function PublicShell({ children, learnerSidebar = false }: PublicShellPro
       <div className="flex min-h-[100dvh] flex-col bg-background text-foreground">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <SiteFooter reserveFloatingSupportSpace={pathname === "/"} />
         <FloatingSupportButton />
       </div>
     </PublicShellPresenceProvider>
