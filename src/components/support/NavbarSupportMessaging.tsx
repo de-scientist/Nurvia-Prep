@@ -581,25 +581,25 @@ export function NavbarSupportMessaging({
           {/* Body Content: Conversational Thread, Switcher List, or Empty/Guest State */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[180px] max-h-[300px] bg-background/40">
             {!isAuthenticated ? (
-              <div className="py-5 px-2 text-center space-y-3">
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-[#F1F6F4] text-[#0A6265]">
-                  <Headphones className="h-5 w-5" />
+              <div className="py-3 px-2.5 text-center space-y-2">
+                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-xl bg-[#F1F6F4] text-[#0A6265]">
+                  <Headphones className="h-4 w-4" />
                 </div>
-                <div className="space-y-1">
+                <div className="space-y-0.5">
                   <p className="text-xs font-bold text-foreground">
-                    We&apos;re here to help
+                    Need help?
                   </p>
-                  <p className="text-[11px] text-foreground-secondary leading-relaxed max-w-xs mx-auto">
-                    Send your message above right away, or log in to view your ongoing support conversations and replies.
+                  <p className="text-[11px] text-foreground-secondary leading-snug max-w-xs mx-auto">
+                    Send us a message below or sign in to view your conversations.
                   </p>
                 </div>
                 <Link
                   href={currentReturnHref}
                   onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-4 py-2 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-3.5 py-1.5 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
                 >
                   <LogIn className="h-3.5 w-3.5" />
-                  <span>Log In to View Past Conversations</span>
+                  <span>Sign In</span>
                 </Link>
               </div>
             ) : isLoading && allMessages.length === 0 ? (
@@ -622,16 +622,16 @@ export function NavbarSupportMessaging({
             ) : allMessages.length === 0 ? (
               <div
                 data-testid="support-empty-state"
-                className="py-6 px-3 text-center space-y-2 rounded-xl border border-dashed border-[#0A6265]/25 bg-[#F1F6F4]/60 dark:bg-teal-950/20"
+                className="py-4 px-3 text-center space-y-1.5 rounded-xl border border-dashed border-[#0A6265]/25 bg-[#F1F6F4]/60 dark:bg-teal-950/20"
               >
-                <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-[#D6E9E3] text-[#0A6265]">
-                  <Inbox className="h-5 w-5" />
+                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full bg-[#D6E9E3] text-[#0A6265]">
+                  <Inbox className="h-4 w-4" />
                 </div>
                 <p className="text-xs font-bold text-[#193B42] dark:text-teal-200">
-                  Welcome to QuizNurse Support
+                  Need help?
                 </p>
-                <p className="text-[11px] text-foreground-secondary max-w-xs mx-auto leading-relaxed">
-                  You don&apos;t have any conversations yet. Type your message in the box above and send it whenever you need help.
+                <p className="text-[11px] text-foreground-secondary max-w-xs mx-auto leading-snug">
+                  No conversations yet. Send a message below to start chatting with QuizNurse Support.
                 </p>
               </div>
             ) : visibleMessages.length === 0 ? (

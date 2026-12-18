@@ -3,6 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Send, MessageSquarePlus, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import {
+  SupportComposerStatus,
+  SupportSendButton,
+} from "@/components/support/SupportChatShared";
+import {
   submitSupportIssue,
   type SupportMessageItem,
 } from "@/lib/services/auth/supportService";
@@ -154,35 +158,38 @@ export default function HeedReplyBox({
     }
   };
 
-  // Reply composer (active conversation thread)
+  // Reply composer (active conversation thread — unified with NavbarSupportMessaging)
   if (parent) {
     return (
-      <form onSubmit={handleSend} className="space-y-2.5">
-        <div className="space-y-1">
-          <span className="block text-[11px] font-semibold text-foreground-secondary">
-            Quick issue options (click to insert into your message)
+      <form onSubmit={handleSend} className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold text-foreground-secondary">
+            Reply to conversation
           </span>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Support issue options">
-            {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                type="button"
-                disabled={isSending}
-                onClick={() => selectIssueCategory(c)}
-                aria-pressed={category === c}
-                className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold transition ${
-                  category === c
-                    ? "border-[#0A6265] bg-[#0A6265] text-white"
-                    : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
-                }`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
+          <span className="text-[10px] font-medium text-foreground-muted">
+            Enter to send · Shift+Enter for new line
+          </span>
         </div>
-        <div className="flex flex-col sm:flex-row sm:items-end gap-2">
-          <div className="w-full flex-1">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Support issue options">
+          {CATEGORIES.map((c) => (
+            <button
+              key={c}
+              type="button"
+              disabled={isSending}
+              onClick={() => selectIssueCategory(c)}
+              aria-pressed={category === c}
+              className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold transition ${
+                category === c
+                  ? "border-[#0A6265] bg-[#0A6265] text-white"
+                  : "border-border bg-background text-foreground-secondary hover:border-[#0A6265]/50 hover:text-foreground"
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-end gap-2">
+          <div className="w-full flex-1 min-w-0">
             <label htmlFor="heed-reply-message" className="sr-only">
               Reply message
             </label>
@@ -197,39 +204,17 @@ export default function HeedReplyBox({
                 if (messageError) setMessageError("");
               }}
               onKeyDown={onKeyDown}
-              placeholder="Type a reply..."
-              className="w-full min-h-[48px] max-h-44 resize-none rounded-xl border border-border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none transition focus:border-[#0A6265] focus:ring-2 focus:ring-[#0A6265]/25 disabled:opacity-60"
+              placeholder="Write a message to support (min 10 chars)…"
+              className="w-full min-h-[44px] max-h-40 resize-none rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground outline-none transition focus:border-[#0A6265] focus:ring-2 focus:ring-[#0A6265]/25 disabled:opacity-60"
             />
           </div>
-          <button
-            type="submit"
-            disabled={isSending || text.trim().length === 0}
-            aria-label="Send reply"
-            className="inline-flex h-11 w-full sm:w-auto shrink-0 items-center justify-center gap-2 rounded-xl bg-[#0A6265] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#193B42] disabled:opacity-50"
-          >
-            {isSending ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Sending...</span>
-              </>
-            ) : (
-              <>
-                <Send className="h-4 w-4" />
-                <span>Send</span>
-              </>
-            )}
-          </button>
+          <SupportSendButton submitting={isSending} />
         </div>
-        {(error || messageError) && (
-          <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
-            {messageError || error}
-          </p>
-        )}
-        {success && (
-          <p role="status" className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
-            {success}
-          </p>
-        )}
+        <SupportComposerStatus
+          error={messageError || error || null}
+          success={success || null}
+          onRetry={error ? () => void handleSend() : undefined}
+        />
       </form>
     );
   }

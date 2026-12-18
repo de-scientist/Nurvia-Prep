@@ -220,25 +220,25 @@ export default function RelativeHeedMessagesPage() {
           </Link>
         </div>
 
-        {/* QuizNurse Branded Header */}
-        <div className="rounded-2xl border border-[#0A6265]/30 bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/60 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-5 py-4 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        {/* QuizNurse Branded Compact Header */}
+        <div className="rounded-2xl border border-[#0A6265]/30 bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/60 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-4 py-3 shadow-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div>
-            <h1 className="font-brand text-xl sm:text-2xl font-extrabold text-foreground">
-              QuizNurse Support Inbox
+            <h1 className="font-brand text-lg sm:text-xl font-extrabold text-foreground">
+              QuizNurse Support
             </h1>
-            <p className="text-xs sm:text-sm text-foreground-secondary">
-              Direct messaging with the QuizNurse Support team
+            <p className="text-xs text-foreground-secondary">
+              Direct messaging with our support team
             </p>
           </div>
           {isAuthenticated && (
             <div className="flex items-center gap-2">
               {unreadIds.length > 0 ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A6265] px-3 py-1 text-xs font-bold text-white">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0A6265] px-2.5 py-0.5 text-[11px] font-bold text-white">
                   <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                  {unreadIds.length} unread conversation{unreadIds.length === 1 ? "" : "s"}
+                  {unreadIds.length} unread
                 </span>
               ) : (
-                <span className="inline-flex items-center rounded-full bg-[#D6E9E3]/80 dark:bg-slate-800 px-3 py-1 text-xs font-semibold text-[#193B42] dark:text-teal-200">
+                <span className="inline-flex items-center rounded-full bg-[#D6E9E3]/80 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-[#193B42] dark:text-teal-200">
                   {counts.All > 0 ? "All caught up" : "Ready to assist"}
                 </span>
               )}
@@ -248,27 +248,27 @@ export default function RelativeHeedMessagesPage() {
 
         {/* Guest Authentication Gate */}
         {!authChecking && !isAuthenticated ? (
-          <div className="rounded-2xl border border-border bg-surface p-8 text-center space-y-4 shadow-xs">
-            <Inbox className="mx-auto h-10 w-10 text-[#0A6265]" />
+          <div className="rounded-2xl border border-border bg-surface p-5 text-center space-y-3 shadow-xs">
+            <Inbox className="mx-auto h-8 w-8 text-[#0A6265]" />
             <div className="space-y-1">
-              <h2 className="font-brand text-lg font-bold text-foreground">
-                Sign In to Access Your Support Inbox
+              <h2 className="font-brand text-base font-bold text-foreground">
+                Need help?
               </h2>
-              <p className="text-xs sm:text-sm text-foreground-secondary max-w-md mx-auto">
-                To protect learner privacy, viewing past support conversations and replies requires signing in to your QuizNurse account.
+              <p className="text-xs text-foreground-secondary max-w-md mx-auto">
+                Send us a message or sign in to view your conversations.
               </p>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
               <Link
                 href={`/sign-in?returnTo=${encodeURIComponent("/pages/heed/relative")}`}
-                className="inline-flex items-center gap-2 rounded-xl bg-[#0A6265] hover:bg-[#193B42] px-5 py-2.5 text-xs font-bold text-white shadow-xs transition"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] px-4 py-2 text-xs font-bold text-white shadow-xs transition"
               >
-                <LogIn className="h-4 w-4" />
-                <span>Sign In to View Inbox</span>
+                <LogIn className="h-3.5 w-3.5" />
+                <span>Sign In</span>
               </Link>
               <Link
                 href="/auth/support"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-background px-5 py-2.5 text-xs font-semibold text-foreground hover:bg-surface-muted transition"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted transition"
               >
                 <span>Submit Guest Inquiry</span>
               </Link>
@@ -601,10 +601,10 @@ export default function RelativeHeedMessagesPage() {
                   )}
                 </section>
 
-                {/* Right Column: Active Conversational Thread + Always-Available Composer */}
+                {/* Right Column: Active Conversational Thread + Bottom-Docked Composer */}
                 <section
                   aria-label="Active support conversation"
-                  className={`rounded-2xl border border-border bg-surface shadow-xs flex flex-col overflow-hidden ${
+                  className={`rounded-2xl border border-border bg-surface shadow-xs flex flex-col overflow-hidden h-[min(640px,calc(100dvh-13rem))] min-h-[420px] ${
                     !mobileShowThread && activeConversation ? "hidden lg:flex" : "flex"
                   }`}
                 >
@@ -755,7 +755,7 @@ export default function RelativeHeedMessagesPage() {
                       {/* Chronological Conversation Bubbles (renders data-testid="heed-learner-message" & data-testid="heed-support-response") */}
                       <div
                         data-testid="heed-chat-thread"
-                        className="flex-1 p-4 sm:p-5 bg-background/40 max-h-[460px] overflow-y-auto"
+                        className="flex-1 min-h-0 p-4 sm:p-5 bg-background/40 overflow-y-auto"
                       >
                         <SupportChatThread
                           conversation={activeConversation}
@@ -766,8 +766,8 @@ export default function RelativeHeedMessagesPage() {
                         />
                       </div>
 
-                      {/* Reply Composer */}
-                      <div className="border-t border-border bg-surface p-3.5 sm:p-4">
+                      {/* Bottom-Docked Reply Composer */}
+                      <div className="border-t border-border bg-surface p-3 sm:p-3.5 shrink-0">
                         <HeedReplyBox
                           parent={activeConversation}
                           onSent={(text, sentAt) => {
