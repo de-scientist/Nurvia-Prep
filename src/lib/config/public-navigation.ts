@@ -50,14 +50,13 @@ export interface PublicMoreLink {
 
 /**
  * Authoritative primary navigation items for the shared QuizNurse public navbar.
- * Matches the standardized HESI A2 public navigation order and destinations.
+ * Scoped strictly to public top-level destinations (Care Plans and Mark K. remain
+ * in the authenticated LearnerShell sidebar).
  */
 export const PUBLIC_NAV_ITEMS: PublicNavItem[] = [
   { name: "Home", href: ROUTES.home, icon: "home" },
   { name: "Exams", href: ROUTES.exams, icon: "exams" },
   { name: "Study", href: ROUTES.study, icon: "study" },
-  { name: "Care Plans", href: ROUTES.carePlans, icon: "care-plans" },
-  { name: "Mark K.", href: ROUTES.markK, icon: "mark-k" },
   { name: "FAQ", href: ROUTES.faq, icon: "faq" },
   { name: "NCLEX", href: ROUTES.nclexExternal, icon: "nclex", external: true },
   { name: "ATI TEAS", href: ROUTES.teas, icon: "ati-teas" },

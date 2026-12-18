@@ -6,14 +6,12 @@ import test from "node:test";
 const ROOT = process.cwd();
 const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-test("1. Centralized public navigation config defines approved 9 items with icons and More links", () => {
+test("1. Centralized public navigation config defines approved 7 scoped items with icons and More links", () => {
   const config = read("src/lib/config/public-navigation.ts");
   const expectedItems = [
     "Home",
     "Exams",
     "Study",
-    "Care Plans",
-    "Mark K.",
     "FAQ",
     "NCLEX",
     "ATI TEAS",

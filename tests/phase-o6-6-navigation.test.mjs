@@ -76,8 +76,8 @@ describe("Phase O6.6 — More Dropdown Navigation De-duplication", () => {
     assert.equal(filtered[0].href, "/pages/contact-us");
   });
 
-  it("preserves all 14 legitimate unique More entries, keeps 9 primary nav items, and keeps 15 footer links", () => {
-    assert.equal(PUBLIC_NAV_ITEMS.length, 9, "Primary nav items must remain unchanged (9 items)");
+  it("preserves all 14 legitimate unique More entries, keeps 7 scoped primary nav items, and keeps 15 footer links", () => {
+    assert.equal(PUBLIC_NAV_ITEMS.length, 7, "Primary nav items must contain the 7 scoped public items (Care Plans and Mark K. are learner-sidebar only)");
     assert.equal(FOOTER_LINKS.length, 15, "Authoritative FOOTER_LINKS must retain all 15 approved links");
     assert.equal(
       PUBLIC_MORE_LINKS.length,

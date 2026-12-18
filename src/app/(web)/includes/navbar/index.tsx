@@ -169,6 +169,7 @@ export default function Navbar() {
   useEffect(() => {
     setActiveDropdown(null);
     setMobileMenuOpen(false);
+    setMobileMoreOpen(false);
   }, [pathname]);
 
   useEffect(() => {
@@ -330,7 +331,7 @@ export default function Navbar() {
 
               {activeDropdown === "more" && (
                 <div className="absolute right-0 top-full pt-2 z-50">
-                  <div className="w-72 max-w-[calc(100vw-2rem)] max-h-[420px] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
+                  <div className="w-72 max-w-[calc(100vw-2rem)] max-h-[min(420px,calc(100dvh-6rem))] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
                     <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       Platform &amp; Resources
                     </div>
@@ -457,7 +458,7 @@ export default function Navbar() {
 
                 {activeDropdown === "account" && (
                   <div className="absolute right-0 top-full pt-2 z-50">
-                    <div className="w-64 max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
+                    <div className="w-64 max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#111C2E] p-2 shadow-xl">
                       <div className="px-3 py-2 border-b border-slate-100 dark:border-slate-800">
                         <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
                           {displayName}
@@ -570,7 +571,7 @@ export default function Navbar() {
             onClick={() => setMobileMenuOpen(false)}
           />
 
-          <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 p-5 shadow-2xl flex flex-col justify-between overflow-y-auto">
+          <div className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-xs max-h-[100dvh] bg-white dark:bg-[#0F172A] border-l border-slate-200 dark:border-slate-800 p-5 shadow-2xl flex flex-col justify-between overflow-y-auto overscroll-contain">
             <div className="space-y-5">
               <div className="flex items-center justify-between pb-3.5 border-b border-slate-200 dark:border-slate-800">
                 <QuizNurseLogo size="sm" variant="full" />
