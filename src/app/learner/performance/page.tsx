@@ -23,6 +23,8 @@ import { ScoreProgressionChart } from "@/components/analytics/ScoreProgressionCh
 import { CategoryPerformanceChart } from "@/components/analytics/CategoryPerformanceChart";
 import { AnswerBreakdownChart } from "@/components/analytics/AnswerBreakdownChart";
 import { AttemptHistoryChart } from "@/components/analytics/AttemptHistoryChart";
+import { AttemptYearSeasonFilters } from "@/components/analytics/AttemptYearSeasonFilters";
+import { useAttemptYearSeasonFilters } from "@/hooks/useAttemptYearSeasonFilters";
 import {
   Award,
   BarChart3,
@@ -40,58 +42,98 @@ export default function PerformancePage() {
   const [historySubjectFilter, setHistorySubjectFilter] = React.useState<string>("All");
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
+  const perfSeqRef = React.useRef(0);
+  const resolvedPathwaysRef = React.useRef<PerformancePathway[] | null>(null);
+
+  const {
+    selectedYear,
+    selectedSeason,
+    availability,
+    filtersLoading,
+    filtersError,
+    applyFilterMetadata,
+    ensureAvailabilityLoaded,
+    handleYearChange,
+    handleSeasonChange,
+    clearFilters,
+  } = useAttemptYearSeasonFilters();
 
   React.useEffect(() => {
     if (authStatus === "loading") return;
     let active = true;
+    const seq = ++perfSeqRef.current;
 
     async function loadPerformanceAndPathway() {
       setLoading(true);
       setError(null);
 
-      // 1. Resolve authoritative entitlements strictly from backend subscription status
-      let resolvedPathways: PerformancePathway[] = [];
-      if (authStatus === "authenticated") {
+      // 1. Resolve authoritative entitlements strictly from backend subscription status (once per auth session)
+      let resolvedPathways: PerformancePathway[] = resolvedPathwaysRef.current ?? [];
+      if (authStatus === "authenticated" && resolvedPathwaysRef.current === null) {
         try {
           const subStatus = await fetchSubscriptionStatus();
           resolvedPathways = extractEntitledPathwaysFromStatus(subStatus);
+          resolvedPathwaysRef.current = resolvedPathways;
         } catch {
           // On transient failure, fall back to server-filtered attempts response
         }
       }
 
-      if (!active) return;
+      if (!active || seq !== perfSeqRef.current) return;
       setEntitledPathways(resolvedPathways);
 
+      const queryParams = new URLSearchParams({
+        fetchAll: "true",
+        entitlementAware: "true",
+      });
+      if (selectedYear) queryParams.set("academicYear", selectedYear);
+      if (selectedSeason) queryParams.set("season", selectedSeason);
+
       try {
-        const res = await fetch("/api/attempts/history?fetchAll=true&entitlementAware=true", {
+        const res = await fetch(`/api/attempts/history?${queryParams.toString()}`, {
           cache: "no-store",
         });
         const json = await res.json().catch(() => ({}));
-        if (!active) return;
+        if (!active || seq !== perfSeqRef.current) return;
+        if (json?.filterMetadata) {
+          applyFilterMetadata(json.filterMetadata);
+        } else {
+          void ensureAvailabilityLoaded();
+        }
         if (res.ok && json?.success) {
           setAttempts(Array.isArray(json.data) ? json.data : []);
         } else {
           setError(json?.message || "Unable to load saved performance records.");
         }
       } catch {
-        if (!active) return;
-        const response = await nurviaApi.getAttemptHistory({ fetchAll: true });
-        if (!active) return;
+        if (!active || seq !== perfSeqRef.current) return;
+        const response = await nurviaApi.getAttemptHistory({
+          fetchAll: true,
+          ...(selectedYear ? { academicYear: selectedYear } : {}),
+          ...(selectedSeason ? { season: selectedSeason } : {}),
+        });
+        if (!active || seq !== perfSeqRef.current) return;
+        if (response.filterMetadata) {
+          applyFilterMetadata(response.filterMetadata);
+        } else {
+          void ensureAvailabilityLoaded();
+        }
         if (response.success) {
           setAttempts(response.data || []);
         } else {
           setError(response.message || "Unable to load saved performance records.");
         }
       }
-      setLoading(false);
+      if (active && seq === perfSeqRef.current) {
+        setLoading(false);
+      }
     }
 
     void loadPerformanceAndPathway();
     return () => {
       active = false;
     };
-  }, [authStatus]);
+  }, [authStatus, selectedYear, selectedSeason, applyFilterMetadata, ensureAvailabilityLoaded]);
 
   const filteredAttempts = React.useMemo(
     () => filterAttemptsByEntitlements(attempts, entitledPathways),
@@ -236,6 +278,18 @@ export default function PerformancePage() {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <AttemptYearSeasonFilters
+                    academicYear={selectedYear}
+                    season={selectedSeason}
+                    availability={availability}
+                    loading={filtersLoading}
+                    error={filtersError}
+                    onChangeYear={handleYearChange}
+                    onChangeSeason={handleSeasonChange}
+                    onClearAll={clearFilters}
+                    idPrefix="performance"
+                  />
+
                   <div className="inline-flex rounded-lg border border-border bg-surface p-0.5 text-xs">
                     {(["All", "Completed", "InProgress"] as const).map((statusOpt) => (
                       <button
@@ -277,17 +331,35 @@ export default function PerformancePage() {
                 </Card>
               ) : attemptHistoryList.length === 0 ? (
                 <Card className="p-6 text-center space-y-2">
-                  <p className="font-semibold text-sm text-foreground">No attempt history recorded yet.</p>
-                  <p className="text-xs text-foreground-secondary">
-                    Start an examination in Exam Mode or Tutor Mode to build your performance history.
-                  </p>
-                  <div className="pt-1">
-                    <Link href="/learner/exams">
-                      <Button size="sm" className="bg-[#0A6265] hover:bg-[#193B42] text-white text-xs">
-                        Browse Examinations
-                      </Button>
-                    </Link>
-                  </div>
+                  {selectedYear || selectedSeason ? (
+                    <>
+                      <p className="font-semibold text-sm text-foreground">
+                        No attempts match the selected year or season filters.
+                      </p>
+                      <p className="text-xs text-foreground-secondary">
+                        Clear the year or season filter to view all recorded attempts.
+                      </p>
+                      <div className="pt-1">
+                        <Button type="button" size="sm" variant="outline" onClick={clearFilters}>
+                          Clear Filters
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-semibold text-sm text-foreground">No attempt history recorded yet.</p>
+                      <p className="text-xs text-foreground-secondary">
+                        Start an examination in Exam Mode or Tutor Mode to build your performance history.
+                      </p>
+                      <div className="pt-1">
+                        <Link href="/learner/exams">
+                          <Button size="sm" className="bg-[#0A6265] hover:bg-[#193B42] text-white text-xs">
+                            Browse Examinations
+                          </Button>
+                        </Link>
+                      </div>
+                    </>
+                  )}
                 </Card>
               ) : (
                 <div className="space-y-2.5">

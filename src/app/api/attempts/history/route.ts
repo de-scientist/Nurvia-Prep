@@ -13,6 +13,11 @@ import {
   lexmaCastoRequest,
 } from '@/lib/lexmacasto/client';
 import { buildStrataEndpointPath } from '@/lib/lexmacasto/contracts';
+import { getAuthorizedStudyLibraryIndex } from '@/lib/lexmacasto/study-library-index';
+import {
+  extractYearSeasonAvailabilityFromRecords,
+  filterAttemptsByYearAndSeason,
+} from '@/lib/study-library/year-season-filters';
 import { verifyLearnerEntitlement } from '@/lib/subscriptions/entitlement-service';
 import {
   extractEntitledPathwaysFromStatus,
@@ -50,11 +55,34 @@ interface LexmaCastoExamResultRaw {
   totalAnswered?: number;
   totalCorrect?: number;
   totalWrong?: number;
+  academicYear?: string | number;
+  year?: string | number;
+  season?: string;
+  term?: string;
   examDetail?: {
     allowReview?: boolean;
+    academicYear?: string | number;
+    year?: string | number;
+    season?: string;
+    term?: string;
     [key: string]: unknown;
   } | null;
   [key: string]: unknown;
+}
+
+function parseAcademicYearValue(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isFinite(raw) && raw >= 1900 && raw <= 2100) {
+    return raw;
+  }
+  if (typeof raw === 'string' && /^\d{4}$/.test(raw.trim())) {
+    const num = Number(raw.trim());
+    if (num >= 1900 && num <= 2100) return num;
+  }
+  return null;
+}
+
+function parseSeasonValue(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim() ? raw.trim() : null;
 }
 
 function mapLexmaCastoResultToAttemptSummary(
@@ -156,6 +184,17 @@ function mapLexmaCastoResultToAttemptSummary(
         inferredDelivery === 'Both' ||
         inferredDelivery === 'All';
 
+  const academicYear =
+    parseAcademicYearValue(item.academicYear) ??
+    parseAcademicYearValue(item.year) ??
+    parseAcademicYearValue(item.examDetail?.academicYear) ??
+    parseAcademicYearValue(item.examDetail?.year);
+  const season =
+    parseSeasonValue(item.season) ??
+    parseSeasonValue(item.term) ??
+    parseSeasonValue(item.examDetail?.season) ??
+    parseSeasonValue(item.examDetail?.term);
+
   return {
     attemptId,
     examId,
@@ -188,6 +227,8 @@ function mapLexmaCastoResultToAttemptSummary(
     ...(typeof item.subjectName === 'string' && item.subjectName ? { subjectName: item.subjectName } : {}),
     ...(typeof item.topicName === 'string' && item.topicName ? { topicName: item.topicName } : {}),
     ...(typeof item.grade === 'string' && item.grade ? { grade: item.grade } : {}),
+    ...(academicYear !== null ? { academicYear } : {}),
+    ...(season ? { season } : {}),
   };
 }
 
@@ -204,6 +245,12 @@ export async function GET(request: NextRequest) {
     const pageParam = Number(request.nextUrl.searchParams.get('page') || '1');
     const perPageParam = Number(request.nextUrl.searchParams.get('perPage') || '50');
     const fetchAll = request.nextUrl.searchParams.get('fetchAll') === 'true';
+    const academicYearParam = (
+      request.nextUrl.searchParams.get('academicYear') ??
+      request.nextUrl.searchParams.get('year') ??
+      ''
+    ).trim();
+    const seasonParam = (request.nextUrl.searchParams.get('season') ?? '').trim();
 
     const startPage = Number.isInteger(pageParam) && pageParam >= 1 && pageParam <= 10_000 ? pageParam : 1;
     const perPage = Number.isInteger(perPageParam) && perPageParam >= 1 && perPageParam <= 100 ? perPageParam : 50;
@@ -373,11 +420,49 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Enrich attempts with authoritative year/season from backend examination index and extract availability
+    let filterMetadata: import('@/lib/api-types').YearSeasonAvailabilityDto | undefined;
+    try {
+      const index = await getAuthorizedStudyLibraryIndex(siteMeta, learner.session);
+      if (index.allAuthorizedExams.length > 0 || index.complete) {
+        filterMetadata = extractYearSeasonAvailabilityFromRecords(index.allAuthorizedExams);
+      }
+      finalAttempts = finalAttempts.map((attempt) => {
+        if (attempt.academicYear != null && attempt.season) {
+          return attempt;
+        }
+        const examRec = index.examsById.get(attempt.examId.trim().toLowerCase());
+        if (!examRec) return attempt;
+        const enrichedYear =
+          attempt.academicYear ??
+          parseAcademicYearValue(examRec.academicYear) ??
+          parseAcademicYearValue(examRec.year);
+        const enrichedSeason =
+          attempt.season ??
+          parseSeasonValue(examRec.season) ??
+          parseSeasonValue(examRec.term);
+        return {
+          ...attempt,
+          ...(enrichedYear !== null ? { academicYear: enrichedYear } : {}),
+          ...(enrichedSeason ? { season: enrichedSeason } : {}),
+        };
+      });
+    } catch {
+      // Preserve attempt history if curriculum index enrichment is temporarily unavailable
+    }
+
+    const filteredAttempts = filterAttemptsByYearAndSeason(
+      finalAttempts,
+      academicYearParam,
+      seasonParam
+    );
+
     return NextResponse.json(
       {
         success: true,
         message: 'OK',
-        data: finalAttempts,
+        data: filteredAttempts,
+        ...(filterMetadata ? { filterMetadata } : {}),
       },
       { headers: NO_STORE_HEADERS }
     );

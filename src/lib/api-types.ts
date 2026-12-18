@@ -251,10 +251,17 @@ export interface PagedResult<T> {
   hasPreviousPage: boolean;
 }
 
+export interface YearSeasonAvailabilityDto {
+  academicYears: number[];
+  seasons: string[];
+  seasonsByYear?: Record<string, string[]>;
+}
+
 export interface ApiResponse<T> {
   success: boolean;
   message: string;
   data?: T;
+  filterMetadata?: YearSeasonAvailabilityDto;
   errorCode?: string;
   errors?: string[];
   statusCode?: number;
@@ -603,6 +610,8 @@ export interface ExamAttemptSummaryDto {
   subjectName?: string;
   topicName?: string;
   grade?: string;
+  academicYear?: number | null;
+  season?: string | null;
 }
 
 export interface UserProfileDto {

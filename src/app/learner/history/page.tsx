@@ -9,12 +9,16 @@ import { Badge } from "@/components/ui/badge";
 import { RotateCcw, Play, FileBarChart, Lock, Sparkles } from "lucide-react";
 import { nurviaApi } from "@/lib/api-client";
 import { ExamAttemptSummaryDto } from "@/lib/api-types";
+import { AttemptYearSeasonFilters } from "@/components/analytics/AttemptYearSeasonFilters";
+import { useAttemptYearSeasonFilters } from "@/hooks/useAttemptYearSeasonFilters";
 
 interface DisplayAttempt {
   id: string;
   examId: string;
   title: string;
   pathway?: string;
+  academicYear?: number | null;
+  season?: string | null;
   date: string;
   score: string;
   mode: string;
@@ -28,12 +32,45 @@ export default function AttemptHistoryPage() {
   const [attempts, setAttempts] = React.useState<DisplayAttempt[]>([]);
   const [isLoading, setIsLoading] = React.useState<boolean>(false);
   const [loadFailed, setLoadFailed] = React.useState<boolean>(false);
+  const historySeqRef = React.useRef(0);
+
+  const {
+    selectedYear,
+    selectedSeason,
+    availability,
+    filtersLoading,
+    filtersError,
+    applyFilterMetadata,
+    ensureAvailabilityLoaded,
+    handleYearChange,
+    handleSeasonChange,
+    clearFilters,
+  } = useAttemptYearSeasonFilters();
 
   React.useEffect(() => {
+    let active = true;
+    const seq = ++historySeqRef.current;
+
     async function loadHistory() {
       try {
         setIsLoading(true);
-        const res = await nurviaApi.getAttemptHistory({ fetchAll: true });
+        setLoadFailed(false);
+        const res =
+          selectedYear || selectedSeason
+            ? await nurviaApi.getAttemptHistory({
+                fetchAll: true,
+                ...(selectedYear ? { academicYear: selectedYear } : {}),
+                ...(selectedSeason ? { season: selectedSeason } : {}),
+              })
+            : await nurviaApi.getAttemptHistory({ fetchAll: true });
+        if (!active || seq !== historySeqRef.current) return;
+
+        if (res.filterMetadata) {
+          applyFilterMetadata(res.filterMetadata);
+        } else {
+          void ensureAvailabilityLoaded();
+        }
+
         if (res.success && res.data) {
           setAttempts(
             res.data.map((a: ExamAttemptSummaryDto) => {
@@ -61,6 +98,8 @@ export default function AttemptHistoryPage() {
                 examId: a.examId,
                 title: a.examTitle,
                 pathway: pathwayLabel,
+                academicYear: a.academicYear ?? null,
+                season: a.season ?? null,
                 date: formattedDate,
                 score:
                   a.scorePercentage !== undefined && a.scorePercentage !== null
@@ -85,15 +124,22 @@ export default function AttemptHistoryPage() {
           setLoadFailed(true);
         }
       } catch (err) {
+        if (!active || seq !== historySeqRef.current) return;
         console.error("Failed to load attempt history", err);
         setLoadFailed(true);
+        void ensureAvailabilityLoaded();
       } finally {
-        setIsLoading(false);
+        if (active && seq === historySeqRef.current) {
+          setIsLoading(false);
+        }
       }
     }
 
-    loadHistory();
-  }, []);
+    void loadHistory();
+    return () => {
+      active = false;
+    };
+  }, [selectedYear, selectedSeason, applyFilterMetadata, ensureAvailabilityLoaded]);
 
   return (
     <LearnerShell>
@@ -114,6 +160,20 @@ export default function AttemptHistoryPage() {
               View Performance Analytics
             </Button>
           </Link>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <AttemptYearSeasonFilters
+            academicYear={selectedYear}
+            season={selectedSeason}
+            availability={availability}
+            loading={filtersLoading}
+            error={filtersError}
+            onChangeYear={handleYearChange}
+            onChangeSeason={handleSeasonChange}
+            onClearAll={clearFilters}
+            idPrefix="history"
+          />
         </div>
 
         <Card className="overflow-hidden">
@@ -139,9 +199,18 @@ export default function AttemptHistoryPage() {
                 ) : attempts.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-8 text-center text-foreground-muted">
-                      {loadFailed
-                        ? "Attempt history could not be loaded. Please try again later."
-                        : "No examination attempts recorded yet."}
+                      {loadFailed ? (
+                        "Attempt history could not be loaded. Please try again later."
+                      ) : selectedYear || selectedSeason ? (
+                        <div className="space-y-2">
+                          <p>No examination attempts match the selected year or season filters.</p>
+                          <Button type="button" variant="outline" size="sm" onClick={clearFilters}>
+                            Clear Filters
+                          </Button>
+                        </div>
+                      ) : (
+                        "No examination attempts recorded yet."
+                      )}
                     </td>
                   </tr>
                 ) : (
@@ -149,9 +218,17 @@ export default function AttemptHistoryPage() {
                     <tr key={a.id} className="hover:bg-surface-muted/50 transition-colors">
                       <td className="p-4">
                         <p className="font-semibold text-foreground">{a.title}</p>
-                        {a.pathway && (
-                          <span className="text-[11px] text-foreground-muted">{a.pathway}</span>
-                        )}
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                          {a.pathway && (
+                            <span className="text-[11px] text-foreground-muted">{a.pathway}</span>
+                          )}
+                          {a.academicYear && (
+                            <span className="text-[11px] text-foreground-muted">· {a.academicYear}</span>
+                          )}
+                          {a.season && (
+                            <span className="text-[11px] text-foreground-muted">· {a.season}</span>
+                          )}
+                        </div>
                       </td>
                       <td className="p-4 text-foreground-muted">{a.date}</td>
                       <td className="p-4">

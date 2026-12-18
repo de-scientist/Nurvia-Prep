@@ -1668,6 +1668,8 @@ export const nurviaApi = {
     fetchAll?: boolean;
     pathway?: string;
     status?: string;
+    academicYear?: string;
+    season?: string;
   }): Promise<ApiResponse<ExamAttemptSummaryDto[]>> {
     const fetchAll = params?.fetchAll !== undefined ? params.fetchAll : !params?.page;
     const query = buildQuery({
@@ -1676,6 +1678,8 @@ export const nurviaApi = {
       ...(fetchAll ? { fetchAll: 'true' } : {}),
       ...(params?.pathway ? { pathway: params.pathway } : {}),
       ...(params?.status ? { status: params.status } : {}),
+      ...(params?.academicYear ? { academicYear: params.academicYear } : {}),
+      ...(params?.season ? { season: params.season } : {}),
     });
     return request<ExamAttemptSummaryDto[]>(`/api/attempts/history${query ? `?${query}` : ''}`);
   },
