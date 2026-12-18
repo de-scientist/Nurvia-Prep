@@ -27,7 +27,7 @@ test('1. /api/system/backends requires authentication, staff role, and never exp
     'utf8'
   );
   assert.match(src, /getServerCastoSession/);
-  assert.match(src, /STAFF_ROLES\.has\(user\.role\)/);
+  assert.match(src, /STAFF_ROLES\.has\(user\.role(?:\.toLowerCase\(\))?\)/);
   assert.match(src, /status:\s*401/);
   assert.match(src, /status:\s*403/);
   assert.match(src, /Cache-Control.*no-store/);

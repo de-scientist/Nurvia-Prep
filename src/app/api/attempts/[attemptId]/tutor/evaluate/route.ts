@@ -102,6 +102,17 @@ export async function POST(
 
   const questionId = body.questionId.trim();
 
+  if (learner.emailVerified === false) {
+    return NextResponse.json(
+      {
+        success: false,
+        message: 'Email verification is required to evaluate Tutor answers.',
+        errorCode: 'UNVERIFIED_EMAIL',
+      },
+      { status: 403, headers: NO_STORE_HEADERS }
+    );
+  }
+
   let isSubscribed = true;
   if (!isTerminal) {
     const entitlement = await verifyLearnerEntitlement({

@@ -56,11 +56,6 @@ async function forwardToBackend(
     if (castoLine) headers["x-casto-line"] = castoLine;
     if (castoBadge) headers["x-casto-badge"] = castoBadge;
 
-    console.log("🔐 Forwarded session headers:", {
-      "x-casto-line": castoLine ?? "NONE",
-      "x-casto-badge": castoBadge ?? "NONE",
-    });
-
     const backendResponse = await fetch(url, {
       method,
       headers,
@@ -71,8 +66,6 @@ async function forwardToBackend(
       await backendResponse.json().catch(() => ({
         error: "Failed to Parse Backend Response ⚓",
       }));
-
-    console.log("📌 Backend Response Body : ", responseBody);
 
     return NextResponse.json(responseBody, {
       status: backendResponse.status,

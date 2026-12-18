@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
       : (currentUserRes.data as LexmaCastoAuthUserRaw);
   const user = sanitizeAuthUser(rawUser);
 
-  if (!user || !STAFF_ROLES.has(user.role)) {
+  if (!user || !STAFF_ROLES.has(user.role.toLowerCase())) {
     return NextResponse.json(
       {
         success: false,
