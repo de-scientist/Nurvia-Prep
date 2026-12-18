@@ -17,17 +17,16 @@ import {
   formatTime,
 } from "@/app/(web)/pages/heed/partials/heedFormat";
 import { cn } from "@/lib/utils";
+import type {
+  PendingSupportMessage,
+  SupportSessionReply,
+} from "@/lib/support/supportConversationStore";
 
 export const SUPPORT_CATEGORIES = SUPPORT_ISSUE_OPTIONS;
 
 export type SupportFilterTab = "All" | "Unread" | "Later" | "Starred";
 
-export type SupportSessionReply = {
-  id: number;
-  parentGuidId: string;
-  text: string;
-  sentAt: string;
-};
+export type { PendingSupportMessage, SupportSessionReply };
 
 export function formatShortDate(dateStr?: string | null): string {
   if (!dateStr) return "—";
@@ -138,6 +137,8 @@ export function SupportStatusBadge({ status }: { status?: string | null }) {
 interface SupportChatThreadProps {
   conversation: HeedMessageItem;
   sessionReplies?: SupportSessionReply[];
+  pendingMessage?: PendingSupportMessage | null;
+  isGuestThread?: boolean;
   compact?: boolean;
   /** Optional test ID prefix: "support" (popover) or "heed" (full inbox) */
   testIdVariant?: "support" | "heed";
@@ -146,9 +147,43 @@ interface SupportChatThreadProps {
   className?: string;
 }
 
+export function SupportPendingBubble({
+  text,
+  compact = false,
+}: {
+  text: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className="flex justify-end" data-testid="support-pending-bubble">
+      <div className={cn(compact ? "max-w-[85%]" : "max-w-[85%] md:max-w-[75%]")}>
+        <p className="mb-1 mr-2 text-right text-[10px] font-bold uppercase tracking-wide text-foreground-muted">
+          You
+        </p>
+        <div
+          className={cn(
+            "rounded-2xl rounded-tr-sm bg-[#0A6265]/80 text-white shadow-xs",
+            compact ? "px-3.5 py-2.5" : "px-4 py-3"
+          )}
+        >
+          <p className={cn("whitespace-pre-wrap break-words leading-relaxed", compact ? "text-xs" : "text-sm")}>
+            {text}
+          </p>
+          <div className="mt-1.5 flex items-center justify-end gap-1 text-[10px] text-teal-100">
+            <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+            <span>Sending…</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function SupportChatThread({
   conversation,
   sessionReplies = [],
+  pendingMessage = null,
+  isGuestThread = false,
   compact = false,
   testIdVariant = "support",
   learnerBubbleTestId,
@@ -164,14 +199,14 @@ export function SupportChatThread({
   const uniqueReplies = React.useMemo(() => {
     const seen = new Set<string>();
     return sessionReplies.filter((r) => {
-      const key = `${r.id}:${r.text}`;
+      const key = r.guidId ? `guid:${r.guidId}` : `${r.id}:${r.text}`;
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
     });
   }, [sessionReplies]);
 
-  // Auto-scroll on conversation switch, user-sent reply, or when already near the bottom
+  // Auto-scroll on conversation switch, user-sent reply, pending send, or when already near the bottom
   React.useEffect(() => {
     const switchedConversation = prevConvKeyRef.current !== convKey;
     const addedReply = uniqueReplies.length > prevRepliesLenRef.current;
@@ -186,12 +221,12 @@ export function SupportChatThread({
         ? scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight < 80
         : true;
 
-      if (switchedConversation || addedReply || isNearBottom) {
+      if (switchedConversation || addedReply || Boolean(pendingMessage) || isNearBottom) {
         bottomEl.scrollIntoView({ behavior: switchedConversation ? "auto" : "smooth", block: "end" });
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [convKey, conversation.response, uniqueReplies.length]);
+  }, [convKey, conversation.response, uniqueReplies.length, pendingMessage]);
 
   const learnerTestId =
     learnerBubbleTestId ??
@@ -285,7 +320,9 @@ export function SupportChatThread({
           </div>
           <div className="rounded-2xl rounded-tl-sm border border-dashed border-border bg-surface px-3.5 py-2">
             <p className="text-[11px] text-foreground-secondary">
-              QuizNurse Support is reviewing your message and will reply here shortly.
+              {isGuestThread
+                ? "Your inquiry has been received by QuizNurse Support. Our team will follow up via the email you provided. Sign in to track replies in your inbox."
+                : "QuizNurse Support is reviewing your message and will reply here shortly."}
             </p>
           </div>
         </div>
@@ -293,7 +330,7 @@ export function SupportChatThread({
 
       {/* Confirmed Session Replies */}
       {uniqueReplies.map((r) => (
-        <div key={r.id} className="flex justify-end">
+        <div key={r.guidId || r.id} className="flex justify-end">
           <div className={cn(compact ? "max-w-[85%]" : "max-w-[85%] md:max-w-[75%]")}>
             <p className="mb-1 mr-2 text-right text-[10px] font-bold uppercase tracking-wide text-foreground-muted">
               You
@@ -315,6 +352,10 @@ export function SupportChatThread({
           </div>
         </div>
       ))}
+
+      {pendingMessage && pendingMessage.parentGuidId === convKey && (
+        <SupportPendingBubble text={pendingMessage.text} compact={compact} />
+      )}
 
       <div ref={threadBottomRef} />
     </div>
