@@ -21,6 +21,7 @@ import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import { compareExamsChronologically } from "@/lib/utils/exams/compareExams";
 import { TableSkeleton } from "@/components/shared/feedback";
 import { computePerformanceSummary } from "@/lib/analytics/performance-analytics";
+import { selectLatestIncompleteAttempt } from "@/lib/attempts/attempt-selection";
 import { getPersonalizedGreeting } from "@/lib/greeting-utils";
 import {
   Sparkles,
@@ -104,7 +105,10 @@ export default function LearnerDashboardPage() {
     ["Graded", "Submitted"].includes(attempt.status));
   const perfSummary = React.useMemo(() => computePerformanceSummary(attempts), [attempts]);
   const averageScore = perfSummary.averageScore !== null ? Math.round(perfSummary.averageScore) : null;
-  const activeAttempts = attempts.filter((attempt) => attempt.status === "InProgress");
+  const latestIncompleteAttempt = React.useMemo(
+    () => selectLatestIncompleteAttempt(attempts),
+    [attempts]
+  );
   const totalEligibleExams = summaryData?.totalPublishedStudySets ?? 0;
 
   const isAuthoritativeActive =
@@ -145,22 +149,48 @@ export default function LearnerDashboardPage() {
                 Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
               </p>
             </div>
-            {activeAttempts.length > 0 && (
-              <div className="w-full md:w-[min(22rem,42%)] md:shrink-0 space-y-2">
-                <h2 className="font-brand text-sm font-bold text-foreground">Continue an attempt</h2>
-                <div className="max-h-40 space-y-2 overflow-y-auto">
-                  {activeAttempts.map((attempt) => (
-                    <Card key={attempt.attemptId} className="flex items-center justify-between gap-3 p-3 sm:p-4">
-                      <div className="min-w-0">
-                        <h3 className="truncate text-sm font-semibold text-foreground">{attempt.examTitle}</h3>
-                        <p className="mt-1 text-[11px] text-foreground-muted">{attempt.totalQuestions} questions · Started {new Date(attempt.startedAtUtc).toLocaleDateString()}</p>
-                      </div>
-                      <Link href={`/exam-session?attemptId=${encodeURIComponent(attempt.attemptId)}`} className="shrink-0">
-                        <Button size="sm">Continue</Button>
-                      </Link>
-                    </Card>
-                  ))}
-                </div>
+            {latestIncompleteAttempt && (
+              <div className="w-full md:w-[min(24rem,44%)] md:shrink-0 space-y-2" data-testid="dashboard-active-attempt-card">
+                <h2 className="font-brand text-sm font-bold text-foreground">Continue your latest attempt</h2>
+                <Card className="flex items-center justify-between gap-3 border-brand-teal/40 bg-surface p-3 sm:p-4 shadow-xs">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+                        In Progress
+                      </span>
+                      {latestIncompleteAttempt.deliveryMode && (
+                        <span className="inline-flex items-center rounded-full border border-border bg-surface-muted px-2 py-0.5 text-[10px] font-semibold text-foreground-secondary">
+                          {latestIncompleteAttempt.deliveryMode} Mode
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="truncate text-sm font-semibold text-foreground">
+                      {latestIncompleteAttempt.examTitle}
+                    </h3>
+                    <p className="text-[11px] text-foreground-muted">
+                      {typeof latestIncompleteAttempt.totalAnswered === "number" &&
+                      latestIncompleteAttempt.totalQuestions > 0
+                        ? `${latestIncompleteAttempt.totalAnswered} of ${latestIncompleteAttempt.totalQuestions} answered`
+                        : latestIncompleteAttempt.totalQuestions > 0
+                          ? `${latestIncompleteAttempt.totalQuestions} questions`
+                          : "Attempt active"}
+                      {" · "}
+                      Last activity{" "}
+                      {new Date(
+                        latestIncompleteAttempt.lastActivityAtUtc ||
+                          latestIncompleteAttempt.startedAtUtc
+                      ).toLocaleDateString()}
+                    </p>
+                  </div>
+                  <Link
+                    href={`/exam-session?attemptId=${encodeURIComponent(latestIncompleteAttempt.attemptId)}&examId=${encodeURIComponent(latestIncompleteAttempt.examId)}`}
+                    className="shrink-0"
+                  >
+                    <Button size="sm" className="bg-[#0A6265] hover:bg-[#193B42] text-white">
+                      Continue
+                    </Button>
+                  </Link>
+                </Card>
               </div>
             )}
           </div>

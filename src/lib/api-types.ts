@@ -583,8 +583,10 @@ export interface ExamAttemptSummaryDto {
   examTitle: string;
   examCategory?: string;
   pathway?: NursingPathway | string;
+  deliveryMode?: 'Exam' | 'Tutor';
   status: string;
   startedAtUtc: string;
+  lastActivityAtUtc?: string;
   submittedAtUtc?: string;
   scorePercentage?: number;
   passingScorePercentage?: number | null;

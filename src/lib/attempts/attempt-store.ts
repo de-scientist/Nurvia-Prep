@@ -1026,14 +1026,19 @@ class AttemptStore {
       if (a.userId === userId) {
         const isCompleted = a.status === 'Submitted' || a.status === 'Graded';
         const reviewReleased = a.allowReview !== false;
+        const savedAnsweredCount = Object.values(a.savedResponses ?? {}).filter((r) =>
+          isResponseAnswered(r)
+        ).length;
         list.push({
           attemptId: a.attemptId,
           examId: a.examId,
           examTitle: a.examTitle,
           examCategory: a.examCategory,
           pathway: a.pathway,
+          deliveryMode: a.deliveryMode,
           status: a.status,
           startedAtUtc: a.startedAtUtc,
+          lastActivityAtUtc: a.submittedAtUtc ?? a.startedAtUtc,
           submittedAtUtc: a.submittedAtUtc,
           scorePercentage: a.result?.scorePercentage,
           passingScorePercentage: a.result?.passingScorePercentage ?? a.passingScorePercentage ?? null,
@@ -1041,7 +1046,7 @@ class AttemptStore {
           totalQuestions: a.questions?.length ?? 0,
           totalCorrect: a.result?.correctQuestions,
           totalWrong: a.result?.totalWrong,
-          totalAnswered: a.result?.totalAnswered,
+          totalAnswered: a.result?.totalAnswered ?? savedAnsweredCount,
           timeSpentSeconds: a.result?.timeSpentSeconds,
           attemptNumber: a.attemptNumber,
           allowReview: a.allowReview,

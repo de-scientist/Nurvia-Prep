@@ -79,14 +79,18 @@ function mapLexmaCastoResultToAttemptSummary(
     : String(item.guidId ?? item.id ?? buildDurableAttemptId(examId, attemptNumber)).trim();
 
   let status = 'Submitted';
-  if (
-    typeof item.status === 'string' &&
-    ['InProgress', 'Submitted', 'Graded', 'Expired'].includes(item.status)
-  ) {
-    status = item.status;
-  } else if (item.reviewedAt || /complet|grad|finish/i.test(String(item.status ?? ''))) {
+  const rawStatus = typeof item.status === 'string' ? item.status.trim() : '';
+  if (/^in[\s_-]?progress$/i.test(rawStatus) || /^(created|started|active|incomplete|pending)$/i.test(rawStatus)) {
+    status = 'InProgress';
+  } else if (/^submitted$/i.test(rawStatus)) {
+    status = 'Submitted';
+  } else if (/^graded$/i.test(rawStatus)) {
     status = 'Graded';
-  } else if (item.isAttempted === false) {
+  } else if (/^expired$/i.test(rawStatus)) {
+    status = 'Expired';
+  } else if (item.reviewedAt || /complet|grad|finish/i.test(rawStatus)) {
+    status = 'Graded';
+  } else if (item.isAttempted === false || item.isSubmitted === false || item.isCompleted === false) {
     status = 'InProgress';
   }
 
@@ -101,6 +105,11 @@ function mapLexmaCastoResultToAttemptSummary(
     sanitizeDate(item.attemptedAt) ||
     sanitizeDate(item.createdAt) ||
     new Date().toISOString();
+
+  const lastActivityAtUtc =
+    sanitizeDate(item.updatedAt) ||
+    sanitizeDate(item.attemptedAt) ||
+    startedAtUtc;
 
   const submittedAtUtc =
     status === 'InProgress'
@@ -153,8 +162,12 @@ function mapLexmaCastoResultToAttemptSummary(
     examTitle: String(item.title ?? item.assessmentName ?? 'Exam Attempt'),
     examCategory: inferExamCategory(item as Record<string, unknown>),
     pathway: inferExamPathway(item as Record<string, unknown>),
+    ...(inferredDelivery === 'Tutor' || inferredDelivery === 'Exam'
+      ? { deliveryMode: inferredDelivery }
+      : {}),
     status,
     startedAtUtc,
+    lastActivityAtUtc,
     ...(submittedAtUtc ? { submittedAtUtc } : {}),
     ...(scorePercentage !== undefined ? { scorePercentage } : {}),
     ...(passingScorePercentage !== null ? { passingScorePercentage } : {}),
@@ -331,8 +344,8 @@ export async function GET(request: NextRequest) {
     }
 
     const merged = Array.from(byId.values()).sort((a, b) => {
-      const timeB = new Date(b.submittedAtUtc ?? b.startedAtUtc ?? 0).getTime();
-      const timeA = new Date(a.submittedAtUtc ?? a.startedAtUtc ?? 0).getTime();
+      const timeB = new Date(b.submittedAtUtc ?? b.lastActivityAtUtc ?? b.startedAtUtc ?? 0).getTime();
+      const timeA = new Date(a.submittedAtUtc ?? a.lastActivityAtUtc ?? a.startedAtUtc ?? 0).getTime();
       const safeB = Number.isFinite(timeB) ? timeB : 0;
       const safeA = Number.isFinite(timeA) ? timeA : 0;
       if (safeB !== safeA) return safeB - safeA;
