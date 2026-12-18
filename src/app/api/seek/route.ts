@@ -20,11 +20,19 @@ const ALLOWED_SEEK_QUERY_PARAMS = new Set([
   'scope',
   'mode',
   'sort',
+  'sortBy',
   'page',
   'skewPage',
   'perPage',
   'skewPerPage',
   'limit',
+  'status',
+  'type',
+  'level',
+  'difficulty',
+  'isFeatured',
+  'isFree',
+  'record',
   'domainId',
   'categoryId',
   'subCategoryId',
@@ -32,6 +40,10 @@ const ALLOWED_SEEK_QUERY_PARAMS = new Set([
   'courseId',
   'subjectId',
 ]);
+
+const CANONICAL_PARAM_MAP = new Map<string, string>(
+  Array.from(ALLOWED_SEEK_QUERY_PARAMS).map((k) => [k.toLowerCase(), k])
+);
 
 export async function GET(request: NextRequest) {
   const fetchtype = (request.nextUrl.searchParams.get('fetchtype') || 'absolute').trim().toLowerCase();
@@ -55,17 +67,18 @@ export async function GET(request: NextRequest) {
   const params = new URLSearchParams();
   for (const [key, value] of request.nextUrl.searchParams.entries()) {
     if (key === 'fetchtype') continue;
-    if (!ALLOWED_SEEK_QUERY_PARAMS.has(key)) {
+    const canonicalKey = CANONICAL_PARAM_MAP.get(key.toLowerCase());
+    if (!canonicalKey) {
       return NextResponse.json(
         { success: false, message: `Unsupported seek parameter: "${key}".`, errorCode: 'VALIDATION_ERROR' },
         { status: 400, headers: NO_STORE_HEADERS }
       );
     }
-    // Backend /seek/absolute and /seek/distinct expect `query` (also accept `q` alias from callers).
-    if (key === 'q' && !request.nextUrl.searchParams.has('query')) {
+    // Backend /seek/absolute and /seek/distinct expect `query` (also accept `q` / `Query` aliases from callers).
+    if (canonicalKey === 'q' && !request.nextUrl.searchParams.has('query') && !request.nextUrl.searchParams.has('Query')) {
       params.set('query', value.slice(0, 200));
     } else {
-      params.set(key, value.slice(0, 200));
+      params.set(canonicalKey, value.slice(0, 200));
     }
   }
 
