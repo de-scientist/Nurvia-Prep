@@ -151,7 +151,7 @@ export function NavbarSupportMessaging({
   } = useRelativeHeedMessage({
     items: 100,
     clientStatus: null,
-    pollMs: isOpen && isAuthenticated ? 30_000 : 0,
+    pollMs: isOpen && isAuthenticated ? 10_000 : 0,
     enabled: isAuthenticated,
   });
 

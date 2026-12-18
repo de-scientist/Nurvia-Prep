@@ -157,15 +157,41 @@ export function SupportChatThread({
 }: SupportChatThreadProps) {
   const threadBottomRef = React.useRef<HTMLDivElement>(null);
   const convKey = getConversationKey(conversation);
+  const prevConvKeyRef = React.useRef<string>(convKey);
+  const prevRepliesLenRef = React.useRef<number>(sessionReplies.length);
   const dayLabel = formatDay(conversation.createdAt);
 
-  // Auto-scroll to latest message on conversation change, response update, or new reply
+  const uniqueReplies = React.useMemo(() => {
+    const seen = new Set<string>();
+    return sessionReplies.filter((r) => {
+      const key = `${r.id}:${r.text}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [sessionReplies]);
+
+  // Auto-scroll on conversation switch, user-sent reply, or when already near the bottom
   React.useEffect(() => {
+    const switchedConversation = prevConvKeyRef.current !== convKey;
+    const addedReply = uniqueReplies.length > prevRepliesLenRef.current;
+    prevConvKeyRef.current = convKey;
+    prevRepliesLenRef.current = uniqueReplies.length;
+
     const frame = requestAnimationFrame(() => {
-      threadBottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+      const bottomEl = threadBottomRef.current;
+      if (!bottomEl) return;
+      const scrollParent = bottomEl.closest(".overflow-y-auto") as HTMLElement | null;
+      const isNearBottom = scrollParent
+        ? scrollParent.scrollHeight - scrollParent.scrollTop - scrollParent.clientHeight < 80
+        : true;
+
+      if (switchedConversation || addedReply || isNearBottom) {
+        bottomEl.scrollIntoView({ behavior: switchedConversation ? "auto" : "smooth", block: "end" });
+      }
     });
     return () => cancelAnimationFrame(frame);
-  }, [convKey, conversation.response, sessionReplies.length]);
+  }, [convKey, conversation.response, uniqueReplies.length]);
 
   const learnerTestId =
     learnerBubbleTestId ??
@@ -266,7 +292,7 @@ export function SupportChatThread({
       )}
 
       {/* Confirmed Session Replies */}
-      {sessionReplies.map((r) => (
+      {uniqueReplies.map((r) => (
         <div key={r.id} className="flex justify-end">
           <div className={cn(compact ? "max-w-[85%]" : "max-w-[85%] md:max-w-[75%]")}>
             <p className="mb-1 mr-2 text-right text-[10px] font-bold uppercase tracking-wide text-foreground-muted">

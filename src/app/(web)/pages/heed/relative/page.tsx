@@ -70,7 +70,7 @@ export default function RelativeHeedMessagesPage() {
   const { messages: rawMessages, setMessageSearch, isLoading, error, refetch } = useRelativeHeedMessage({
     items: 100,
     clientStatus: null,
-    pollMs: isAuthenticated ? 30_000 : 0,
+    pollMs: isAuthenticated ? 10_000 : 0,
     enabled: isAuthenticated,
   });
   const { updateStatus, isUpdating, error: updateError } = useUpdateHeedMessageStatus();

@@ -93,18 +93,29 @@ export const useRelativeHeedMessage = ({
     void fetchMessages(messageSearch, isCancelled);
 
     const onChange = () => void fetchMessages(messageSearch, isCancelled, true);
+    const onVisibility = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") {
+        onChange();
+      }
+    };
     window.addEventListener(HEED_STATUS_EVENT, onChange);
 
     let timer: ReturnType<typeof setInterval> | undefined;
     if (pollMs > 0) {
-      timer = setInterval(onChange, pollMs);
+      timer = setInterval(() => {
+        if (typeof document === "undefined" || document.visibilityState === "visible") {
+          onChange();
+        }
+      }, pollMs);
       window.addEventListener("focus", onChange);
+      document.addEventListener("visibilitychange", onVisibility);
     }
 
     return () => {
       cancelled = true;
       window.removeEventListener(HEED_STATUS_EVENT, onChange);
       window.removeEventListener("focus", onChange);
+      document.removeEventListener("visibilitychange", onVisibility);
       if (timer) clearInterval(timer);
     };
   }, [messageSearch, fetchMessages, pollMs, enabled]);
