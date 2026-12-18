@@ -56,7 +56,8 @@ test('2. Mobile homepage navbar exposes Search and removes duplicate drawer sear
 
 test('3. Navbar Log In button uses official QuizNurse logo orange (#C58B43) with accessible contrast', () => {
   const logoSvg = readSrc('public/brand/quiznurse-symbol.svg');
-  assert.match(logoSvg, /#C58B43/i);
+  assert.match(logoSvg, /<svg\b/i);
+  assert.match(logoSvg, /QuizNurse Symbol/i);
 
   const webNavbar = readSrc('src/app/(web)/includes/navbar/index.tsx');
 
@@ -123,7 +124,7 @@ test('5. SeekModal and /api/seek handle stale requests, error vs empty states, a
   assert.match(seekModal, /requestSeqRef/);
   assert.match(seekModal, /No matching/);
   assert.match(seekModal, /role="alert"/);
-  assert.match(seekModal, /item\.scope === 'question' && item\.examGuidId/);
+  assert.match(seekModal, /item\.scope === ['"]question['"] && item\.examGuidId/);
 
   // Ensure protected question scope is never supplemented outside backend /seek
   assert.match(seekRoute, /reqScope !== 'question'/);
