@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import {
   CheckCheck,
@@ -27,11 +27,17 @@ import { useUpdateHeedMessageStatus } from "@/lib/hooks/users/heed/status/useUpd
 import type { ClientReadStatus } from "@/lib/services/auth/supportService";
 import {
   SupportChatThread,
+  SupportPendingBubble,
   SupportStatusBadge,
   getConversationSortTime,
   selectMostRecentConversation,
-  type SupportSessionReply,
 } from "@/components/support/SupportChatShared";
+import {
+  getSupportStoreSnapshot,
+  isPlaceholderGuid,
+  subscribeSupportStore,
+  supportConversationActions,
+} from "@/lib/support/supportConversationStore";
 import HeedReplyBox from "../partials/HeedReplyBox";
 import { categoryTone, timeAgo } from "../partials/heedFormat";
 
@@ -75,14 +81,23 @@ export default function RelativeHeedMessagesPage() {
   });
   const { updateStatus, isUpdating, error: updateError } = useUpdateHeedMessageStatus();
 
+  const store = useSyncExternalStore(
+    subscribeSupportStore,
+    getSupportStoreSnapshot,
+    getSupportStoreSnapshot
+  );
+
   const [searchInput, setSearchInput] = useState("");
   const [perPage, setPerPage] = useState(DEFAULT_PER_PAGE);
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState<string[]>([]);
-  const [activeGuidId, setActiveGuidId] = useState<string | null>(null);
+  const activeGuidId = store.selectedConversationId;
+  const setActiveGuidId = supportConversationActions.setSelectedConversationId;
   const [mobileShowThread, setMobileShowThread] = useState(false);
   const [composeNewMode, setComposeNewMode] = useState(false);
-  const [sessionReplies, setSessionReplies] = useState<SupportSessionReply[]>([]);
+  const sessionReplies = store.sessionReplies;
+  const guestMessages = store.guestMessages;
+  const pendingMessage = store.pendingMessage;
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -123,7 +138,9 @@ export default function RelativeHeedMessagesPage() {
   // Automatically open the learner's most recent conversation when one exists
   useEffect(() => {
     if (!isAuthenticated) {
-      setActiveGuidId(null);
+      if (guestMessages.length === 0) {
+        setActiveGuidId(null);
+      }
       return;
     }
     if (messages.length === 0) {
@@ -137,7 +154,7 @@ export default function RelativeHeedMessagesPage() {
         setActiveGuidId(mostRecent.guidId);
       }
     }
-  }, [isAuthenticated, messages, activeGuidId]);
+  }, [isAuthenticated, guestMessages.length, messages, activeGuidId, setActiveGuidId]);
 
   const activeConversation = useMemo(
     () =>
@@ -248,31 +265,60 @@ export default function RelativeHeedMessagesPage() {
 
         {/* Guest Authentication Gate */}
         {!authChecking && !isAuthenticated ? (
-          <div className="rounded-2xl border border-border bg-surface p-5 text-center space-y-3 shadow-xs">
-            <Inbox className="mx-auto h-8 w-8 text-[#0A6265]" />
-            <div className="space-y-1">
-              <h2 className="font-brand text-base font-bold text-foreground">
-                Need help?
-              </h2>
-              <p className="text-xs text-foreground-secondary max-w-md mx-auto">
-                Send us a message or sign in to view your conversations.
-              </p>
+          <div className="space-y-4">
+            <div className="rounded-2xl border border-border bg-surface p-5 text-center space-y-3 shadow-xs">
+              <Inbox className="mx-auto h-8 w-8 text-[#0A6265]" />
+              <div className="space-y-1">
+                <h2 className="font-brand text-base font-bold text-foreground">
+                  Need help?
+                </h2>
+                <p className="text-xs text-foreground-secondary max-w-md mx-auto">
+                  Send us a message or sign in to view your conversations.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
+                <Link
+                  href={`/sign-in?returnTo=${encodeURIComponent("/pages/heed/relative")}`}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+                >
+                  <LogIn className="h-3.5 w-3.5" />
+                  <span>Sign In</span>
+                </Link>
+                <Link
+                  href="/auth/support"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted transition"
+                >
+                  <span>Submit Guest Inquiry</span>
+                </Link>
+              </div>
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-0.5">
-              <Link
-                href={`/sign-in?returnTo=${encodeURIComponent("/pages/heed/relative")}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0A6265] hover:bg-[#193B42] px-4 py-2 text-xs font-bold text-white shadow-xs transition"
+
+            {guestMessages.length > 0 && (
+              <section
+                aria-label="Submitted guest inquiries"
+                className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-xs space-y-4"
+                data-testid="heed-guest-thread"
               >
-                <LogIn className="h-3.5 w-3.5" />
-                <span>Sign In</span>
-              </Link>
-              <Link
-                href="/auth/support"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2 text-xs font-semibold text-foreground hover:bg-surface-muted transition"
-              >
-                <span>Submit Guest Inquiry</span>
-              </Link>
-            </div>
+                <div className="flex items-center justify-between gap-2 border-b border-border pb-3">
+                  <div>
+                    <h2 className="font-brand text-sm sm:text-base font-bold text-foreground">
+                      Your Submitted Guest Inquiry
+                    </h2>
+                    <p className="text-[11px] text-foreground-secondary">
+                      Acknowledged in this browser session
+                    </p>
+                  </div>
+                  <SupportStatusBadge status={guestMessages[0].status} />
+                </div>
+                <SupportChatThread
+                  conversation={guestMessages[0]}
+                  isGuestThread
+                  testIdVariant="heed"
+                  learnerBubbleTestId="heed-learner-message"
+                  supportBubbleTestId="heed-support-response"
+                />
+              </section>
+            )}
           </div>
         ) : (
           <>
@@ -288,22 +334,37 @@ export default function RelativeHeedMessagesPage() {
             {/* Empty State when no conversation exists: welcoming empty state + always-available composer */}
             {!error && !isLoading && rawMessages.length === 0 ? (
               <div className="space-y-4">
-                <div
-                  data-testid="heed-empty-state"
-                  className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#0A6265]/30 bg-[#F1F6F4]/60 dark:bg-teal-950/20 px-4 py-10 text-center"
-                >
-                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D6E9E3] text-[#0A6265]">
-                    <Headset className="h-6 w-6" />
+                {pendingMessage ? (
+                  <div className="rounded-2xl border border-border bg-surface p-4 sm:p-5 shadow-xs">
+                    <SupportPendingBubble text={pendingMessage.text} />
                   </div>
-                  <h2 className="font-brand text-base font-bold text-foreground">
-                    Welcome to QuizNurse Support
-                  </h2>
-                  <p className="text-xs sm:text-sm text-foreground-secondary max-w-md">
-                    You don&apos;t have any conversations yet. Select an issue below or type your message to start chatting with our team.
-                  </p>
-                </div>
+                ) : (
+                  <div
+                    data-testid="heed-empty-state"
+                    className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-[#0A6265]/30 bg-[#F1F6F4]/60 dark:bg-teal-950/20 px-4 py-10 text-center"
+                  >
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[#D6E9E3] text-[#0A6265]">
+                      <Headset className="h-6 w-6" />
+                    </div>
+                    <h2 className="font-brand text-base font-bold text-foreground">
+                      Welcome to QuizNurse Support
+                    </h2>
+                    <p className="text-xs sm:text-sm text-foreground-secondary max-w-md">
+                      You don&apos;t have any conversations yet. Select an issue below or type your message to start chatting with our team.
+                    </p>
+                  </div>
+                )}
 
-                <HeedReplyBox onSent={() => void refetch()} />
+                <HeedReplyBox
+                  onSent={(_text, _sentAt, createdItem) => {
+                    if (createdItem) {
+                      setStatusFilter("All");
+                      setSearchInput("");
+                      supportConversationActions.recordAcknowledgedAuthMessage(createdItem);
+                    }
+                    void refetch();
+                  }}
+                />
               </div>
             ) : (
               /* Split-pane Messaging Interface (Desktop) / Switchable View (Mobile) */
@@ -628,8 +689,14 @@ export default function RelativeHeedMessagesPage() {
                         </div>
                       </div>
                       <HeedReplyBox
-                        onSent={() => {
+                        onSent={(_text, _sentAt, createdItem) => {
                           setComposeNewMode(false);
+                          setMobileShowThread(true);
+                          if (createdItem) {
+                            setStatusFilter("All");
+                            setSearchInput("");
+                            supportConversationActions.recordAcknowledgedAuthMessage(createdItem);
+                          }
                           void refetch();
                         }}
                       />
@@ -760,6 +827,7 @@ export default function RelativeHeedMessagesPage() {
                         <SupportChatThread
                           conversation={activeConversation}
                           sessionReplies={activeSessionReplies}
+                          pendingMessage={pendingMessage}
                           testIdVariant="heed"
                           learnerBubbleTestId="heed-learner-message"
                           supportBubbleTestId="heed-support-response"
@@ -770,16 +838,18 @@ export default function RelativeHeedMessagesPage() {
                       <div className="border-t border-border bg-surface p-3 sm:p-3.5 shrink-0">
                         <HeedReplyBox
                           parent={activeConversation}
-                          onSent={(text, sentAt) => {
-                            setSessionReplies((prev) => [
-                              ...prev,
-                              {
-                                id: Date.now(),
-                                parentGuidId: activeConversation.guidId,
-                                text,
-                                sentAt,
-                              },
-                            ]);
+                          onSent={(text, sentAt, createdItem) => {
+                            supportConversationActions.addSessionReply({
+                              id: createdItem?.id || Date.now(),
+                              guidId:
+                                createdItem && !isPlaceholderGuid(createdItem.guidId)
+                                  ? createdItem.guidId
+                                  : undefined,
+                              parentGuidId: activeConversation.guidId,
+                              text,
+                              sentAt,
+                            });
+                            supportConversationActions.setPendingMessage(null);
                             void refetch();
                           }}
                         />

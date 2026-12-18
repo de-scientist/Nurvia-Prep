@@ -46,6 +46,7 @@ import {
   SUPPORT_CATEGORIES,
   SupportChatThread,
   SupportComposerStatus,
+  SupportPendingBubble,
   SupportSendButton,
   SupportStatusBadge,
   filterAndSearchSupportConversations,
@@ -56,6 +57,13 @@ import {
   type SupportFilterTab,
   type SupportSessionReply,
 } from "./SupportChatShared";
+import {
+  extractCreatedSupportMessage,
+  getSupportStoreSnapshot,
+  isPlaceholderGuid,
+  subscribeSupportStore,
+  supportConversationActions,
+} from "@/lib/support/supportConversationStore";
 
 export {
   SUPPORT_CATEGORIES,
@@ -190,12 +198,18 @@ export function NavbarSupportMessaging({
     composerTextareaRef.current?.focus();
   };
 
-  // Selected conversation & conversation-switcher state
-  const [selectedConversationId, setSelectedConversationId] = React.useState<string | null>(
-    null
+  // Selected conversation & shared conversation store state
+  const store = React.useSyncExternalStore(
+    subscribeSupportStore,
+    getSupportStoreSnapshot,
+    getSupportStoreSnapshot
   );
+  const selectedConversationId = store.selectedConversationId;
+  const setSelectedConversationId = supportConversationActions.setSelectedConversationId;
   const [showConversationList, setShowConversationList] = React.useState(false);
-  const [sessionReplies, setSessionReplies] = React.useState<SupportSessionReply[]>([]);
+  const sessionReplies = store.sessionReplies;
+  const guestMessages = store.guestMessages;
+  const pendingMessage = store.pendingMessage;
 
   // Derived conversation counts independent of currently selected filter tab
   const counts = React.useMemo(() => {
@@ -220,35 +234,36 @@ export function NavbarSupportMessaging({
     );
   }, [allMessages, activeTab, debouncedSearch]);
 
+  const activeConversationList = isAuthenticated ? visibleMessages : guestMessages;
+  const allActiveMessages = isAuthenticated ? allMessages : guestMessages;
+
   // Automatically open the most recent conversation when conversations exist
   React.useEffect(() => {
-    if (!isAuthenticated) {
-      setSelectedConversationId(null);
-      return;
-    }
-    if (visibleMessages.length === 0) {
-      setSelectedConversationId(null);
+    if (activeConversationList.length === 0) {
+      if (isAuthenticated || guestMessages.length === 0) {
+        setSelectedConversationId(null);
+      }
       return;
     }
     const stillVisible =
       selectedConversationId &&
-      visibleMessages.some((m) => getConversationKey(m) === selectedConversationId);
+      activeConversationList.some((m) => getConversationKey(m) === selectedConversationId);
     if (!stillVisible) {
-      const mostRecent = selectMostRecentConversation(visibleMessages);
+      const mostRecent = selectMostRecentConversation(activeConversationList);
       if (mostRecent) {
         setSelectedConversationId(getConversationKey(mostRecent));
       }
     }
-  }, [isAuthenticated, visibleMessages, selectedConversationId]);
+  }, [isAuthenticated, activeConversationList, guestMessages.length, selectedConversationId, setSelectedConversationId]);
 
   const selectedConversation = React.useMemo(
     () =>
       selectedConversationId
-        ? visibleMessages.find((m) => getConversationKey(m) === selectedConversationId) ??
-          allMessages.find((m) => getConversationKey(m) === selectedConversationId) ??
+        ? activeConversationList.find((m) => getConversationKey(m) === selectedConversationId) ??
+          allActiveMessages.find((m) => getConversationKey(m) === selectedConversationId) ??
           null
         : null,
-    [visibleMessages, allMessages, selectedConversationId]
+    [activeConversationList, allActiveMessages, selectedConversationId]
   );
 
   // Close popup when clicking outside
@@ -344,15 +359,30 @@ export function NavbarSupportMessaging({
       (currentUser?.phone || selectedConversation?.phone || guestPhone).trim() ||
       "+10000000000";
 
+    const isReplyToExisting = Boolean(selectedConversation && !cleanSubject && isAuthenticated);
+    const parentKey = isReplyToExisting && selectedConversation ? getConversationKey(selectedConversation) : null;
+
     setSubmitting(true);
+    supportConversationActions.setPendingMessage({
+      tempId: `pending-${Date.now()}`,
+      parentGuidId: parentKey,
+      text,
+      subject: cleanSubject || undefined,
+      category: cleanSubject
+        ? composerCategory
+        : selectedConversation?.category || composerCategory,
+      createdAt: new Date().toISOString(),
+    });
+
     try {
+      const categoryToSend = cleanSubject
+        ? composerCategory
+        : selectedConversation?.category || composerCategory;
       const res = await submitSupportIssue({
         ...(currentUser?.guidId ? { userGuidId: currentUser.guidId } : {}),
         email,
         phone: resolvedPhone,
-        category: cleanSubject
-          ? composerCategory
-          : selectedConversation?.category || composerCategory,
+        category: categoryToSend,
         ...(cleanSubject ? { title: cleanSubject } : {}),
         message: formattedBody,
       });
@@ -363,21 +393,45 @@ export function NavbarSupportMessaging({
         );
       }
 
+      const createdItem = extractCreatedSupportMessage(
+        res,
+        {
+          email,
+          phone: resolvedPhone,
+          category: categoryToSend,
+          title: cleanSubject || undefined,
+          message: formattedBody,
+          userGuidId: currentUser?.guidId ?? null,
+        },
+        !isAuthenticated
+      );
+
       const confirmMsg = "Your message has been sent to our support team.";
       setComposerSuccess(confirmMsg);
       feedback.success(confirmMsg, "Message Sent");
-      if (selectedConversation && !cleanSubject) {
-        const parentKey = getConversationKey(selectedConversation);
-        setSessionReplies((prev) => [
-          ...prev,
-          {
-            id: Date.now(),
+
+      if (isAuthenticated) {
+        if (isReplyToExisting && parentKey) {
+          supportConversationActions.addSessionReply({
+            id: createdItem.id || Date.now(),
+            guidId: isPlaceholderGuid(createdItem.guidId) ? undefined : createdItem.guidId,
             parentGuidId: parentKey,
             text,
-            sentAt: new Date().toISOString(),
-          },
-        ]);
+            sentAt: createdItem.createdAt || new Date().toISOString(),
+          });
+          supportConversationActions.setPendingMessage(null);
+        } else {
+          setActiveTab("All");
+          if (searchInput) setSearchInput("");
+          if (debouncedSearch) setDebouncedSearch("");
+          setShowConversationList(false);
+          supportConversationActions.recordAcknowledgedAuthMessage(createdItem);
+        }
+      } else {
+        setShowConversationList(false);
+        supportConversationActions.recordAcknowledgedGuestMessage(createdItem);
       }
+
       setComposerSubject("");
       setComposerMessage("");
       lastAutofilledRef.current = "";
@@ -394,6 +448,7 @@ export function NavbarSupportMessaging({
         setComposerSuccess(null);
       }, 2500);
     } catch (err) {
+      supportConversationActions.setPendingMessage(null);
       const errMsg = err instanceof Error ? err.message : "Failed to send support message.";
       setComposerError(errMsg);
       feedback.error(errMsg, "Support Submission Failed");
@@ -462,7 +517,7 @@ export function NavbarSupportMessaging({
           role="dialog"
           aria-modal="false"
           aria-label="Message Support"
-          className="fixed inset-x-2.5 top-15 z-50 mx-auto max-w-md sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[420px] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden flex flex-col text-foreground max-h-[85dvh] sm:max-h-[640px]"
+          className="fixed inset-x-2.5 top-15 z-50 mx-auto max-w-md sm:absolute sm:inset-auto sm:right-0 sm:top-full sm:mt-2 sm:w-[420px] rounded-2xl border border-border bg-surface shadow-2xl overflow-hidden flex flex-col text-foreground max-h-[calc(100dvh-8rem)] sm:max-h-[640px]"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-border bg-gradient-to-r from-[#F1F6F4] via-surface to-[#F5EDE2]/50 dark:from-[#193B42]/50 dark:via-surface dark:to-surface px-4 py-3 shrink-0">
@@ -581,33 +636,71 @@ export function NavbarSupportMessaging({
           {/* Body Content: Conversational Thread, Switcher List, or Empty/Guest State */}
           <div className="flex-1 overflow-y-auto p-3 space-y-2.5 min-h-[180px] max-h-[300px] bg-background/40">
             {!isAuthenticated ? (
-              <div className="py-3 px-2.5 text-center space-y-2">
-                <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-xl bg-[#F1F6F4] text-[#0A6265]">
-                  <Headphones className="h-4 w-4" />
+              guestMessages.length > 0 && selectedConversation ? (
+                <div className="space-y-3" data-testid="support-chat-thread">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2">
+                    <div className="min-w-0">
+                      <h3 className="text-xs font-bold text-foreground truncate">
+                        {selectedConversation.title || `Inquiry: ${selectedConversation.category}`}
+                      </h3>
+                      <span className="text-[10px] font-semibold text-[#0A6265] dark:text-teal-300 truncate block">
+                        Guest Inquiry · {selectedConversation.category || "General Support"}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <SupportStatusBadge status={selectedConversation.status} />
+                      <Link
+                        href={currentReturnHref}
+                        onClick={() => setIsOpen(false)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#0A6265]/40 bg-[#F1F6F4] px-2 py-1 text-[10px] font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
+                      >
+                        <LogIn className="h-3 w-3" />
+                        <span>Sign In</span>
+                      </Link>
+                    </div>
+                  </div>
+
+                  <SupportChatThread
+                    conversation={selectedConversation}
+                    pendingMessage={pendingMessage}
+                    isGuestThread
+                    compact
+                    testIdVariant="support"
+                  />
                 </div>
-                <div className="space-y-0.5">
-                  <p className="text-xs font-bold text-foreground">
-                    Need help?
-                  </p>
-                  <p className="text-[11px] text-foreground-secondary leading-snug max-w-xs mx-auto">
-                    Send us a message below or sign in to view your conversations.
-                  </p>
+              ) : submitting && pendingMessage ? (
+                <div className="space-y-3" data-testid="support-chat-thread">
+                  <SupportPendingBubble text={pendingMessage.text} compact />
                 </div>
-                <Link
-                  href={currentReturnHref}
-                  onClick={() => setIsOpen(false)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-3.5 py-1.5 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
-                >
-                  <LogIn className="h-3.5 w-3.5" />
-                  <span>Sign In</span>
-                </Link>
-              </div>
-            ) : isLoading && allMessages.length === 0 ? (
+              ) : (
+                <div className="py-3 px-2.5 text-center space-y-2">
+                  <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-xl bg-[#F1F6F4] text-[#0A6265]">
+                    <Headphones className="h-4 w-4" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <p className="text-xs font-bold text-foreground">
+                      Need help?
+                    </p>
+                    <p className="text-[11px] text-foreground-secondary leading-snug max-w-xs mx-auto">
+                      Send us a message below or sign in to view your conversations.
+                    </p>
+                  </div>
+                  <Link
+                    href={currentReturnHref}
+                    onClick={() => setIsOpen(false)}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#0A6265]/40 bg-[#F1F6F4] px-3.5 py-1.5 text-xs font-bold text-[#0A6265] hover:bg-[#0A6265] hover:text-white transition"
+                  >
+                    <LogIn className="h-3.5 w-3.5" />
+                    <span>Sign In</span>
+                  </Link>
+                </div>
+              )
+            ) : isLoading && allMessages.length === 0 && !submitting ? (
               <div className="py-10 text-center space-y-2">
                 <Loader2 className="mx-auto h-6 w-6 animate-spin text-[#0A6265]" />
                 <p className="text-xs text-foreground-secondary">Loading your conversations…</p>
               </div>
-            ) : error && allMessages.length === 0 ? (
+            ) : error && allMessages.length === 0 && !submitting ? (
               <div className="py-8 text-center space-y-2">
                 <AlertCircle className="mx-auto h-6 w-6 text-rose-500" />
                 <p className="text-xs text-rose-600 dark:text-rose-400 font-semibold">{error}</p>
@@ -618,6 +711,10 @@ export function NavbarSupportMessaging({
                 >
                   Try Again
                 </button>
+              </div>
+            ) : submitting && allMessages.length === 0 && pendingMessage ? (
+              <div className="space-y-3" data-testid="support-chat-thread">
+                <SupportPendingBubble text={pendingMessage.text} compact />
               </div>
             ) : allMessages.length === 0 ? (
               <div
@@ -864,6 +961,7 @@ export function NavbarSupportMessaging({
                   sessionReplies={sessionReplies.filter(
                     (r) => r.parentGuidId === getConversationKey(selectedConversation)
                   )}
+                  pendingMessage={pendingMessage}
                   compact
                   testIdVariant="support"
                 />
@@ -971,7 +1069,7 @@ export function NavbarSupportMessaging({
 
           {/* Footer: Open Full Inbox Page */}
           <div className="border-t border-border bg-surface-muted/50 p-2.5 flex items-center justify-between gap-2 shrink-0">
-            {selectedConversation ? (
+            {selectedConversation && isAuthenticated && !isPlaceholderGuid(selectedConversation.guidId) ? (
               <Link
                 href={`/pages/heed/current?id=${encodeURIComponent(selectedConversation.guidId)}`}
                 onClick={() => setIsOpen(false)}
@@ -984,7 +1082,7 @@ export function NavbarSupportMessaging({
             )}
             <Link
               href={
-                isAuthenticated
+                isAuthenticated || guestMessages.length > 0
                   ? "/pages/heed/relative"
                   : `/sign-in?returnTo=${encodeURIComponent("/pages/heed/relative")}`
               }

@@ -10,7 +10,12 @@ import {
   submitSupportIssue,
   type SupportMessageItem,
 } from "@/lib/services/auth/supportService";
+import { useOptionalAuth } from "@/components/auth/auth-provider";
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
+import {
+  extractCreatedSupportMessage,
+  supportConversationActions,
+} from "@/lib/support/supportConversationStore";
 import {
   ISSUE_TEMPLATES,
   SUPPORT_ISSUE_OPTIONS,
@@ -27,9 +32,11 @@ export default function HeedReplyBox({
   onSent,
 }: {
   parent?: SupportMessageItem | null;
-  onSent?: (text: string, sentAt: string) => void;
+  onSent?: (text: string, sentAt: string, createdItem?: SupportMessageItem) => void;
 }) {
+  const optionalAuth = useOptionalAuth();
   const { user } = useCurrentSystemUser();
+  const authUser = optionalAuth?.status === "authenticated" ? optionalAuth.user : null;
 
   const [category, setCategory] = useState<string>(CATEGORIES[0]);
   const [subject, setSubject] = useState("");
@@ -85,6 +92,7 @@ export default function HeedReplyBox({
 
   const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
+    if (isSending) return;
     setError("");
     setSubjectError("");
     setMessageError("");
@@ -110,8 +118,9 @@ export default function HeedReplyBox({
         : "+" + rawPhone.replace(/\D/g, "")
       : "";
 
-    const email = parent?.email || user?.email || "";
+    const email = parent?.email || user?.email || authUser?.email || "";
     const phone = parent?.phone || userPhone;
+    const userGuidId = user?.guidId || authUser?.id;
 
     if (!email) {
       setError("No email on file for your account. Please sign in or use the Support page.");
@@ -124,14 +133,24 @@ export default function HeedReplyBox({
         ? `[Subject: ${cleanSubject}]\n\n${clean}`
         : clean;
 
+    const categoryToSend = parent?.category ?? category;
+
     try {
       setIsSending(true);
+      supportConversationActions.setPendingMessage({
+        tempId: `pending-${Date.now()}`,
+        parentGuidId: parent ? parent.guidId || String(parent.id) : null,
+        text: clean,
+        subject: cleanSubject || undefined,
+        category: categoryToSend,
+        createdAt: new Date().toISOString(),
+      });
 
       const result = await submitSupportIssue({
-        ...(user ? { userGuidId: user.guidId } : {}),
+        ...(userGuidId ? { userGuidId } : {}),
         email,
         phone,
-        category: parent?.category ?? category,
+        category: categoryToSend,
         ...(cleanSubject && !parent ? { title: cleanSubject } : {}),
         message: body,
       });
@@ -140,11 +159,26 @@ export default function HeedReplyBox({
         throw new Error(result.error ?? result.message ?? "Failed to send message.");
       }
 
+      const createdItem = extractCreatedSupportMessage(
+        result,
+        {
+          email,
+          phone,
+          category: categoryToSend,
+          title: cleanSubject || undefined,
+          message: body,
+          userGuidId: userGuidId ?? null,
+        },
+        false
+      );
+
       setSubject("");
       setText("");
+      lastAutofilledRef.current = "";
       setSuccess("Your message has been sent to QuizNurse Support.");
-      onSent?.(clean, new Date().toISOString());
+      onSent?.(clean, createdItem.createdAt || new Date().toISOString(), createdItem);
     } catch (err) {
+      supportConversationActions.setPendingMessage(null);
       setError(err instanceof Error ? err.message : "Failed to send message.");
     } finally {
       setIsSending(false);
@@ -152,7 +186,7 @@ export default function HeedReplyBox({
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (parent && e.key === "Enter" && !e.shiftKey) {
+    if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
       if (!isSending) void handleSend();
     }
@@ -318,6 +352,7 @@ export default function HeedReplyBox({
               setText(e.target.value);
               if (messageError) setMessageError("");
             }}
+            onKeyDown={onKeyDown}
             placeholder="Describe what you need help with..."
             aria-invalid={Boolean(messageError)}
             aria-describedby={messageError ? "heed-support-message-error" : undefined}

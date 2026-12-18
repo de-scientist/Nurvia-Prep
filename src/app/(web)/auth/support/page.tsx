@@ -9,6 +9,10 @@ import PhoneInput from 'react-phone-number-input'
 import 'react-phone-number-input/style.css'
 import { submitSupportIssue } from '@/lib/services/auth/supportService'
 import { useCurrentSystemUser } from '@/lib/hooks/users/account/current/useCurrentSystemUser'
+import {
+  extractCreatedSupportMessage,
+  supportConversationActions,
+} from '@/lib/support/supportConversationStore'
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -69,9 +73,26 @@ export default function SupportPage() {
         message,
       })
 
-      if (response.error) {
-        setError(response.error)
+      if (response.error || response.success === false) {
+        setError(response.error ?? response.message ?? 'Unable to submit your issue right now.')
         return
+      }
+
+      const createdItem = extractCreatedSupportMessage(
+        response,
+        {
+          email,
+          phone,
+          category,
+          message,
+          userGuidId: user?.guidId ?? null,
+        },
+        !user
+      )
+      if (user) {
+        supportConversationActions.recordAcknowledgedAuthMessage(createdItem)
+      } else {
+        supportConversationActions.recordAcknowledgedGuestMessage(createdItem)
       }
 
       setSuccess('Your issue has been submitted. Our team will reach out shortly ⚓')
