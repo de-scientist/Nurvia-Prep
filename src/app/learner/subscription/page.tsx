@@ -129,7 +129,6 @@ function SubscriptionContent() {
 
   const safeReturnTo = learningContext.returnTo || null;
   const requiredMode = learningContext.requiredMode;
-  const pathway = learningContext.pathway || "RN";
   const subject = learningContext.subject;
   const examId = learningContext.examId;
 
@@ -153,6 +152,7 @@ function SubscriptionContent() {
     const raw = (urlPathway || "").toUpperCase();
     return raw.includes("PN") || raw.includes("LPN") ? "PN_LPN" : "RN";
   });
+  const pathway = selectedPathwayFilter || learningContext.pathway || "RN";
   const [consentTargetItem, setConsentTargetItem] = React.useState<SubscriptionCartItem | null>(null);
   const isCheckoutInFlightRef = React.useRef(false);
 
@@ -992,7 +992,6 @@ function SubscriptionContent() {
               aria-selected={selectedPathwayFilter === "RN"}
               onClick={() => {
                 setSelectedPathwayFilter("RN");
-                learningContext.pathway = "RN";
               }}
               className={cn(
                 "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",
@@ -1009,7 +1008,6 @@ function SubscriptionContent() {
               aria-selected={selectedPathwayFilter === "PN_LPN"}
               onClick={() => {
                 setSelectedPathwayFilter("PN_LPN");
-                learningContext.pathway = "PN_LPN";
               }}
               className={cn(
                 "px-8 py-2 rounded-lg text-xs font-bold transition-all shadow-2xs",

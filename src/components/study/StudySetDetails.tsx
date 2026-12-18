@@ -156,7 +156,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
     setCheckingMode(mode);
     try {
       const data = await fetchSubscriptionStatus({
-        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}`,
+        endpoint: `/api/subscriptions/status?mode=${mode}&pathway=${pathwayParam}&examId=${encodeURIComponent(detail.id)}`,
       });
 
       if (data.success && data.allowed) {

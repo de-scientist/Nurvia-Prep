@@ -257,7 +257,7 @@ export function ExamShell({
       !isExiting &&
       !hasExitedRef.current &&
       propSecondsRemaining !== undefined &&
-      propSecondsRemaining > 0 &&
+      propSecondsRemaining >= 0 &&
       internalSeconds === 0 &&
       !hasExpiredRef.current
     ) {
