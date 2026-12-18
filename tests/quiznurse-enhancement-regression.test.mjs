@@ -25,7 +25,18 @@ assert.ok(!homePage.includes('FloatingStudyChat'), 'Homepage must not mount redu
 const examsPage = readRel('src/app/exams/page.tsx');
 assert.ok(!examsPage.includes('FloatingStudyChat'), 'Public exams page must not mount redundant FloatingStudyChat');
 const publicShell = readRel('src/components/layout/public-shell.tsx');
-assert.ok(publicShell.includes('<NavbarSupportMessaging />'), 'PublicShell must expose NavbarSupportMessaging');
+const webNavbar = readRel('src/app/(web)/includes/navbar/index.tsx');
+const navbarSupportMessaging = readRel('src/components/support/NavbarSupportMessaging.tsx');
+assert.ok(
+  publicShell.includes('<Navbar />') &&
+    webNavbar.includes('<NavbarSupportMessaging listenForOpenEvent />'),
+  'PublicShell must expose NavbarSupportMessaging via the shared public Navbar'
+);
+assert.ok(
+  publicShell.includes('<FloatingSupportButton />') &&
+    navbarSupportMessaging.includes('OPEN_SUPPORT_MESSAGING_EVENT'),
+  'PublicShell must expose FloatingSupportButton wired to NavbarSupportMessaging'
+);
 console.log('[PASS] Track B: Support messaging consolidation verified.');
 
 // Track C: Single-Column Mobile Exam Cards & Exam-Body Tag Colours
