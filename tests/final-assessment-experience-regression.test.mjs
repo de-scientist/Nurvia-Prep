@@ -174,8 +174,8 @@ describe("Final Assessment Experience, Free 10-Question Access, Review Mode & Ca
   it("7. Performance Attempt History: displays real attempt history, filters, pagination, and review/resume links", () => {
     const perfSrc = read("src/app/learner/performance/page.tsx");
     assert.ok(perfSrc.includes('data-testid="performance-attempt-history"'));
-    assert.ok(perfSrc.includes("Attempt History"));
-    assert.ok(perfSrc.includes("Load More Attempts"));
+    assert.ok(perfSrc.includes("All Attempted Exams"));
+    assert.ok(perfSrc.includes("fetchAll: true"));
     assert.ok(perfSrc.includes("mode=Review"));
     assert.ok(perfSrc.includes("nurviaApi.getAttemptHistory"));
   });
