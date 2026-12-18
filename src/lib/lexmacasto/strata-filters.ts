@@ -71,17 +71,27 @@ export async function fetchStrataFilterOptions(): Promise<StrataHierarchyFilters
   // Extract academicYears, seasons, and difficulties ONLY if present on actual returned records
   const yearSet = new Set<number>();
   const seasonSet = new Set<string>();
+  const seasonsByYearSets = new Map<string, Set<string>>();
   const difficultySet = new Set<string>();
   for (const rec of [...examItems, ...sectionItems, ...cohortItems, ...classItems]) {
     const rawYear = rec.academicYear ?? rec.year;
+    let resolvedYear: number | null = null;
     if (typeof rawYear === 'number' && Number.isFinite(rawYear)) {
-      yearSet.add(rawYear);
+      resolvedYear = rawYear;
     } else if (typeof rawYear === 'string' && /^\d{4}$/.test(rawYear.trim())) {
-      yearSet.add(Number(rawYear.trim()));
+      resolvedYear = Number(rawYear.trim());
     }
+    if (resolvedYear !== null) yearSet.add(resolvedYear);
+
     const rawSeason = rec.season ?? rec.term;
-    if (typeof rawSeason === 'string' && rawSeason.trim()) {
-      seasonSet.add(rawSeason.trim());
+    const resolvedSeason = typeof rawSeason === 'string' && rawSeason.trim() ? rawSeason.trim() : '';
+    if (resolvedSeason) {
+      seasonSet.add(resolvedSeason);
+    }
+    if (resolvedYear !== null && resolvedSeason) {
+      const yKey = String(resolvedYear);
+      if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
+      seasonsByYearSets.get(yKey)!.add(resolvedSeason);
     }
     const rawDifficulty = rec.difficulty;
     if (typeof rawDifficulty === 'string' && rawDifficulty.trim()) {
@@ -96,6 +106,9 @@ export async function fetchStrataFilterOptions(): Promise<StrataHierarchyFilters
     academicYears: Array.from(yearSet).sort((a, b) => b - a),
     subjects: Array.from(new Set(subjectItems.map(extractDisplayName).filter(Boolean))),
     seasons: Array.from(seasonSet),
+    seasonsByYear: Object.fromEntries(
+      Array.from(seasonsByYearSets.entries()).map(([y, set]) => [y, Array.from(set)])
+    ),
     exams: examItems
       .map((ex) => ({
         id: extractId(ex),

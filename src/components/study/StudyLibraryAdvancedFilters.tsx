@@ -9,6 +9,11 @@ import {
   programIdForPathway,
 } from "@/lib/study-library/curriculum-consolidation";
 import { normalizeSubjectFilterEntries } from "@/lib/study-library/subject-filters";
+import {
+  reconcileYearSeasonSelection,
+  resolveAvailableSeasons,
+  resolveAvailableYears,
+} from "@/lib/study-library/year-season-filters";
 
 export interface AdvancedFilterState {
   school: string;
@@ -209,18 +214,47 @@ export function StudyLibraryAdvancedFilters({
             id="filter-year"
             label="Year"
             value={value.academicYear}
-            options={(filtersData?.academicYears ?? []).map(String)}
+            options={resolveAvailableYears(filtersData?.academicYears).map(String)}
             loading={filtersLoading}
-            placeholder={filtersData && filtersData.academicYears.length === 0 ? "Unavailable" : "All years"}
-            onChange={(academicYear) => onChange({ academicYear })}
+            placeholder={
+              !filtersData
+                ? "Unavailable"
+                : resolveAvailableYears(filtersData.academicYears).length === 0
+                  ? "No years available"
+                  : "All years"
+            }
+            onChange={(academicYear) => {
+              const reconciled = reconcileYearSeasonSelection({
+                selectedYear: academicYear,
+                selectedSeason: value.season,
+                academicYears: filtersData?.academicYears,
+                seasons: filtersData?.seasons,
+                seasonsByYear: filtersData?.seasonsByYear,
+              });
+              onChange({ academicYear: reconciled.academicYear, season: reconciled.season });
+            }}
           />
           <FilterSelect
             id="filter-season"
             label="Season"
             value={value.season}
-            options={filtersData?.seasons ?? []}
+            options={resolveAvailableSeasons({
+              seasons: filtersData?.seasons,
+              seasonsByYear: filtersData?.seasonsByYear,
+              selectedYear: value.academicYear,
+            })}
             loading={filtersLoading}
-            placeholder={filtersData && filtersData.seasons.length === 0 ? "Unavailable" : "All seasons"}
+            placeholder={
+              !filtersData
+                ? "Unavailable"
+                : resolveAvailableSeasons({
+                      seasons: filtersData.seasons,
+                      seasonsByYear: filtersData.seasonsByYear,
+                      selectedYear: value.academicYear,
+                    }).length === 0
+                  ? "No seasons available"
+                  : "All seasons"
+            }
             onChange={(season) => onChange({ season })}
           />
           <FilterSelect

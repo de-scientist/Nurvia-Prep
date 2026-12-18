@@ -828,6 +828,7 @@ export interface StudyLibraryFiltersDto {
   schools: string[];
   academicYears: number[];
   seasons: string[];
+  seasonsByYear?: Record<string, string[]>;
   subjects: string[];
   rnSubjects?: string[];
   lpnSubjects?: string[];

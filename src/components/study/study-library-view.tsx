@@ -38,6 +38,11 @@ import {
   simplifySubjectName,
 } from "@/lib/study-library/subject-filters";
 import { isCourseValidForPathway } from "@/lib/study-library/exam-body-filters";
+import {
+  reconcileYearSeasonSelection,
+  resolveAvailableSeasons,
+  resolveAvailableYears,
+} from "@/lib/study-library/year-season-filters";
 import { StudyLibraryHeader, type StudyLibraryTrackHeader } from "./StudyLibraryHeader";
 import { StudyLibrarySearch } from "./StudyLibrarySearch";
 import {
@@ -285,6 +290,26 @@ export function StudyLibraryView({
       if (filtersRes.success && filtersRes.data) {
         setFiltersData(filtersRes.data);
         setFiltersError(null);
+        setAdvanced((prev) => {
+          const reconciled = reconcileYearSeasonSelection({
+            selectedYear: prev.academicYear,
+            selectedSeason: prev.season,
+            academicYears: filtersRes.data?.academicYears,
+            seasons: filtersRes.data?.seasons,
+            seasonsByYear: filtersRes.data?.seasonsByYear,
+          });
+          if (
+            reconciled.academicYear === prev.academicYear &&
+            reconciled.season === prev.season
+          ) {
+            return prev;
+          }
+          return {
+            ...prev,
+            academicYear: reconciled.academicYear,
+            season: reconciled.season,
+          };
+        });
       } else {
         setFiltersError(filtersRes.message || "Unable to load exam-body filters from backend.");
       }
@@ -1196,10 +1221,28 @@ export function StudyLibraryView({
                   academicYear={advanced.academicYear}
                   season={advanced.season}
                   academicYears={filtersData?.academicYears ?? []}
-                  seasons={filtersData?.seasons ?? []}
+                  seasons={resolveAvailableSeasons({
+                    seasons: filtersData?.seasons,
+                    seasonsByYear: filtersData?.seasonsByYear,
+                    selectedYear: advanced.academicYear,
+                  })}
                   loading={filtersLoading}
+                  error={filtersError}
                   onChangeYear={(nextYear) => {
-                    setAdvanced((prev) => ({ ...prev, academicYear: nextYear }));
+                    setAdvanced((prev) => {
+                      const reconciled = reconcileYearSeasonSelection({
+                        selectedYear: nextYear,
+                        selectedSeason: prev.season,
+                        academicYears: filtersData?.academicYears,
+                        seasons: filtersData?.seasons,
+                        seasonsByYear: filtersData?.seasonsByYear,
+                      });
+                      return {
+                        ...prev,
+                        academicYear: reconciled.academicYear,
+                        season: reconciled.season,
+                      };
+                    });
                     setPageNumber(1);
                   }}
                   onChangeSeason={(nextSeason) => {
@@ -1306,6 +1349,7 @@ function ExaminationYearSeasonFilters({
   academicYears,
   seasons,
   loading,
+  error,
   onChangeYear,
   onChangeSeason,
 }: {
@@ -1314,26 +1358,31 @@ function ExaminationYearSeasonFilters({
   academicYears: number[];
   seasons: string[];
   loading: boolean;
+  error?: string | null;
   onChangeYear: (value: string) => void;
   onChangeSeason: (value: string) => void;
 }) {
   const yearOptions = React.useMemo(
-    () =>
-      Array.from(
-        new Set(
-          academicYears
-            .filter((y) => typeof y === "number" && Number.isFinite(y))
-            .sort((a, b) => b - a)
-            .map(String)
-        )
-      ),
+    () => resolveAvailableYears(academicYears).map(String),
     [academicYears]
   );
 
   const seasonOptions = React.useMemo(
-    () => Array.from(new Set(seasons.map((s) => s.trim()).filter(Boolean))),
+    () => resolveAvailableSeasons({ seasons }),
     [seasons]
   );
+
+  if (!loading && error && yearOptions.length === 0 && seasonOptions.length === 0) {
+    return (
+      <p
+        role="status"
+        data-testid="examination-year-season-filters-error"
+        className="text-xs text-rose-700 dark:text-rose-300"
+      >
+        Year and season filters are temporarily unavailable.
+      </p>
+    );
+  }
 
   if (!loading && yearOptions.length === 0 && seasonOptions.length === 0) {
     return null;

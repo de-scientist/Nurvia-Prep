@@ -2387,6 +2387,7 @@ export const nurviaApi = {
     const schoolSet = new Set<string>();
     const yearSet = new Set<number>();
     const seasonSet = new Set<string>();
+    const seasonsByYearSets = new Map<string, Set<string>>();
     const difficultySet = new Set<import('./api-types').DifficultyLevel>();
 
     for (const s of (schoolsRes.data?.items ?? []).map(pickName).filter(Boolean)) {
@@ -2404,11 +2405,20 @@ export const nurviaApi = {
         schoolSet.add(rec.schoolName.trim());
       }
       const y = rec.academicYear ?? rec.year;
-      if (typeof y === 'number' && Number.isFinite(y)) yearSet.add(y);
-      else if (typeof y === 'string' && /^\d{4}$/.test(y.trim())) yearSet.add(Number(y.trim()));
+      let resolvedYear: number | null = null;
+      if (typeof y === 'number' && Number.isFinite(y)) resolvedYear = y;
+      else if (typeof y === 'string' && /^\d{4}$/.test(y.trim())) resolvedYear = Number(y.trim());
+      if (resolvedYear !== null) yearSet.add(resolvedYear);
 
       const s = rec.season ?? rec.term;
-      if (typeof s === 'string' && s.trim()) seasonSet.add(s.trim());
+      const resolvedSeason = typeof s === 'string' && s.trim() ? s.trim() : '';
+      if (resolvedSeason) seasonSet.add(resolvedSeason);
+
+      if (resolvedYear !== null && resolvedSeason) {
+        const yKey = String(resolvedYear);
+        if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
+        seasonsByYearSets.get(yKey)!.add(resolvedSeason);
+      }
 
       const resolvedDiff = resolveAuthoritativeExamTitleAndDifficulty(rec).difficulty;
       if (resolvedDiff) {
@@ -2419,6 +2429,11 @@ export const nurviaApi = {
     for (const src of curriculum.allSources) {
       if (src.year !== null) yearSet.add(src.year);
       if (src.season) seasonSet.add(src.season);
+      if (src.year !== null && src.season) {
+        const yKey = String(src.year);
+        if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
+        seasonsByYearSets.get(yKey)!.add(src.season);
+      }
       if (src.difficulty) difficultySet.add(src.difficulty);
       if (src.school && !isUnauthorizedExamFamilyName(src.school)) schoolSet.add(src.school);
     }
@@ -2480,6 +2495,9 @@ export const nurviaApi = {
         rnSubjects,
         lpnSubjects,
         seasons: Array.from(seasonSet),
+        seasonsByYear: Object.fromEntries(
+          Array.from(seasonsByYearSets.entries()).map(([y, set]) => [y, Array.from(set)])
+        ),
         exams: mappedExams,
         topics: Array.from(
           new Set((topicsRes.data?.items ?? []).map(pickName).filter((t) => Boolean(t) && !isUnauthorizedExamFamilyName(t)))
