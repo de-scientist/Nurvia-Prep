@@ -117,8 +117,8 @@ export default function RegisterPage() {
       setError('Please provide a valid email address.')
       return
     }
-    if (!form.password) {
-      setError('Password is required.')
+    if (!form.password || form.password.length < 12) {
+      setError('Password must be at least 12 characters long.')
       return
     }
     if (form.password !== form.confirmPassword) {
@@ -306,7 +306,7 @@ export default function RegisterPage() {
                     required
                     value={form.password}
                     onChange={handleChange}
-                    placeholder="Min 6 characters"
+                    placeholder="Min 12 characters"
                     className="h-10 sm:h-10.5 w-full rounded-xl border border-border bg-background px-3.5 pr-10 text-sm text-foreground transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clinical-teal"
                   />
                   <button

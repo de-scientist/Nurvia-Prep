@@ -33,10 +33,11 @@ export default function AttemptHistoryPage() {
     async function loadHistory() {
       try {
         setIsLoading(true);
-        const res = await nurviaApi.getAttemptHistory();
+        const res = await nurviaApi.getAttemptHistory({ fetchAll: true });
         if (res.success && res.data) {
           setAttempts(
             res.data.map((a: ExamAttemptSummaryDto) => {
+              const isResumable = a.status === "InProgress" || a.status === "Created";
               const dateStr = a.submittedAtUtc || a.startedAtUtc;
               const formattedDate = dateStr
                 ? new Date(dateStr).toLocaleDateString("en-US", {
@@ -47,21 +48,29 @@ export default function AttemptHistoryPage() {
                   })
                 : "Recent";
 
+              const pathwayLabel = a.pathway
+                ? a.pathway === "PN_LPN"
+                  ? "LPN"
+                  : a.pathway === "PN_Exit"
+                    ? "LPN Exit"
+                    : String(a.pathway).replace(/_/g, " ")
+                : undefined;
+
               return {
                 id: a.attemptId,
                 examId: a.examId,
                 title: a.examTitle,
-                pathway: a.pathway ? String(a.pathway).replace(/_/g, " ") : undefined,
+                pathway: pathwayLabel,
                 date: formattedDate,
                 score:
                   a.scorePercentage !== undefined && a.scorePercentage !== null
                     ? `${a.scorePercentage.toFixed(1)}%`
-                    : a.status === "InProgress"
+                    : isResumable
                       ? "In Progress"
                       : "Pending",
-                mode: a.status === "InProgress" ? "Active Attempt" : "Official Exam",
+                mode: isResumable ? "Active Attempt" : "Official Exam",
                 duration:
-                  a.status === "InProgress"
+                  isResumable
                     ? "In Progress"
                     : a.submittedAtUtc
                       ? `${a.totalQuestions} Questions`
@@ -155,7 +164,7 @@ export default function AttemptHistoryPage() {
                       </td>
                       <td className="p-4 text-foreground-muted">{a.duration}</td>
                       <td className="p-4 text-right">
-                        {a.status !== "InProgress" ? (
+                        {a.status !== "InProgress" && a.status !== "Created" ? (
                           <div className="inline-flex items-center justify-end gap-2">
                             <Link href={`/learner/attempts/${encodeURIComponent(a.id)}`}>
                               <Button variant="outline" size="sm" className="h-7 text-xs">
@@ -200,7 +209,7 @@ export default function AttemptHistoryPage() {
                             )}
                           </div>
                         ) : (
-                          <Link href={`/exam-session?attemptId=${encodeURIComponent(a.id)}&mode=Exam`}>
+                          <Link href={`/exam-session?attemptId=${encodeURIComponent(a.id)}&examId=${encodeURIComponent(a.examId)}&mode=Exam`}>
                             <Button
                               variant="primary"
                               size="sm"

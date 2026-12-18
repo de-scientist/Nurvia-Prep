@@ -13,11 +13,11 @@ import { useCurrentSystemUser } from '@/lib/hooks/users/account/current/useCurre
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type IssueCategory =
-  | 'login_issue'
-  | 'account_recovery'
-  | 'payment_billing'
-  | 'exam_technical'
-  | 'other'
+  | 'Unable To Access Account'
+  | 'Account Recovery Problem'
+  | 'Payment / Billing Issue'
+  | 'Exam or Technical Issue'
+  | 'Something Else'
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -25,7 +25,7 @@ export default function SupportPage() {
   const { user, loading: userLoading } = useCurrentSystemUser()
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
-  const [category, setCategory] = useState<IssueCategory>('login_issue')
+  const [category, setCategory] = useState<IssueCategory>('Unable To Access Account')
   const [message, setMessage] = useState('')
 
   const [isLoading, setIsLoading] = useState(false)
@@ -115,10 +115,9 @@ export default function SupportPage() {
           <Image
             src="/web/auth/support/supportFoto.jpg"
             alt="Support"
-            layout="fill"
-            objectFit="cover"
+            fill
             priority
-            className="z-0 opacity-85"
+            className="z-0 opacity-85 object-cover"
           />
 
           <div className="z-10 w-full p-8 bg-gradient-to-t from-[#142B4A] via-[#142B4A]/70 to-transparent text-white text-left">

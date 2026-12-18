@@ -46,32 +46,31 @@ export default function CommunityPage() {
     exhausted: boolean;
   } | null>(null);
 
-  React.useEffect(() => {
-    let active = true;
-    fetch("/api/community/permissions", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json) => {
-        if (!active || !json?.success || !json?.data) return;
-        const canParticipateAny = Boolean(
-          json.data.canParticipateRN || json.data.canParticipateLPN
-        );
-        setCanParticipate(canParticipateAny);
-        setFreeAllowance(json.data.freeAllowance ?? null);
-        if (json.data.activePathway === "PN_LPN") {
-          setActivePathwayLabel("LPN Pathway");
-          setNewCohort("LPN NCLEX Track");
-        } else if (json.data.activePathway === "RN") {
-          setActivePathwayLabel("RN Pathway");
-          setNewCohort("RN NCLEX Track");
-        }
-      })
-      .catch(() => {
-        // Leave read-only if check fails
-      });
-    return () => {
-      active = false;
-    };
+  const refreshPermissions = React.useCallback(async () => {
+    try {
+      const r = await fetch("/api/community/permissions", { cache: "no-store" });
+      const json = await r.json();
+      if (!json?.success || !json?.data) return;
+      const canParticipateAny = Boolean(
+        json.data.canParticipateRN || json.data.canParticipateLPN
+      );
+      setCanParticipate(canParticipateAny);
+      setFreeAllowance(json.data.freeAllowance ?? null);
+      if (json.data.activePathway === "PN_LPN") {
+        setActivePathwayLabel("LPN Pathway");
+        setNewCohort("LPN NCLEX Track");
+      } else if (json.data.activePathway === "RN") {
+        setActivePathwayLabel("RN Pathway");
+        setNewCohort("RN NCLEX Track");
+      }
+    } catch {
+      // Leave existing state if refresh fails
+    }
   }, []);
+
+  React.useEffect(() => {
+    void refreshPermissions();
+  }, [refreshPermissions]);
 
   const loadPosts = React.useCallback(async () => {
     setLoading(true);
@@ -106,7 +105,7 @@ export default function CommunityPage() {
       setNewTitle("");
       setNewContent("");
       setShowCreate(false);
-      await loadPosts();
+      await Promise.all([loadPosts(), refreshPermissions()]);
     } else {
       setError(res.message || "Unable to publish discussion.");
     }
@@ -123,6 +122,7 @@ export default function CommunityPage() {
       if (selectedPost?.id === postId) {
         setSelectedPost((prev) => (prev ? { ...prev, likedByCaller: liked, likeCount } : prev));
       }
+      await refreshPermissions();
     }
   };
 
@@ -148,7 +148,7 @@ export default function CommunityPage() {
       if (detailRes.success && detailRes.data) {
         setSelectedPost(detailRes.data);
       }
-      await loadPosts();
+      await Promise.all([loadPosts(), refreshPermissions()]);
     } else {
       setError(res.message || "Unable to post reply.");
     }
