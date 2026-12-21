@@ -17,7 +17,7 @@ import {
 import { extractSiteMetadataFromRequestHeaders } from '@/lib/lexmacasto/client';
 import { buildSiteHeaders, sanitizeHeaderValue } from '@/lib/lexmacasto/headers';
 import { getTemporaryChallenge } from '@/lib/auth/temporaryChallenge';
-import { sanitizeInternalDestination } from '@/lib/subscriptions/subscriptionCart';
+import { sanitizeInternalDestination } from '@/lib/subscriptions/destination-sanitizer';
 
 export type ConsolidatedSocialProvider =
   | 'apple'

@@ -16,7 +16,9 @@ import {
   isAllowedGoogleProviderRedirectUrl,
   serializeOAuthTransaction,
 } from "@/lib/auth/google-oauth";
-import { sanitizeInternalDestination } from "@/lib/subscriptions/subscriptionCart";
+import { sanitizeInternalDestination } from "@/lib/subscriptions/destination-sanitizer";
+
+const INITIATION_TIMEOUT_MS = 15_000;
 
 const NO_STORE_HEADERS = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
@@ -90,14 +92,23 @@ export async function GET(req: NextRequest) {
     const siteMeta = extractSiteMetadataFromRequestHeaders(req.headers, "/api/auth/social/google");
     const siteHeaders = buildSiteHeaders(identity, siteMeta);
 
-    const backendResponse = await fetch(backendUrl, {
-      redirect: "manual",
-      headers: {
-        ...siteHeaders,
-        "x-site-domain": canonicalOrigin,
-      },
-      cache: "no-store",
-    });
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(new Error("Google social auth initiation timed out")), INITIATION_TIMEOUT_MS);
+
+    let backendResponse: Response;
+    try {
+      backendResponse = await fetch(backendUrl, {
+        redirect: "manual",
+        headers: {
+          ...siteHeaders,
+          "x-site-domain": canonicalOrigin,
+        },
+        signal: controller.signal,
+        cache: "no-store",
+      });
+    } finally {
+      clearTimeout(timer);
+    }
 
     const candidateLocation = backendResponse.headers.get("location");
     if (candidateLocation && isAllowedGoogleProviderRedirectUrl(candidateLocation, canonicalOrigin)) {
