@@ -103,11 +103,17 @@ test("5. Public footers render only the approved QuizNurse legal statement", () 
     path.join(root, "src/components/layout/SiteFooter.tsx"),
     "utf8"
   );
+  const publicNavSrc = fs.readFileSync(
+    path.join(root, "src/lib/config/public-navigation.ts"),
+    "utf8"
+  );
   assert(
     publicShell.includes("<SiteFooter") &&
-      siteFooterSrc.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
+      siteFooterSrc.includes("FOOTER_COPYRIGHT") &&
+      siteFooterSrc.includes("FOOTER_DISCLAIMER") &&
       siteFooterSrc.includes("Disclaimer:") &&
-      siteFooterSrc.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study."),
+      publicNavSrc.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
+      publicNavSrc.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study."),
     "PublicShell footer must contain exact approved legal statement"
   );
   assert(
@@ -118,8 +124,8 @@ test("5. Public footers render only the approved QuizNurse legal statement", () 
   );
   assert(
     webFooter.includes("SiteFooter") &&
-      siteFooterSrc.includes("QuizNurse. All rights reserved. Professional Nursing Examination Preparation.") &&
-      siteFooterSrc.includes("QuizNurse is an independent educational prep platform and is not affiliated with or endorsed by ATI, HESI, or NCSBN. Rationales are intended solely for academic study.") &&
+      siteFooterSrc.includes("FOOTER_COPYRIGHT") &&
+      siteFooterSrc.includes("FOOTER_DISCLAIMER") &&
       !webFooter.includes("Exam Tracks"),
     "(web) footer must contain only the approved legal statement"
   );
