@@ -84,6 +84,31 @@ export const AEO_FAQS: readonly AeoFaqItem[] = [
     answer:
       "Visitors can browse public nursing exam pathways, study guides, and care plans directly on QuizNurse, try sample questions on the homepage, or create a QuizNurse account at /sign-up to launch full Review, Exam, and Tutor Mode sessions.",
   },
+  {
+    question: "What is clinical judgment in nursing and how do practice questions build it?",
+    answer:
+      "Clinical judgment in nursing is the process of recognizing relevant client cues, analyzing pathophysiology and safety risks, prioritizing hypotheses, generating solutions, taking action, and evaluating outcomes. Deliberate practice with realistic scenarios trains learners to apply safety frameworks such as ABCs and Maslow's hierarchy rather than relying on memorization.",
+  },
+  {
+    question: "How should nursing students use clinical rationales and review incorrect answers?",
+    answer:
+      "Review the rationale for both the correct choice and every distractor immediately after a question or exam block. Identify whether an error came from a content gap, misreading a priority keyword (such as first, best, or initial), or overlooking a safety cue, then reinforce that concept in the corresponding Study Guide.",
+  },
+  {
+    question: "How should learners approach multiple-response (Select All That Apply) nursing questions?",
+    answer:
+      "Evaluate each option independently as true or false against the clinical stem and nursing scope of practice rather than looking for a specific number of choices. Select only the options directly supported by patient safety and clinical evidence.",
+  },
+  {
+    question: "How do Exam Mode, Tutor Mode, and Review Mode differ on QuizNurse?",
+    answer:
+      "Exam Mode simulates timed testing with answer-key isolation until submission, Tutor Mode offers guided hints and step-by-step reasoning during practice, and Review Mode lets learners inspect full clinical rationales immediately as they study.",
+  },
+  {
+    question: "Does QuizNurse support ATI TEAS and HESI A2 nursing admission preparation?",
+    answer:
+      "Yes. QuizNurse provides dedicated public overview pages and study resources for ATI TEAS 7 (/teas) and HESI A2 (/pages/exams/hesi-a2) covering core admission subjects such as Science, Anatomy & Physiology, Math, and Reading.",
+  },
 ];
 
 export function buildCanonicalUrl(path: string): string {

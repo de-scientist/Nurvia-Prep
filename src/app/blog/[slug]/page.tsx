@@ -8,7 +8,7 @@ import {
   buildBreadcrumbJsonLd,
   buildCanonicalUrl,
   buildPageMetadata,
-  QUIZNURSE_ORG_NAME,
+  QUIZNURSE_OG_IMAGE_URL,
   QUIZNURSE_SITE_URL,
 } from "@/lib/seo/quiznurse-seo";
 import {
@@ -40,6 +40,8 @@ export async function generateMetadata({
     description: article.metaDescription,
     path: `/blog/${article.slug}`,
     openGraphType: "article",
+    publishedTime: article.publishedDate,
+    modifiedTime: article.updatedDate,
     keywords: [article.categoryName, article.pathway, "QuizNurse", "nursing exam prep"],
   });
 }
@@ -65,12 +67,16 @@ export default async function BlogArticlePage({
       headline: article.title,
       description: article.metaDescription,
       url: canonicalUrl,
+      image: QUIZNURSE_OG_IMAGE_URL,
       datePublished: article.publishedDate,
       dateModified: article.updatedDate,
-      publisher: {
+      author: {
         "@type": "Organization",
-        name: QUIZNURSE_ORG_NAME,
+        name: "QuizNurse Nursing Editorial Team",
         url: QUIZNURSE_SITE_URL,
+      },
+      publisher: {
+        "@id": `${QUIZNURSE_SITE_URL}/#organization`,
       },
       mainEntityOfPage: {
         "@type": "WebPage",

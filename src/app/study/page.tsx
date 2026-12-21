@@ -30,7 +30,7 @@ export default function StudyHubLandingPage() {
       href: "/learner/library",
       badge: "Question Bank",
       icon: Library,
-      highlight: "Over 40,000 vetted items",
+      highlight: "RN, LPN, ATI & HESI subject banks",
     },
     {
       title: "Study Guides & Notes",

@@ -4,12 +4,14 @@ import { PublicShell } from "@/components/layout/public-shell";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { LearnerDashboardCta } from "@/components/shared/LearnerDashboardCta";
+import { buildPageMetadata } from "@/lib/seo/quiznurse-seo";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "Privacy Policy",
   description:
     "QuizNurse Privacy Policy covering account, session, and academic activity data protections.",
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (
