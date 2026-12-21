@@ -20,7 +20,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "",
     "/nursing-qbank",
     "/questions",
-    "/exams",
     "/nursing-exams",
     "/nursing-exams/rn",
     "/nursing-exams/lpn",
@@ -48,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${baseUrl}${route}`,
     lastModified: fallbackDate,
     changeFrequency:
-      route === "" || route === "/exams" || route === "/nursing-qbank"
+      route === "" || route === "/nursing-qbank"
         ? "daily"
         : "weekly",
     priority:

@@ -18,9 +18,11 @@ Contact: support@quiznurse.com
 ## Public Questions, Topic Hubs & Clinical Trust
 
 - [Public Practice Questions](https://www.quiznurse.com/questions): Approved public nursing practice questions with direct answers, clinical rationales, takeaways, and references.
+- [Question of the Day](https://www.quiznurse.com/qotd): Daily nursing clinical judgment practice question with immediate rationale.
 - [Study Guides & Subject Hubs](https://www.quiznurse.com/study-guides): Structured nursing study guides across Pharmacology, Medical-Surgical, Fundamentals, Maternal-Newborn, Pediatrics, Mental Health, and Dosage Calculations.
-- [Examination Library](https://www.quiznurse.com/exams): Filterable nursing practice exam library by pathway (RN, LPN, RN Exit, LPN Exit), subject, and exam body (ATI, HESI, Core).
+- [Nursing Examinations Directory](https://www.quiznurse.com/nursing-exams): Overview of RN, LPN, RN Exit, LPN Exit, ATI TEAS 7, and HESI A2 examination pathways.
 - [Care Plans Library](https://www.quiznurse.com/care-plans): NANDA-aligned clinical nursing care plans organized by body system and writing guides.
+- [Nursing Education Blog](https://www.quiznurse.com/blog): Published study guides, clinical prioritization strategies, and exam preparation articles for RN and LPN learners.
 - [Editorial Policy & Methodology](https://www.quiznurse.com/editorial-policy): How QuizNurse develops, reviews, updates, and references nursing educational content.
 - [FAQ](https://www.quiznurse.com/faq): Frequently asked questions about QuizNurse, RN/LPN pathways, ATI/HESI preparation, exit exams, and NGN scoring.
 
