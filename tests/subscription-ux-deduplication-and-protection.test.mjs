@@ -411,8 +411,8 @@ await test('2.4 Expired, cancelled, and pending subscriptions are not treated as
   assert.equal(expiredCheck.allowed, false);
   assert.equal(expiredCheck.status, 'Expired');
 
-  // Cancelled
-  const cancelledCheck = evaluatePackagesForLearner(
+  // Cancelled with paid time remaining (not revoked/refunded) retains paid-through access until validUntil
+  const cancelledPaidThroughCheck = evaluatePackagesForLearner(
     [
       {
         id: 2,
@@ -425,8 +425,62 @@ await test('2.4 Expired, cancelled, and pending subscriptions are not treated as
     ],
     { mode: 'Exam', pathway: 'RN', nowMs }
   );
-  assert.equal(cancelledCheck.allowed, false);
-  assert.equal(cancelledCheck.status, 'Cancelled');
+  assert.equal(cancelledPaidThroughCheck.allowed, true);
+  assert.equal(cancelledPaidThroughCheck.status, 'Active');
+  assert.equal(cancelledPaidThroughCheck.activeSubscriptions[0]?.isCancelledPendingExpiry, true);
+  assert.equal(cancelledPaidThroughCheck.activeSubscriptions[0]?.autoRenew, false);
+
+  // Cancelled after expiry, refunded/revoked, or without validUntil MUST fail closed
+  const cancelledExpiredCheck = evaluatePackagesForLearner(
+    [
+      {
+        id: 20,
+        name: 'RN DELUXE',
+        terminalClusterSegmentName: 'RN_NURSING',
+        userSubscriptions: [
+          { subscriptionStatus: 'Cancelled', validUntil: '2025-01-01T00:00:00.000Z' },
+        ],
+      },
+    ],
+    { mode: 'Exam', pathway: 'RN', nowMs }
+  );
+  assert.equal(cancelledExpiredCheck.allowed, false);
+
+  const cancelledRefundedCheck = evaluatePackagesForLearner(
+    [
+      {
+        id: 21,
+        name: 'RN DELUXE',
+        terminalClusterSegmentName: 'RN_NURSING',
+        userSubscriptions: [
+          {
+            subscriptionStatus: 'Cancelled',
+            subscriptionHasPaid: 'Refunded',
+            validUntil: '2027-01-01T00:00:00.000Z',
+          },
+        ],
+      },
+    ],
+    { mode: 'Exam', pathway: 'RN', nowMs }
+  );
+  assert.equal(cancelledRefundedCheck.allowed, false);
+  assert.equal(cancelledRefundedCheck.status, 'Cancelled');
+
+  const cancelledNoExpiryCheck = evaluatePackagesForLearner(
+    [
+      {
+        id: 22,
+        name: 'RN DELUXE',
+        terminalClusterSegmentName: 'RN_NURSING',
+        userSubscriptions: [
+          { subscriptionStatus: 'Cancelled', validUntil: null },
+        ],
+      },
+    ],
+    { mode: 'Exam', pathway: 'RN', nowMs }
+  );
+  assert.equal(cancelledNoExpiryCheck.allowed, false);
+  assert.equal(cancelledNoExpiryCheck.status, 'Cancelled');
 
   // Pending
   const pendingCheck = evaluatePackagesForLearner(

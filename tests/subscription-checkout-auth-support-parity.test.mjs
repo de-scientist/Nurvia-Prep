@@ -1051,9 +1051,10 @@ await runCase('support', '6.1 Mounted on homepage PublicShell, (web) navbar, and
     path.join(repoRoot, 'src/components/layout/learner-shell.tsx'),
     'utf8'
   );
-  assert.ok(publicShellSrc.includes('<NavbarSupportMessaging />'), 'Homepage PublicShell must mount NavbarSupportMessaging');
-  assert.ok(publicShellSrc.includes('QuizNurse Education'), 'Homepage top announcement banner must be preserved');
-  assert.ok(webNavbarSrc.includes('<NavbarSupportMessaging />'), '(web) navbar must mount NavbarSupportMessaging');
+  assert.ok(publicShellSrc.includes('<Navbar />'), 'Homepage PublicShell must mount Navbar');
+  assert.ok(publicShellSrc.includes('<FloatingSupportButton />'), 'Homepage PublicShell must mount FloatingSupportButton');
+  assert.ok(webNavbarSrc.includes('QuizNurse Education'), 'Top announcement banner must be preserved in navbar');
+  assert.ok(webNavbarSrc.includes('<NavbarSupportMessaging'), '(web) navbar must mount NavbarSupportMessaging');
   assert.ok(learnerShellSrc.includes('<NavbarSupportMessaging />'), 'LearnerShell must mount NavbarSupportMessaging');
   assert.ok(learnerShellSrc.includes('/learner/notifications'), 'Existing learner notifications entry must be preserved');
 });
@@ -1122,12 +1123,14 @@ await runCase('support', '6.3 Support panel & full inbox enforce guest isolation
   );
 
   assert.ok(supportSrc.includes('Message Support'));
-  assert.ok(supportSrc.includes('Conversations with our support team'));
-  assert.ok(supportSrc.includes('Start A New Conversation'));
+  assert.ok(supportSrc.includes('Direct messaging with QuizNurse Support'));
+  assert.ok(supportSrc.includes('support-always-visible-composer'), 'Support panel must render persistent composer');
   assert.ok(supportSrc.includes('Open Full Inbox Page'));
   assert.ok(supportSrc.includes('enabled: isAuthenticated'), 'Guests must not trigger unauthenticated RelativeFetch 401s');
-  assert.ok(supportSrc.includes('Log In to View Past Conversations'), 'Guests must receive safe sign-in continuation');
-  assert.ok(fullInboxSrc.includes('Sign In to Access Your Support Inbox'), 'Full inbox must protect conversations for guests');
+  assert.ok(supportSrc.includes('Send us a message below or sign in to view your conversations.'), 'Guests must receive safe sign-in continuation');
+  assert.ok(fullInboxSrc.includes('enabled: isAuthenticated'), 'Full inbox must disable inbox polling for guests');
+  assert.ok(fullInboxSrc.includes('Send us a message or sign in to view your conversations.'), 'Full inbox must protect conversations for guests');
+  assert.ok(fullInboxSrc.includes('Submit Guest Inquiry'), 'Full inbox must offer safe guest inquiry path');
   assert.ok(threadSrc.includes('HeedReplyBox'), 'Full thread page must support replies');
 });
 
