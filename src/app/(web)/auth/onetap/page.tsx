@@ -2,9 +2,14 @@
 'use client'
 
 import { useEffect, useRef, useState, useCallback } from 'react'
-import { useRouter } from 'next/navigation'
 import Script from 'next/script'
 import { oneTapLogin } from '@/lib/services/auth/socialService'
+import {
+  sanitizeInternalDestination,
+  getAuthReturnContext,
+  clearAuthReturnContext,
+  subscriptionCart,
+} from '@/lib/subscriptions/cart-store'
 
 declare global {
   interface Window {
@@ -28,18 +33,31 @@ interface GoogleIdConfig {
   cancel_on_tap_outside?: boolean;
 }
 
-const LANDING_PATH = "/pages/entrance";
+const DEFAULT_LANDING_PATH = "/learner";
 const GOOGLE_CLIENT_ID = process.env.SKEW_LINE_GOOGLE_CLIENT_ID;
 
+function resolveOneTapDestination(): string {
+  if (typeof window === "undefined") return DEFAULT_LANDING_PATH;
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get("returnTo") || params.get("redirectPath") || params.get("next");
+  const cleanRequested = sanitizeInternalDestination(requested);
+  if (cleanRequested) return cleanRequested;
+  const storedCtx = getAuthReturnContext();
+  if (storedCtx?.returnTo) return storedCtx.returnTo;
+  return DEFAULT_LANDING_PATH;
+}
+
 export default function GoogleOneTapPage() {
-  const router = useRouter()
   const [error, setError] = useState('')
   const [status, setStatus] = useState<'idle' | 'loading' | 'success'>('idle')
   const buttonRef = useRef<HTMLDivElement>(null)
   const initialized = useRef(false)
+  const inFlightRef = useRef(false)
 
   const handleCredentialResponse = useCallback(
     async (response: { credential: string; select_by?: string }) => {
+      if (inFlightRef.current) return
+      inFlightRef.current = true
       setStatus('loading')
       setError('')
 
@@ -50,28 +68,44 @@ export default function GoogleOneTapPage() {
           context: "login",
         })
 
-        if (data?.error) {
-          console.warn("⚠️ One Tap error:", data.error, data)
-          setError(data.error)
+        if (data?.error || data?.success === false) {
+          setError(data?.error || data?.message || "One Tap login failed. Please try again.")
           setStatus('idle')
+          inFlightRef.current = false
           return
         }
 
-        // Session cookies are written inside oneTapLogin() via writeAuthSessionCookies(),
-        // same as loginService.login() — no extra persistence step needed here.
-        console.log("✅ One Tap login successful:", data)
-        setStatus('success')
+        const safeDestination = resolveOneTapDestination()
 
-        setTimeout(() => {
-          router.push(LANDING_PATH)
-        }, 500)
+        if (data?.user?.id) {
+          subscriptionCart.bindToAuthenticatedUser({
+            id: data.user.id,
+            email: data.user.email,
+          })
+        }
+
+        if (data?.user && data.user.emailVerified === false) {
+          setStatus('success')
+          const verifyUrl = `/auth/validate?reason=verification${
+            data.user.email ? `&email=${encodeURIComponent(data.user.email)}` : ""
+          }&returnTo=${encodeURIComponent(safeDestination)}`
+          window.location.assign(verifyUrl)
+          return
+        }
+
+        if (data?.user?.emailVerified === true) {
+          clearAuthReturnContext()
+        }
+
+        setStatus('success')
+        window.location.assign(safeDestination)
       } catch (err: unknown) {
-        console.error("One Tap request failed:", err)
         setError(err instanceof Error ? err.message : "One Tap login failed. Please try again.")
         setStatus('idle')
+        inFlightRef.current = false
       }
     },
-    [router]
+    []
   )
 
   useEffect(() => {

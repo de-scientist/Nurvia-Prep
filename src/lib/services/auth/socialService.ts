@@ -102,6 +102,13 @@ export interface OneTapLoginParams {
 export interface OneTapLoginResponse {
   success?: boolean;
   error?: string;
+  message?: string;
+  user?: {
+    id?: string;
+    email?: string;
+    role?: string;
+    emailVerified?: boolean;
+  };
   casto_line?: string;
   casto_badge?: string;
   redirect_url?: string;
