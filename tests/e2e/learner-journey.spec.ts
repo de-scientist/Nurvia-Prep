@@ -61,7 +61,7 @@ test.describe("Complete authenticated learner journey", () => {
     await expect(startLink).toBeVisible();
     await expect(startLink).toHaveAttribute("href", "/learner/library");
 
-    const exploreLink = page.getByRole("main").getByRole("link", { name: "Explore the Exam Library" });
+    const exploreLink = page.getByRole("main").getByRole("link", { name: "Go to Learner Dashboard" });
     await expect(exploreLink).toBeVisible();
     await expect(exploreLink).toHaveAttribute("href", "/exams");
 

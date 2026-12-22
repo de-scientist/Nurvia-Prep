@@ -43,7 +43,7 @@ test('1. Hero reproduces the approved reference copy and hierarchy', () => {
     '<span className="text-brand-teal">HESI</span>, and <span className="text-brand-teal">Examplify</span>',
     'Study smarter for ATI, HESI, and exit exams with flexible, self-paced practice. Master key concepts through detailed rationales, build confidence with NGN-style questions, and tailor your preparation to the way you learn best.',
     'Try a Practice Set',
-    'Explore the Exam Library',
+    'Go to Learner Dashboard',
     '4.9/5',
     'shared by 2,000+ students',
   ]) assert(hero.includes(copy), `Missing hero copy: ${copy}`);
@@ -78,7 +78,7 @@ test('3. Background video layer: decorative, muted, responsive, gated, reduced-m
 
 test('4. Hero CTAs: Deep Sea Teal primary + outlined secondary pill over real routes', () => {
   assert(hero.includes('href={startHref}'), 'Try a Practice Set must use the auth-aware start route');
-  assert(hero.includes('href={ROUTES.exams}'), 'Explore the Exam Library must link to /exams');
+  assert(hero.includes('href={ROUTES.learner.dashboard}'), 'Go to Learner Dashboard must link to /learner');
   assert(hero.includes('bg-primary') && hero.includes('hover:bg-primary-hover'), 'Primary CTA must use the Deep Sea Teal brand action');
   assert(/rounded-full/.test(hero), 'Reference pill-shaped CTAs missing');
   assert(!/<Link[^>]*>\s*<Button/.test(hero), 'Hero CTAs must not nest <button> inside <a>');

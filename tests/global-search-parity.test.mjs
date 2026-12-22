@@ -29,18 +29,19 @@ test('1. QuizNurse seekBrandConfig resolves RN and LPN/PN pathway-aware routes',
   );
   assert.equal(
     buildSeekHref('exam', { guidId: 'ex-1', name: 'MedSurg', segment: 'LPN' }, 'Exam'),
-    '/web/lpn-nursing/vista/exam/generic?mode=Exam&identifier=ex-1'
+    '/exam-session?examId=ex-1&mode=Exam'
   );
   assert.equal(
     buildSeekHref(
       'question',
       { guidId: 'q-1', examGuidId: 'ex-1', name: 'Q1', programName: 'RN Nursing' },
-      'Practice'
+      'Assessment'
     ),
-    '/web/rn-nursing/vista/exam/generic?mode=Practice&identifier=ex-1&target=q-1'
+    '/exam-session?examId=ex-1&mode=Review&target=q-1'
   );
-  assert.ok(SEEK_EXAM_MODES.includes('Practice'));
-  assert.ok(SEEK_EXAM_MODES.includes('Adaptive'));
+  assert.ok(SEEK_EXAM_MODES.includes('Assessment'));
+  assert.ok(SEEK_EXAM_MODES.includes('Tutor'));
+  assert.ok(SEEK_EXAM_MODES.includes('Exam'));
   assert.ok(SEEK_LATEST_WORDS.has('new exam'));
 });
 
