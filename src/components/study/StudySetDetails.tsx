@@ -40,7 +40,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
   const router = useRouter();
   const { status, user, verificationStatus, recheckVerification } = useAuth();
   const feedback = useFeedback();
-  const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Tutor" | null>(null);
+  const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Review" | "Tutor" | null>(null);
 
   const [detail, setDetail] = React.useState<StudySetDetailDto | null>(null);
   const [loading, setLoading] = React.useState(true);
@@ -85,7 +85,7 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
     setSavingLibrary(false);
   };
 
-  const handleLaunchMode = async (mode: "Exam" | "Tutor", e: React.MouseEvent) => {
+  const handleLaunchMode = async (mode: "Exam" | "Review" | "Tutor", e: React.MouseEvent) => {
     e.preventDefault();
     if (!detail) return;
     const destination = buildStudySessionHref(detail.id, mode, detail.allowedLayouts);
@@ -361,12 +361,23 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
             )}
 
             {canReview ? (
-              <Link href={buildStudySessionHref(detail.id, "Review", detail.allowedLayouts)}>
+              <Link
+                href={buildStudySessionHref(detail.id, "Review", detail.allowedLayouts)}
+                onClick={(e) => handleLaunchMode("Review", e)}
+              >
                 <Button
                   variant="outline"
+                  disabled={checkingMode !== null}
                   className="w-full rounded-md border border-brand-teal/40 bg-brand-teal/15 text-brand-tealDark shadow-2xs transition-all hover:bg-brand-teal/25 hover:border-brand-teal/70 hover:text-brand-tealDark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal focus-visible:ring-offset-2 dark:border-brand-teal/40 dark:bg-brand-teal/15 dark:text-teal-200 dark:hover:bg-brand-teal/25 dark:hover:border-brand-teal/70 dark:hover:text-teal-100"
                 >
-                  Launch Review Mode
+                  {checkingMode === "Review" ? (
+                    <>
+                      <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                      Verifying…
+                    </>
+                  ) : (
+                    "Launch Review Mode"
+                  )}
                 </Button>
               </Link>
             ) : (

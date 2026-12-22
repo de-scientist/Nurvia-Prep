@@ -134,7 +134,7 @@ export function StudySetCard({
         </Link>
       </div>
 
-      {/* Action Section: Exam Mode & Tutor Mode */}
+      {/* Action Section: Tutor Mode, Exam Mode & Review Mode */}
       <div className="w-full min-w-0">
         <StudySetCardActions studySet={studySet} />
       </div>
