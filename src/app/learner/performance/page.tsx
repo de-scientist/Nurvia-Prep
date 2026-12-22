@@ -38,6 +38,7 @@ export default function PerformancePage() {
   const { status: authStatus } = useAuth();
   const [attempts, setAttempts] = React.useState<ExamAttemptSummaryDto[]>([]);
   const [entitledPathways, setEntitledPathways] = React.useState<PerformancePathway[]>([]);
+  const [trialExhausted, setTrialExhausted] = React.useState<boolean>(false);
   const [historyStatusFilter, setHistoryStatusFilter] = React.useState<"All" | "Completed" | "InProgress">("All");
   const [historySubjectFilter, setHistorySubjectFilter] = React.useState<string>("All");
   const [loading, setLoading] = React.useState(true);
@@ -74,6 +75,9 @@ export default function PerformancePage() {
           const subStatus = await fetchSubscriptionStatus();
           resolvedPathways = extractEntitledPathwaysFromStatus(subStatus);
           resolvedPathwaysRef.current = resolvedPathways;
+          if (subStatus?.trial?.isExhausted && resolvedPathways.length === 0) {
+            setTrialExhausted(true);
+          }
         } catch {
           // On transient failure, fall back to server-filtered attempts response
         }
@@ -250,6 +254,27 @@ export default function PerformancePage() {
           >
             {error}
           </p>
+        )}
+
+        {trialExhausted && entitledPathways.length === 0 && (
+          <Card
+            data-testid="free-allowance-performance-banner"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-amber-500/35 bg-amber-50/70 p-4 dark:border-amber-500/30 dark:bg-amber-950/20"
+          >
+            <div className="space-y-0.5">
+              <p className="text-sm font-semibold text-foreground">
+                10-Question Free Allowance Completed
+              </p>
+              <p className="text-xs text-foreground-secondary">
+                Your completed attempts and performance analytics remain available here. Subscribe to unlock unlimited new questions and examinations.
+              </p>
+            </div>
+            <Link href="/learner/subscription" className="shrink-0">
+              <Button size="sm" className="bg-brand-teal hover:bg-brand-tealDark text-white text-xs">
+                Upgrade Plan
+              </Button>
+            </Link>
+          </Card>
         )}
 
         {loading ? (

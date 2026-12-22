@@ -55,14 +55,23 @@ export function buildAttemptHistorySeries(attempts: ExamAttemptSummaryDto[]): {
     const fullDate = validDate ? validDate.toLocaleString() : "Date unavailable";
 
     const totalQuestions = Math.max(0, Number(a.totalQuestions) || 0);
-    const correctAnswers = Math.max(0, Number(a.totalCorrect) || 0);
-    const incorrectAnswers = Math.max(0, Number(a.totalWrong) || 0);
+    const hasExplicitCounts =
+      typeof a.totalCorrect === "number" && typeof a.totalWrong === "number";
     const derivedAnswered =
       typeof a.totalAnswered === "number"
         ? Math.max(0, a.totalAnswered)
-        : correctAnswers + incorrectAnswers;
+        : hasExplicitCounts
+          ? Math.max(0, Number(a.totalCorrect) || 0) + Math.max(0, Number(a.totalWrong) || 0)
+          : totalQuestions;
     const questionsAnswered =
       totalQuestions > 0 ? Math.min(totalQuestions, derivedAnswered) : derivedAnswered;
+    let correctAnswers = Math.max(0, Number(a.totalCorrect) || 0);
+    let incorrectAnswers = Math.max(0, Number(a.totalWrong) || 0);
+    if (!hasExplicitCounts && questionsAnswered > 0 && typeof a.scorePercentage === "number") {
+      const approxCorrect = Math.round((a.scorePercentage / 100) * questionsAnswered);
+      correctAnswers = Math.min(approxCorrect, questionsAnswered);
+      incorrectAnswers = Math.max(0, questionsAnswered - correctAnswers);
+    }
     const unansweredQuestions = Math.max(0, totalQuestions - questionsAnswered);
     const completionRate =
       totalQuestions > 0 ? Math.round((questionsAnswered / totalQuestions) * 100) : 0;

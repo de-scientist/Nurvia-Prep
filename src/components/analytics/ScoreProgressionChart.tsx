@@ -82,6 +82,7 @@ export function ScoreProgressionChart({ data }: ScoreProgressionChartProps) {
             stroke="#0D9488"
             strokeWidth={2.5}
             fill="url(#nurviaScoreGrad)"
+            dot={{ r: 4, fill: "#0D9488", strokeWidth: 2, stroke: "#FFFFFF" }}
             activeDot={{ r: 5, fill: "#0D9488" }}
           />
         </AreaChart>
