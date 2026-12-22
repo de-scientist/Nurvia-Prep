@@ -68,7 +68,10 @@ export function QuizNurseSymbol({
       className={cn(
         "shrink-0 aspect-square object-contain transition-transform group-hover:scale-105",
         variant === "icon" ? "rounded-xl shadow-xs" : "rounded-full",
-        variant === "symbol" && (inverted ? "bg-[#F1F6F4] p-0.5 ring-1 ring-white/25" : "dark:bg-[#F1F6F4] dark:p-0.5 dark:ring-1 dark:ring-white/25"),
+        variant === "symbol" &&
+          (inverted
+            ? "bg-[#E8F1EE] p-1 ring-1 ring-teal-300/40 shadow-xs"
+            : "dark:bg-[#E8F1EE] dark:p-1 dark:ring-1 dark:ring-teal-300/40 dark:shadow-xs"),
         className
       )}
     />
@@ -112,7 +115,7 @@ export function QuizNurseLogo({
       return (
         <Link
           href={href}
-          className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded-lg"
+          className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] dark:focus-visible:ring-teal-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] rounded-lg"
         >
           {standalone}
         </Link>
@@ -146,7 +149,7 @@ export function QuizNurseLogo({
           unoptimized
           draggable={false}
           style={{ height: `${resolvedH}px`, width: "auto" }}
-          className="object-contain transition-transform group-hover:scale-[1.02]"
+          className="object-contain rounded-lg ring-1 ring-teal-300/35 shadow-xs transition-transform group-hover:scale-[1.02]"
         />
       ) : (
         <>
@@ -168,7 +171,7 @@ export function QuizNurseLogo({
             unoptimized
             draggable={false}
             style={{ height: `${resolvedH}px`, width: "auto" }}
-            className="hidden dark:block object-contain transition-transform group-hover:scale-[1.02]"
+            className="hidden dark:block object-contain rounded-lg dark:ring-1 dark:ring-teal-300/35 dark:shadow-xs transition-transform group-hover:scale-[1.02]"
           />
         </>
       )}
@@ -191,7 +194,7 @@ export function QuizNurseLogo({
     return (
       <Link
         href={href}
-        className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] rounded-lg"
+        className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] dark:focus-visible:ring-teal-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] rounded-lg"
       >
         {content}
       </Link>
