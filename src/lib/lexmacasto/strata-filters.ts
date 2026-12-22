@@ -6,6 +6,7 @@
 
 import { nurviaApi } from '@/lib/api-client';
 import type { StudyLibraryFiltersDto } from '@/lib/api-types';
+import { parseValidExamYear } from '@/lib/study-library/year-season-filters';
 import type { StrataRecord } from './contracts';
 
 function extractDisplayName(record: StrataRecord): string {
@@ -74,13 +75,7 @@ export async function fetchStrataFilterOptions(): Promise<StrataHierarchyFilters
   const seasonsByYearSets = new Map<string, Set<string>>();
   const difficultySet = new Set<string>();
   for (const rec of [...examItems, ...sectionItems, ...cohortItems, ...classItems]) {
-    const rawYear = rec.academicYear ?? rec.year;
-    let resolvedYear: number | null = null;
-    if (typeof rawYear === 'number' && Number.isFinite(rawYear)) {
-      resolvedYear = rawYear;
-    } else if (typeof rawYear === 'string' && /^\d{4}$/.test(rawYear.trim())) {
-      resolvedYear = Number(rawYear.trim());
-    }
+    const resolvedYear = parseValidExamYear(rec.academicYear ?? rec.year);
     if (resolvedYear !== null) yearSet.add(resolvedYear);
 
     const rawSeason = rec.season ?? rec.term;

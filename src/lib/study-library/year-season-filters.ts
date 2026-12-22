@@ -3,14 +3,30 @@
  * Never fabricates years, future years, or hardcoded season lists.
  */
 
+/**
+ * Parses a valid 4-digit exam year (1900..2100) from a backend value without
+ * fabricating or coercing out-of-range/malformed numbers.
+ */
+export function parseValidExamYear(raw: unknown): number | null {
+  if (typeof raw === 'number' && Number.isInteger(raw) && raw >= 1900 && raw <= 2100) {
+    return raw;
+  }
+  if (typeof raw === 'string' && /^\d{4}$/.test(raw.trim())) {
+    const num = Number(raw.trim());
+    if (Number.isInteger(num) && num >= 1900 && num <= 2100) {
+      return num;
+    }
+  }
+  return null;
+}
+
 export function resolveAvailableYears(academicYears: unknown): number[] {
   if (!Array.isArray(academicYears)) return [];
   const unique = new Set<number>();
   for (const item of academicYears) {
-    if (typeof item === 'number' && Number.isFinite(item)) {
-      unique.add(item);
-    } else if (typeof item === 'string' && /^\d{4}$/.test(item.trim())) {
-      unique.add(Number(item.trim()));
+    const parsed = parseValidExamYear(item);
+    if (parsed !== null) {
+      unique.add(parsed);
     }
   }
   return Array.from(unique).sort((a, b) => b - a);
@@ -36,13 +52,21 @@ export function resolveAvailableSeasons(params: {
       : seasons;
 
   if (!Array.isArray(source)) return [];
-  const unique = new Set<string>();
+  const seenLower = new Set<string>();
+  const result: string[] = [];
   for (const item of source) {
-    if (typeof item === 'string' && item.trim()) {
-      unique.add(item.trim());
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed) {
+        const lower = trimmed.toLowerCase();
+        if (!seenLower.has(lower)) {
+          seenLower.add(lower);
+          result.push(trimmed);
+        }
+      }
     }
   }
-  return Array.from(unique);
+  return result;
 }
 
 export function extractYearSeasonAvailabilityFromRecords(
@@ -59,12 +83,7 @@ export function extractYearSeasonAvailabilityFromRecords(
   for (const rec of records) {
     if (!rec || typeof rec !== 'object') continue;
     const rawYear = rec.academicYear ?? rec.year;
-    let resolvedYear: number | null = null;
-    if (typeof rawYear === 'number' && Number.isFinite(rawYear) && rawYear >= 1900 && rawYear <= 2100) {
-      resolvedYear = rawYear;
-    } else if (typeof rawYear === 'string' && /^\d{4}$/.test(rawYear.trim())) {
-      resolvedYear = Number(rawYear.trim());
-    }
+    const resolvedYear = parseValidExamYear(rawYear);
     if (resolvedYear !== null) {
       yearSet.add(resolvedYear);
     }
@@ -142,13 +161,13 @@ export function reconcileYearSeasonSelection(params: {
     selectedYear: nextYear,
   });
 
-  const nextSeason =
-    params.selectedSeason && validSeasons.includes(params.selectedSeason.trim())
-      ? params.selectedSeason.trim()
-      : '';
+  const trimmedSeason = (params.selectedSeason ?? '').trim();
+  const matchedSeason = trimmedSeason
+    ? validSeasons.find((s) => s.toLowerCase() === trimmedSeason.toLowerCase()) ?? ''
+    : '';
 
   return {
     academicYear: nextYear,
-    season: nextSeason,
+    season: matchedSeason,
   };
 }

@@ -47,6 +47,7 @@ import {
   type AuthorizedSourceSubject,
   type RawRecord,
 } from './study-library/curriculum-consolidation';
+import { parseValidExamYear } from './study-library/year-season-filters';
 import {
   isProhibitedTestimonialText,
   parseApprovedTestimonialPathway,
@@ -2253,12 +2254,29 @@ export const nurviaApi = {
         const sc = String(item.school ?? '').toLowerCase();
         if (sc !== reqSchool && !sc.includes(reqSchool)) return false;
       }
-      if (reqYear) {
-        if (item.academicYear !== reqYear) return false;
-      }
-      if (reqSeason) {
-        const se = String(item.season ?? '').toLowerCase();
-        if (se !== reqSeason) return false;
+      if (reqYear || reqSeason) {
+        const subjectExams = matchingSources.flatMap((src) => {
+          const guidKey = String(src.subjectGuidId ?? '').trim().toLowerCase();
+          const idKey = String(src.subjectId ?? '').trim().toLowerCase();
+          return (
+            (guidKey ? curriculum.examsBySubjectKey.get(guidKey) : undefined) ??
+            (idKey ? curriculum.examsBySubjectKey.get(idKey) : undefined) ??
+            []
+          );
+        });
+        if (subjectExams.length > 0) {
+          const hasMatchingExam = subjectExams.some((ex) => {
+            const exYear = parseValidExamYear(ex.academicYear ?? ex.year);
+            const exSeason = String(ex.season ?? ex.term ?? '').trim().toLowerCase();
+            if (reqYear && exYear !== reqYear) return false;
+            if (reqSeason && exSeason !== reqSeason) return false;
+            return true;
+          });
+          if (!hasMatchingExam) return false;
+        } else {
+          if (reqYear && item.academicYear !== reqYear) return false;
+          if (reqSeason && String(item.season ?? '').trim().toLowerCase() !== reqSeason) return false;
+        }
       }
       if (reqDifficulty) {
         const diff = String(item.difficulty ?? '').toLowerCase();
@@ -2320,7 +2338,20 @@ export const nurviaApi = {
     };
   },
 
-  async getStudyLibraryFilters(): Promise<ApiResponse<import('./api-types').StudyLibraryFiltersDto>> {
+  async getStudyLibraryFilters(params?: {
+    forceRefresh?: boolean;
+    pathway?: string;
+    category?: string;
+    subject?: string;
+    subjectIds?: string;
+    programId?: string;
+    course?: string;
+    program?: string;
+  }): Promise<ApiResponse<import('./api-types').StudyLibraryFiltersDto>> {
+    if (params?.forceRefresh) {
+      clearStudyLibraryCaches();
+    }
+
     const [curriculum, schoolsRes, topicsRes, sectionsRes] = await Promise.all([
       loadAuthorizedCurriculumSources(),
       this.getStrata<Record<string, any>>('schools', { fetchtype: 'absolute', page: 1, perPage: 250 }),
@@ -2328,7 +2359,7 @@ export const nurviaApi = {
       this.getStrata<Record<string, any>>('sections', { fetchtype: 'absolute', page: 1, perPage: 100 }),
     ]);
 
-    if (!curriculum.catalogLoaded && !schoolsRes.success && !topicsRes.success && !sectionsRes.success) {
+    if (!curriculum.catalogLoaded) {
       return {
         success: false,
         message: 'Unable to load study library filters.',
@@ -2401,17 +2432,107 @@ export const nurviaApi = {
     }
 
     const sectionItems = sectionsRes.success && sectionsRes.data ? sectionsRes.data.items : [];
-    for (const rec of [...examItems, ...sectionItems]) {
+
+    // Optional scoping so year/season options match active pathway/category/subject/course/program
+    const scopeConstraints = resolveRequestedFilterConstraints(params);
+    const scopeCategory = typeof params?.category === 'string' && params.category.trim() && params.category.trim() !== 'All'
+      ? params.category.trim().toLowerCase()
+      : null;
+    const scopeCourse = typeof params?.course === 'string' && params.course.trim() && params.course.trim() !== 'All'
+      ? params.course.trim().toLowerCase()
+      : null;
+    const scopeSubject = typeof params?.subject === 'string' && params.subject.trim() && params.subject.trim() !== 'All'
+      ? params.subject.trim().toLowerCase()
+      : null;
+    const scopeSubjectIds = typeof params?.subjectIds === 'string' && params.subjectIds.trim()
+      ? new Set(params.subjectIds.split(',').map((s) => s.trim().toLowerCase()).filter(Boolean))
+      : null;
+    const hasScopedFilter = Boolean(
+      (scopeConstraints.reqPathwayNorm && scopeConstraints.reqPathwayNorm !== 'All') ||
+      scopeConstraints.programIdFilter !== null ||
+      scopeConstraints.reqProgramRaw ||
+      scopeCategory ||
+      scopeCourse ||
+      scopeSubject ||
+      (scopeSubjectIds && scopeSubjectIds.size > 0)
+    );
+
+    const scopedExamItems = hasScopedFilter
+      ? examItems.filter((item) => {
+          if (!scopeConstraints.valid) return false;
+          const classification = classifyAuthoritativePathway(item);
+          if (!classification.eligible || !classification.pathway) return false;
+          const itemProgramId = parseStrictProgramId(item.programId) ?? programIdForPathway(classification.pathway);
+          if (scopeConstraints.programIdFilter !== null && itemProgramId !== scopeConstraints.programIdFilter) {
+            return false;
+          }
+          if (scopeConstraints.reqPathwayNorm && scopeConstraints.reqPathwayNorm !== 'All') {
+            if (!isPathwayMatch(classification.pathway, scopeConstraints.reqPathwayNorm)) return false;
+          }
+          if (scopeConstraints.reqProgramRaw) {
+            const itemProg = String(item.programName ?? item.program ?? item.programId ?? '').trim().toLowerCase();
+            if (itemProg !== scopeConstraints.reqProgramRaw && !itemProg.includes(scopeConstraints.reqProgramRaw)) {
+              return false;
+            }
+          }
+          if (scopeCategory) {
+            const canonicalCat = (classification.category ?? inferExamCategory(item)).toLowerCase();
+            const itemTitle = String(item.title ?? '').toLowerCase();
+            const itemCourse = String(item.courseName ?? item.course ?? '').toLowerCase();
+            const itemText = `${itemCourse} ${itemTitle}`;
+            const isItemExit = isExitExam({ ...item, pathway: classification.pathway, category: classification.category ?? inferExamCategory(item) });
+            const isItemAti = isAtiBody({ ...item, category: classification.category ?? inferExamCategory(item) });
+            const isItemHesi = isHesiBody({ ...item, category: classification.category ?? inferExamCategory(item) });
+            if (scopeCategory === 'ati exit exams' || scopeCategory === 'ati exit') {
+              if (!isItemExit || !isItemAti) return false;
+            } else if (scopeCategory === 'hesi exit exams' || scopeCategory === 'hesi exit') {
+              if (!isItemExit || !isItemHesi) return false;
+            } else if (scopeCategory === 'ati exams' || scopeCategory === 'ati') {
+              if (isItemExit || !isItemAti) return false;
+            } else if (scopeCategory === 'hesi exams' || scopeCategory === 'hesi') {
+              if (isItemExit || !isItemHesi) return false;
+            } else if (scopeCategory === 'examplify exams' || scopeCategory === 'examplify' || scopeCategory === 'rhemplify') {
+              if (!/rhemplify|examplify/i.test(itemText)) return false;
+            } else if (scopeCategory === 'kap-lan exams' || scopeCategory === 'kaplan exams' || scopeCategory === 'kaplan') {
+              if (!/kap-?lan/i.test(itemText)) return false;
+            } else if (scopeCategory === 'general exams' || scopeCategory === 'general' || scopeCategory === 'regularcourse' || scopeCategory === 'core') {
+              if (isItemExit || isItemAti || isItemHesi || /kap-?lan/i.test(itemText) || /rhemplify|examplify/i.test(itemText)) return false;
+            } else if (scopeCategory === 'exitpredictor' || scopeCategory === 'exit') {
+              if (!isItemExit) return false;
+            } else if (canonicalCat !== scopeCategory) {
+              return false;
+            }
+          }
+          if (scopeCourse) {
+            const itemCourseName = String(item.courseName ?? item.course ?? '').trim().toLowerCase();
+            const itemCourseId = String(item.courseId ?? item.courseGuidId ?? '').trim().toLowerCase();
+            if (itemCourseName !== scopeCourse && !itemCourseName.includes(scopeCourse) && itemCourseId !== scopeCourse) {
+              return false;
+            }
+          }
+          if (scopeSubjectIds && scopeSubjectIds.size > 0) {
+            const sGuid = String(item.subjectGuidId ?? '').trim().toLowerCase();
+            const sId = String(item.subjectId ?? '').trim().toLowerCase();
+            if (!scopeSubjectIds.has(sGuid) && !scopeSubjectIds.has(sId)) return false;
+          } else if (scopeSubject) {
+            const itemSub = String(item.subjectName ?? item.subject ?? '').trim().toLowerCase();
+            const cleanSub = scopeSubject.replace(/\([^)]*\)/g, '').replace(/[-–—]/g, ' ').trim();
+            if (!itemSub.includes(cleanSub) && !String(item.title ?? '').toLowerCase().includes(cleanSub)) {
+              return false;
+            }
+          }
+          return true;
+        })
+      : [...examItems, ...sectionItems];
+
+    for (const rec of scopedExamItems) {
       if (typeof rec.school === 'string' && rec.school.trim() && !isUnauthorizedExamFamilyName(rec.school)) {
         schoolSet.add(rec.school.trim());
       }
       if (typeof rec.schoolName === 'string' && rec.schoolName.trim() && !isUnauthorizedExamFamilyName(rec.schoolName)) {
         schoolSet.add(rec.schoolName.trim());
       }
-      const y = rec.academicYear ?? rec.year;
-      let resolvedYear: number | null = null;
-      if (typeof y === 'number' && Number.isFinite(y)) resolvedYear = y;
-      else if (typeof y === 'string' && /^\d{4}$/.test(y.trim())) resolvedYear = Number(y.trim());
+      const resolvedYear = parseValidExamYear(rec.academicYear ?? rec.year);
       if (resolvedYear !== null) yearSet.add(resolvedYear);
 
       const s = rec.season ?? rec.term;
@@ -2430,16 +2551,19 @@ export const nurviaApi = {
       }
     }
 
-    for (const src of curriculum.allSources) {
-      if (src.year !== null) yearSet.add(src.year);
-      if (src.season) seasonSet.add(src.season);
-      if (src.year !== null && src.season) {
-        const yKey = String(src.year);
-        if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
-        seasonsByYearSets.get(yKey)!.add(src.season);
+    if (!hasScopedFilter) {
+      for (const src of curriculum.allSources) {
+        const srcYear = parseValidExamYear(src.year);
+        if (srcYear !== null) yearSet.add(srcYear);
+        if (src.season) seasonSet.add(src.season);
+        if (srcYear !== null && src.season) {
+          const yKey = String(srcYear);
+          if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
+          seasonsByYearSets.get(yKey)!.add(src.season);
+        }
+        if (src.difficulty) difficultySet.add(src.difficulty);
+        if (src.school && !isUnauthorizedExamFamilyName(src.school)) schoolSet.add(src.school);
       }
-      if (src.difficulty) difficultySet.add(src.difficulty);
-      if (src.school && !isUnauthorizedExamFamilyName(src.school)) schoolSet.add(src.school);
     }
 
     const sortSubjectNames = (names: string[]): string[] => {
