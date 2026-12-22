@@ -130,7 +130,7 @@ export function useAttemptYearSeasonFilters() {
         seasons: availability?.seasons,
         seasonsByYear: availability?.seasonsByYear,
       });
-      setSelectedSeason(reconciled.season || nextSeason.trim());
+      setSelectedSeason(availability ? reconciled.season : nextSeason.trim());
     },
     [availability, selectedYear]
   );

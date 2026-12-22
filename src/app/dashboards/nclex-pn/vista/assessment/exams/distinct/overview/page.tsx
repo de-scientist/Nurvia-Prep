@@ -158,6 +158,12 @@ export default function StrataExamsPage() {
   }, [filteredExams, activeYear]);
 
   useEffect(() => {
+    if (activeYear !== "all" && !availableYears.some((y) => String(y) === activeYear)) {
+      setActiveYear("all");
+    }
+  }, [activeYear, availableYears]);
+
+  useEffect(() => {
     if (activeSeason !== "all" && !availableSeasons.includes(activeSeason)) {
       setActiveSeason("all");
     }
