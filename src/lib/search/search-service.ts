@@ -99,7 +99,7 @@ export async function searchGlobalContent(
           title: code && !title.toLowerCase().includes(code.toLowerCase()) ? `${code} · ${title}` : (title || code),
           excerpt: desc || `${programName || 'Nursing'} · ${subjectName || 'Practice Exam'}`,
           category: [programName, subjectName].filter(Boolean).join(' · ') || 'Practice Exam',
-          url: `/exams?q=${encodeURIComponent(code || title)}`,
+          url: id ? `/exam-session?examId=${encodeURIComponent(id)}` : `/exams?q=${encodeURIComponent(code || title)}`,
           badge: code || 'Exam',
           tags: [programName, courseName, subjectName].filter(Boolean),
         });

@@ -15,7 +15,16 @@ export const SEEK_LATEST_WORDS = new Set([
   "whats new", "what's new", "most recent", "just added", "recently added",
 ]);
 
-export const SEEK_EXAM_MODES = ["Tutor", "Practice", "Exam", "Test", "Adaptive"] as const;
+export const SEEK_EXAM_MODES = ["Assessment", "Tutor", "Exam"] as const;
+
+export function resolveSeekExamMode(mode?: string | null): "Review" | "Tutor" | "Exam" {
+  const normalized = String(mode ?? "").trim().toLowerCase();
+  if (normalized === "tutor") return "Tutor";
+  if (normalized === "assessment" || normalized === "review" || normalized === "practice") {
+    return "Review";
+  }
+  return "Exam";
+}
 export const SEEK_SCOPE_LABELS: Record<SeekScope, string> = {
   program: "Programs",
   course: "Courses",
@@ -120,10 +129,10 @@ export function buildSeekHref(
     case "subject":
       return `/dashboards/${dash}/vista/assessment/exams/distinct/overview?level=subject&identifier=${id}`;
     case "exam":
-      return `/web/${dash}/vista/exam/generic?mode=${encodeURIComponent(mode)}&identifier=${id}`;
+      return `/exam-session?examId=${id}&mode=${encodeURIComponent(resolveSeekExamMode(mode))}`;
     case "question":
       return item.examGuidId
-        ? `/web/${dash}/vista/exam/generic?mode=${encodeURIComponent(mode)}&identifier=${encodeURIComponent(item.examGuidId)}&target=${id}`
+        ? `/exam-session?examId=${encodeURIComponent(item.examGuidId)}&mode=${encodeURIComponent(resolveSeekExamMode(mode))}&target=${id}`
         : undefined;
     default:
       return undefined;

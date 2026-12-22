@@ -33,7 +33,7 @@ export function SeekResultCard({
   theme?: SeekBrandTheme;
 }) {
   const router = useRouter();
-  const [mode, setMode] = useState<string>("Practice");
+  const [mode, setMode] = useState<string>("Exam");
   const [copied, setCopied] = useState(false);
 
   const isExam = scope === "exam";
@@ -215,7 +215,7 @@ export function SeekResultCard({
               onChange={(e) => setMode(e.target.value)}
               onClick={(e) => e.stopPropagation()}
               aria-label="Exam mode"
-              className={`hidden rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 md:block ${theme.focusBorderClass}`}
+              className={`rounded-md border border-slate-300 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 ${theme.focusBorderClass}`}
             >
               {SEEK_EXAM_MODES.map((m) => (
                 <option key={m} value={m}>
