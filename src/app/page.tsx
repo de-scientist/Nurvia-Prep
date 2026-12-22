@@ -177,7 +177,7 @@ export default function HomePage() {
                   Try a Practice Set <ArrowRight className="h-5 w-5" aria-hidden="true" />
                 </Link>
                 <Link
-                  href={ROUTES.exams}
+                  href={ROUTES.learner.dashboard}
                   className={buttonVariants({
                     variant: "outline",
                     size: "lg",
@@ -185,7 +185,7 @@ export default function HomePage() {
                       "h-12 w-full rounded-full border-border bg-surface px-7 text-base font-bold text-foreground hover:border-brand-teal/60 hover:text-brand-tealDark focus-visible:ring-offset-background min-[480px]:w-auto md:w-full lg:w-auto lg:min-w-[210px]",
                   })}
                 >
-                  Explore the Exam Library
+                  Go to Learner Dashboard
                 </Link>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3 pt-0.5 sm:justify-start">
