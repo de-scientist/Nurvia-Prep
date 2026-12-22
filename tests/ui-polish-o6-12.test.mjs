@@ -60,8 +60,15 @@ test("O6.12 E3: AuthShell serves local loginFoto.jpg directly without failing /_
     authShellSrc.includes('image: "/web/auth/login/loginFoto.jpg"'),
     "AuthShell sign-in story must reference /web/auth/login/loginFoto.jpg"
   );
+  const storyImages = authShellSrc.match(/<Image[\s\S]*?src=\{story\.image\}[\s\S]*?\/>/g) || [];
   assert.ok(
-    /src=\{story\.image\}[\s\S]*?unoptimized/.test(authShellSrc),
-    "AuthShell storytelling <Image> must pass unoptimized for local static asset delivery"
+    storyImages.length >= 2,
+    "AuthShell must render both desktop and mobile storytelling <Image> elements"
   );
+  for (const imgBlock of storyImages) {
+    assert.ok(
+      imgBlock.includes("unoptimized"),
+      "Every AuthShell storytelling <Image> (desktop and mobile) must pass unoptimized for local static asset delivery"
+    );
+  }
 });
