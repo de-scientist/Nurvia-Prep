@@ -36,8 +36,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Physiological Adaptation',
       'Next Gen Clinical Judgment (CJMM)',
     ],
-    dashboardHref: '/dashboards/nclex-rn',
-    examEntryHref: '/web/nclex-rn/vista/exam/generic',
+    dashboardHref: '/nclex',
+    examEntryHref: '/exams?track=RN',
   },
   'nclex-pn': {
     slug: 'nclex-pn',
@@ -53,8 +53,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Pharmacological Therapies (PN Scope)',
       'Reduction of Risk Potential',
     ],
-    dashboardHref: '/dashboards/nclex-pn',
-    examEntryHref: '/web/nclex-pn/vista/exam/generic',
+    dashboardHref: '/nclex',
+    examEntryHref: '/exams?track=PN_LPN',
   },
   'rn-nursing': {
     slug: 'rn-nursing',

@@ -16,8 +16,6 @@ const ROOT = process.cwd();
 const readRel = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 const VISTA_PANELS = [
-  'nclex-rn',
-  'nclex-pn',
   'rn-nursing',
   'lpn-nursing',
   'ati-teas',

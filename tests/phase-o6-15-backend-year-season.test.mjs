@@ -146,7 +146,7 @@ test('O6.15 UI & API client integration: error/empty/retry states, scoped filter
     'AttemptYearSeasonFilters and useAttemptYearSeasonFilters must support retrying failed filter loads'
   );
 
-  for (const panel of ['nclex-rn', 'nclex-pn', 'rn-nursing', 'lpn-nursing', 'ati-teas', 'hesi-a2']) {
+  for (const panel of ['rn-nursing', 'lpn-nursing', 'ati-teas', 'hesi-a2']) {
     const vistaOverview = readRel(`src/app/dashboards/${panel}/vista/assessment/exams/distinct/overview/page.tsx`);
     assert.ok(
       vistaOverview.includes('activeYear === "all"') && vistaOverview.includes('!availableSeasons.includes(activeSeason)'),

@@ -10,8 +10,20 @@ const repoRoot = baseDir;
 
 console.log('--- NURVIA QLEX COMPLETE SOURCE-LEVEL REPLICATION VERIFICATION SUITE ---');
 
-// 1. All 6 program dashboard trees exist with full Qlex structure
-const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'nclex-pn', 'nclex-rn', 'rn-nursing'];
+// 1. Retained non-NCLEX program dashboard trees exist; legacy NCLEX dashboards & livexams removed
+const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'rn-nursing'];
+for (const removed of ['nclex-pn', 'nclex-rn']) {
+  assert.equal(
+    fs.existsSync(path.join(webRoot, 'app/dashboards', removed)),
+    false,
+    `Removed legacy NCLEX dashboard must not exist: ${removed}`
+  );
+  assert.equal(
+    fs.existsSync(path.join(webRoot, 'app/web/(livexams)', removed)),
+    false,
+    `Removed legacy NCLEX livexam must not exist: ${removed}`
+  );
+}
 for (const prog of programs) {
   assert.ok(
     fs.existsSync(path.join(webRoot, 'app/dashboards', prog, 'page.tsx')),

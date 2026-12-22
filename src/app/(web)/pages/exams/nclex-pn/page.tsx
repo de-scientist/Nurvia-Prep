@@ -38,7 +38,8 @@ import AuthModal from "@/app/(web)/auth/modals/auth";
 import Contact from "@/app/(web)/components/sections/Contact";
 import { useRouter } from "next/navigation";
 
-const DASHBOARD_NAME = "nclex-pn"; // Lowercase hyphened as per dashboard path expectation 
+const DASHBOARD_NAME = "nclex-pn"; // Legacy identifier retained for subscription context
+const PRACTICE_DESTINATION = "/exams?track=PN_LPN";
 const PROGRAM_NAME = "LPN NCLEX";
 const PARENT_TABLE_NAME = "program";
 const PARENT_NAME = "NCLEX_PN"; // Uppercase and Underscore as per backend program Segment column expectation
@@ -199,12 +200,12 @@ function ActiveSubscriptionCard({
   pkg,
   sub,
   activeCount,
-  dashboardName,
+  practiceHref,
 }: {
   pkg: DiscreteSubscriptionPackage;
   sub: UserSubscriptionPackage;
   activeCount: number;
-  dashboardName: string;
+  practiceHref: string;
 }) {
   const isActive = sub.subscriptionStatus === "Active";
   const isPaid = sub.subscriptionHasPaid === "Yes";
@@ -261,10 +262,10 @@ function ActiveSubscriptionCard({
         </div>
 
         <Link
-          href={`/dashboards/${dashboardName}`}
+          href={practiceHref}
           className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#142B4A] shadow-sm transition hover:bg-slate-100 shrink-0"
         >
-          <span>Go to Dashboard</span>
+          <span>Explore LPN Practice</span>
           <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
         </Link>
       </div>
@@ -357,7 +358,7 @@ export default function NclexPnPage() {
       return;
     }
 
-    router.push(`/dashboards/${DASHBOARD_NAME}`);
+    router.push(PRACTICE_DESTINATION);
   };
 
   return (
@@ -456,7 +457,7 @@ export default function NclexPnPage() {
               pkg={myActiveSubscription.pkg}
               sub={myActiveSubscription.sub}
               activeCount={myActiveSubscription.activeCount}
-              dashboardName={DASHBOARD_NAME}
+              practiceHref={PRACTICE_DESTINATION}
             />
           ) : (
             <SubscriptionItem
@@ -613,7 +614,7 @@ export default function NclexPnPage() {
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
         initialTab={authTab}
-        redirectPath={`/dashboards/${DASHBOARD_NAME}`}
+        redirectPath={PRACTICE_DESTINATION}
       />
     </main>
   );

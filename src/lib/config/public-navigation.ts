@@ -193,8 +193,6 @@ export const SEGMENT_DASHBOARD_MAP: Record<string, string> = {
   PRE_NURSING: "pre-nursing",
   RN_NURSING: "rn-nursing",
   LPN_NURSING: "lpn-nursing",
-  NCLEX_RN: "nclex-rn",
-  NCLEX_PN: "nclex-pn",
   CERTIFICATION: "certification",
 };
 

@@ -182,7 +182,7 @@ check("Active navigation, footers, and livexam navbars use QuizNurse branding wi
   assert.ok(webNav.includes("QuizNurseLogo") && !webNav.includes("NurviaLogo"));
   assert.ok(webFooter.includes("QuizNurse") && !webFooter.includes("NurviaLogo"));
 
-  const programs = ["ati-teas", "hesi-a2", "lpn-nursing", "nclex-pn", "nclex-rn", "rn-nursing"];
+  const programs = ["ati-teas", "hesi-a2", "lpn-nursing", "rn-nursing"];
   for (const prog of programs) {
     const livexamNav = readText(`src/app/web/(livexams)/${prog}/includes/navbar/Navbar.tsx`);
     assert.ok(livexamNav.includes("/brand/quiznurse-symbol.png"), `Livexam navbar ${prog} must use /brand/quiznurse-symbol.png`);

@@ -74,7 +74,7 @@ describe("Phase O6.6 — Global Footer Standardisation", () => {
       "src/app/(web)/includes/footer/index.tsx",
       "src/components/layout/public-shell.tsx",
       "src/components/layout/learner-shell.tsx",
-      ...["ati-teas", "hesi-a2", "lpn-nursing", "nclex-pn", "nclex-rn", "rn-nursing"].flatMap(
+      ...["ati-teas", "hesi-a2", "lpn-nursing", "rn-nursing"].flatMap(
         (prog) => [
           `src/app/dashboards/${prog}/includes/footer/Footer.tsx`,
           `src/app/web/(livexams)/${prog}/includes/footer/Footer.tsx`,

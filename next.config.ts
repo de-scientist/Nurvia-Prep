@@ -93,12 +93,6 @@ const nextConfig: NextConfig = {
     // AUTH / OAUTH
     // ---------------------------------------------------------------------
     SKEW_LINE_GOOGLE_CLIENT_ID: process.env.SKEW_LINE_GOOGLE_CLIENT_ID,
-
-    // ---------------------------------------------------------------------
-    // DASHBOARD REDIRECT URLS
-    // ---------------------------------------------------------------------
-    SKEW_LINE_NCLEX_RN_URL: process.env.SKEW_LINE_NCLEX_RN_URL,
-    SKEW_LINE_NCLEX_PN_URL: process.env.SKEW_LINE_NCLEX_PN_URL,
   },
   images: {
     remotePatterns: [

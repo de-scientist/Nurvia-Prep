@@ -92,7 +92,7 @@ assert.ok(evalRoute.includes('TUTOR_LOCKED_DURING_ACTIVE_EXAM'), 'Tutor evaluate
 console.log('[PASS] Track G: Unified AI Tutor & Exam Mode integrity verified.');
 
 // Track H: QuizNurse Branding Consistency
-for (const prog of ['ati-teas', 'hesi-a2', 'lpn-nursing', 'nclex-pn', 'nclex-rn', 'rn-nursing']) {
+for (const prog of ['ati-teas', 'hesi-a2', 'lpn-nursing', 'rn-nursing']) {
   const f = readRel(`src/app/web/(livexams)/${prog}/includes/footer/Footer.tsx`);
   assert.ok(!f.includes('Castoline'), `${prog} footer must not contain Castoline`);
   assert.ok(f.includes('QuizNurse. All rights reserved.'), `${prog} footer must use QuizNurse branding`);
