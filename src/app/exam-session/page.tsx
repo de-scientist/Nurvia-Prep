@@ -74,8 +74,6 @@ import {
   LearnerVerificationModal,
   VerificationStatusRecoveryCard,
 } from "@/components/auth/LearnerVerificationModal";
-import { isSataQuestion, validateSataSelection } from "@/lib/attempts/sata-validation";
-import { feedback } from "@/lib/feedback/feedback-context";
 import {
   normalizeExhibits,
   isCaseStudyQuestion,

@@ -11,7 +11,7 @@ import { useAuth } from "@/components/auth/auth-provider";
 import { nurviaApi } from "@/lib/api-client";
 import { UserProfileDto } from "@/lib/api-types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { DetailSkeleton } from "@/components/shared/feedback";
 import { countries } from "@/assets/data/countries";
 import {

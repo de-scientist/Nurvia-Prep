@@ -139,8 +139,8 @@ check("public/manifest.json references valid existing SVG and PNG icons", () => 
   }
 });
 
-// 8. Root layout and SeoHeader icon metadata resolve to valid assets
-check("src/app/layout.tsx and SeoHeader.tsx reference valid existing icon assets", () => {
+// 8. Root layout icon metadata resolves to valid assets
+check("src/app/layout.tsx references valid existing icon assets", () => {
   const layout = readText("src/app/layout.tsx");
   for (const expected of [
     "/icons/favicon.svg",
@@ -153,9 +153,6 @@ check("src/app/layout.tsx and SeoHeader.tsx reference valid existing icon assets
   ]) {
     assert.ok(layout.includes(expected), `Root layout metadata must reference ${expected}`);
   }
-  const seo = readText("src/components/common/SeoHeader.tsx");
-  assert.ok(seo.includes("/icons/favicon.svg"));
-  assert.ok(seo.includes("/icons/apple-touch-icon.png"));
 });
 
 // 9. Authentication, registration, recovery, and verification pages retain AuthShell & contrast

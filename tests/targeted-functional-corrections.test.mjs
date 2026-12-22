@@ -356,7 +356,6 @@ console.log("[PASS] ATI and HESI exam bodies are strictly mutually exclusive and
 console.log("\n--- 5. Homepage Hero Copy ---");
 
 const pageTsx = fs.readFileSync(path.join(repoRoot, "src/app/page.tsx"), "utf8");
-const homeTsx = fs.readFileSync(path.join(repoRoot, "src/app/(web)/pages/home/home.tsx"), "utf8");
 
 assert.ok(
   /Practice Smarter\. Prepare Better\. Excel in[\s\S]*<span className="text-brand-teal">ATI<\/span>/.test(pageTsx) &&
@@ -365,13 +364,6 @@ assert.ok(
 );
 assert.ok(!pageTsx.includes("General</span> Readiness"), "src/app/page.tsx must not contain 'General Readiness'");
 
-assert.ok(
-  homeTsx.includes('Turn Practice Into <span className="text-[#0D9488]">ATI</span>') &&
-  homeTsx.includes('<span className="text-[#0D9488]">HESI</span>, and <span className="text-[#0D9488]">Examplify</span> Readiness'),
-  "src/app/(web)/pages/home/home.tsx must contain 'Turn Practice Into ATI, HESI, and Examplify Readiness'"
-);
-assert.ok(!homeTsx.includes("General</span> Readiness"), "src/app/(web)/pages/home/home.tsx must not contain 'General Readiness'");
-
-console.log("[PASS] Homepage hero copy accurately displays 'Turn Practice Into ATI, HESI, and Examplify Readiness'.");
+console.log("[PASS] Homepage hero copy accurately displays 'Practice Smarter. Prepare Better. Excel in ATI, HESI, and Examplify'.");
 
 console.log("\nALL TARGETED FUNCTIONAL CORRECTIONS TESTS PASSED SUCCESSFULLY!");

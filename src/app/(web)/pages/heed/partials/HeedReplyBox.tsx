@@ -17,7 +17,6 @@ import {
   supportConversationActions,
 } from "@/lib/support/supportConversationStore";
 import {
-  ISSUE_TEMPLATES,
   SUPPORT_ISSUE_OPTIONS,
   insertIssueTextIntoComposer,
 } from "./heedIssueHelpers";

@@ -65,9 +65,9 @@ for (const asset of [
     : path.join(baseDir, asset);
   assert.ok(fs.existsSync(full) && fs.statSync(full).size > 100, `Missing or empty brand asset: ${asset}`);
 }
-const seoHeaderSrc = read('components/common/SeoHeader.tsx');
-assert.match(seoHeaderSrc, /\/icons\/favicon\.svg/);
-console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in SeoHeader');
+const layoutSrc = read('app/layout.tsx');
+assert.match(layoutSrc, /\/icons\/favicon\.svg/);
+console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in layout.tsx');
 
 // 4. All 6 program dashboards & 48 livexam routes use QuizNurse branding and zero "Qlex Nursing" copyright
 const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'nclex-pn', 'nclex-rn', 'rn-nursing'];

@@ -5,7 +5,6 @@ import {
   getStoredIPAddress,
   resolveAndStoreIPAddress,
   writeAuthSessionCookies,
-  getCookie,
 } from "@/lib/utils/sessions/generateSystemUserSessionCookies";
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────

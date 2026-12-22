@@ -27,9 +27,9 @@ console.log('=== QUIZNURSE AUTHORITATIVE 60-POINT BRAND & REGRESSION TEST SUITE 
 console.log('--- Group 1: Brand Identity (1 - 10) ---');
 
 runTest(1, 'Homepage displays QuizNurse branding', () => {
-  const homeContent = fs.readFileSync('src/app/(web)/pages/home/home.tsx', 'utf8');
-  assert.ok(homeContent.includes('QuizNurse Standard'), 'Home should reference QuizNurse Standard');
-  assert.ok(homeContent.includes('QuizNurse learning ecosystem'), 'Home should reference QuizNurse ecosystem');
+  const homeContent = fs.readFileSync('src/app/page.tsx', 'utf8');
+  assert.ok(homeContent.includes('PublicShell'), 'Home should render inside PublicShell');
+  assert.ok(homeContent.includes('Practice Smarter. Prepare Better.'), 'Home should display supported QuizNurse hero copy');
   assert.ok(!homeContent.includes('NURVIA Standard'), 'Home should not contain former brand in standard badge');
 });
 
