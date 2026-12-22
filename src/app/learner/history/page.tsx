@@ -42,6 +42,7 @@ export default function AttemptHistoryPage() {
     filtersError,
     applyFilterMetadata,
     ensureAvailabilityLoaded,
+    retryAvailability,
     handleYearChange,
     handleSeasonChange,
     clearFilters,
@@ -171,6 +172,7 @@ export default function AttemptHistoryPage() {
             error={filtersError}
             onChangeYear={handleYearChange}
             onChangeSeason={handleSeasonChange}
+            onRetry={retryAvailability}
             onClearAll={clearFilters}
             idPrefix="history"
           />

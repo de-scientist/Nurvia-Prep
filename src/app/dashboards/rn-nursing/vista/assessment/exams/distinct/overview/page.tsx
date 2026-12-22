@@ -149,9 +149,19 @@ export default function StrataExamsPage() {
   }, [filteredExams]);
 
   const availableSeasons = useMemo(() => {
-    return Array.from(new Set(filteredExams.map((e) => e.season).filter((s): s is string => !!s)))
+    const yearFiltered =
+      activeYear === "all"
+        ? filteredExams
+        : filteredExams.filter((e) => String(e.year) === activeYear);
+    return Array.from(new Set(yearFiltered.map((e) => e.season).filter((s): s is string => !!s)))
       .sort((a, b) => (SEASON_ORDER[a.toLowerCase()] ?? 99) - (SEASON_ORDER[b.toLowerCase()] ?? 99));
-  }, [filteredExams]);
+  }, [filteredExams, activeYear]);
+
+  useEffect(() => {
+    if (activeSeason !== "all" && !availableSeasons.includes(activeSeason)) {
+      setActiveSeason("all");
+    }
+  }, [activeSeason, availableSeasons]);
 
   const visibleExams = useMemo(() => {
     return filteredExams

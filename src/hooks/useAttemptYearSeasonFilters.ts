@@ -48,29 +48,46 @@ export function useAttemptYearSeasonFilters() {
     []
   );
 
-  const ensureAvailabilityLoaded = React.useCallback(async () => {
-    if (hasMetadataRef.current) return;
-    const seq = ++metadataSeqRef.current;
-    setFiltersLoading(true);
-    try {
-      const res = await nurviaApi.getStudyLibraryFilters();
-      if (seq !== metadataSeqRef.current || hasMetadataRef.current) return;
-      if (res.success && res.data) {
-        applyFilterMetadata({
-          academicYears: res.data.academicYears,
-          seasons: res.data.seasons,
-          seasonsByYear: res.data.seasonsByYear,
-        });
-      } else {
-        setFiltersError(res.message || "Unable to load year and season filters.");
+  const loadAvailability = React.useCallback(
+    async (forceRefresh = false) => {
+      if (!forceRefresh && hasMetadataRef.current) return;
+      if (forceRefresh) {
+        hasMetadataRef.current = false;
+        setFiltersError(null);
+      }
+      const seq = ++metadataSeqRef.current;
+      setFiltersLoading(true);
+      try {
+        const res = await nurviaApi.getStudyLibraryFilters(
+          forceRefresh ? { forceRefresh: true } : undefined
+        );
+        if (seq !== metadataSeqRef.current || hasMetadataRef.current) return;
+        if (res.success && res.data) {
+          applyFilterMetadata({
+            academicYears: res.data.academicYears,
+            seasons: res.data.seasons,
+            seasonsByYear: res.data.seasonsByYear,
+          });
+        } else {
+          setFiltersError(res.message || "Unable to load year and season filters.");
+          setFiltersLoading(false);
+        }
+      } catch {
+        if (seq !== metadataSeqRef.current || hasMetadataRef.current) return;
+        setFiltersError("Unable to load year and season filters.");
         setFiltersLoading(false);
       }
-    } catch {
-      if (seq !== metadataSeqRef.current || hasMetadataRef.current) return;
-      setFiltersError("Unable to load year and season filters.");
-      setFiltersLoading(false);
-    }
-  }, [applyFilterMetadata]);
+    },
+    [applyFilterMetadata]
+  );
+
+  const ensureAvailabilityLoaded = React.useCallback(async () => {
+    await loadAvailability(false);
+  }, [loadAvailability]);
+
+  const retryAvailability = React.useCallback(async () => {
+    await loadAvailability(true);
+  }, [loadAvailability]);
 
   const handleYearChange = React.useCallback(
     (nextYear: string) => {
@@ -100,9 +117,23 @@ export function useAttemptYearSeasonFilters() {
     [availability, selectedSeason]
   );
 
-  const handleSeasonChange = React.useCallback((nextSeason: string) => {
-    setSelectedSeason(nextSeason);
-  }, []);
+  const handleSeasonChange = React.useCallback(
+    (nextSeason: string) => {
+      if (!nextSeason) {
+        setSelectedSeason("");
+        return;
+      }
+      const reconciled = reconcileYearSeasonSelection({
+        selectedYear,
+        selectedSeason: nextSeason,
+        academicYears: availability?.academicYears,
+        seasons: availability?.seasons,
+        seasonsByYear: availability?.seasonsByYear,
+      });
+      setSelectedSeason(reconciled.season || nextSeason.trim());
+    },
+    [availability, selectedYear]
+  );
 
   const clearFilters = React.useCallback(() => {
     setSelectedYear("");
@@ -117,6 +148,7 @@ export function useAttemptYearSeasonFilters() {
     filtersError,
     applyFilterMetadata,
     ensureAvailabilityLoaded,
+    retryAvailability,
     handleYearChange,
     handleSeasonChange,
     clearFilters,

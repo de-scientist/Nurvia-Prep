@@ -16,6 +16,7 @@ export interface AttemptYearSeasonFiltersProps {
   error?: string | null;
   onChangeYear: (nextYear: string) => void;
   onChangeSeason: (nextSeason: string) => void;
+  onRetry?: () => void;
   onClearAll?: () => void;
   idPrefix?: string;
 }
@@ -32,6 +33,7 @@ export function AttemptYearSeasonFilters({
   error,
   onChangeYear,
   onChangeSeason,
+  onRetry,
   onClearAll,
   idPrefix = "attempt",
 }: AttemptYearSeasonFiltersProps) {
@@ -52,13 +54,22 @@ export function AttemptYearSeasonFilters({
 
   if (!loading && error && yearOptions.length === 0 && seasonOptions.length === 0) {
     return (
-      <p
+      <div
         role="status"
         data-testid="attempt-year-season-filters-error"
-        className="text-xs text-rose-700 dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300"
       >
-        Year and season filters are temporarily unavailable.
-      </p>
+        <span>Year and season filters are temporarily unavailable.</span>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="underline font-medium hover:text-rose-900 dark:hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
+          >
+            Retry
+          </button>
+        )}
+      </div>
     );
   }
 

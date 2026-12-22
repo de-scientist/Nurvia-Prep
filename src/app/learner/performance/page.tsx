@@ -54,6 +54,7 @@ export default function PerformancePage() {
     filtersError,
     applyFilterMetadata,
     ensureAvailabilityLoaded,
+    retryAvailability,
     handleYearChange,
     handleSeasonChange,
     clearFilters,
@@ -311,6 +312,7 @@ export default function PerformancePage() {
                     error={filtersError}
                     onChangeYear={handleYearChange}
                     onChangeSeason={handleSeasonChange}
+                    onRetry={retryAvailability}
                     onClearAll={clearFilters}
                     idPrefix="performance"
                   />

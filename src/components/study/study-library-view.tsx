@@ -194,6 +194,7 @@ export function StudyLibraryView({
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
   const [retryCount, setRetryCount] = React.useState(0);
+  const [filtersRetryCount, setFiltersRetryCount] = React.useState(0);
   const [unfilteredEligibleCount, setUnfilteredEligibleCount] = React.useState<number | null>(null);
   const [unfilteredCheckFailed, setUnfilteredCheckFailed] = React.useState(false);
   const [dismissedFilterSignature, setDismissedFilterSignature] = React.useState<string | null>(null);
@@ -278,48 +279,76 @@ export function StudyLibraryView({
     setPageNumber(Math.max(1, Number(searchParams?.get("page") || "1") || 1));
   }, [searchParams, queryTrack, queryCategory]);
 
-  // Fetch data-driven filters & live catalog summary once
+  // Fetch live catalog summary once
   React.useEffect(() => {
     let active = true;
-    setFiltersLoading(true);
-    void Promise.all([
-      nurviaApi.getStudyLibraryFilters(),
-      nurviaApi.getStudyLibrarySummary(),
-    ]).then(([filtersRes, summaryRes]) => {
+    void nurviaApi.getStudyLibrarySummary().then((summaryRes) => {
       if (!active) return;
-      if (filtersRes.success && filtersRes.data) {
-        setFiltersData(filtersRes.data);
-        setFiltersError(null);
-        setAdvanced((prev) => {
-          const reconciled = reconcileYearSeasonSelection({
-            selectedYear: prev.academicYear,
-            selectedSeason: prev.season,
-            academicYears: filtersRes.data?.academicYears,
-            seasons: filtersRes.data?.seasons,
-            seasonsByYear: filtersRes.data?.seasonsByYear,
-          });
-          if (
-            reconciled.academicYear === prev.academicYear &&
-            reconciled.season === prev.season
-          ) {
-            return prev;
-          }
-          return {
-            ...prev,
-            academicYear: reconciled.academicYear,
-            season: reconciled.season,
-          };
-        });
-      } else {
-        setFiltersError(filtersRes.message || "Unable to load exam-body filters from backend.");
-      }
       if (summaryRes.success && summaryRes.data) setSummary(summaryRes.data);
-      setFiltersLoading(false);
     });
     return () => {
       active = false;
     };
   }, []);
+
+  // Fetch data-driven filters scoped to active pathway/category/subject/course/program
+  React.useEffect(() => {
+    let active = true;
+    setFiltersLoading((prev) => prev || filtersRetryCount > 0);
+    void nurviaApi
+      .getStudyLibraryFilters({
+        forceRefresh: filtersRetryCount > 0,
+        pathway: pathway === "All" ? undefined : pathway,
+        category: category === "All" ? undefined : category,
+        subject: advanced.subject || undefined,
+        subjectIds: selectedSubjectIds.length > 0 ? selectedSubjectIds.join(",") : undefined,
+        programId: selectedProgramId || undefined,
+        course: advanced.course || undefined,
+        program: advanced.program || undefined,
+      })
+      .then((filtersRes) => {
+        if (!active) return;
+        if (filtersRes.success && filtersRes.data) {
+          setFiltersData(filtersRes.data);
+          setFiltersError(null);
+          setAdvanced((prev) => {
+            const reconciled = reconcileYearSeasonSelection({
+              selectedYear: prev.academicYear,
+              selectedSeason: prev.season,
+              academicYears: filtersRes.data?.academicYears,
+              seasons: filtersRes.data?.seasons,
+              seasonsByYear: filtersRes.data?.seasonsByYear,
+            });
+            if (
+              reconciled.academicYear === prev.academicYear &&
+              reconciled.season === prev.season
+            ) {
+              return prev;
+            }
+            return {
+              ...prev,
+              academicYear: reconciled.academicYear,
+              season: reconciled.season,
+            };
+          });
+        } else {
+          setFiltersError(filtersRes.message || "Unable to load exam-body filters from backend.");
+        }
+        setFiltersLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    pathway,
+    category,
+    advanced.subject,
+    advanced.course,
+    advanced.program,
+    selectedSubjectIds,
+    selectedProgramId,
+    filtersRetryCount,
+  ]);
 
   // Sync URL query params from committed filter/navigation state
   React.useEffect(() => {
@@ -1228,6 +1257,7 @@ export function StudyLibraryView({
                   })}
                   loading={filtersLoading}
                   error={filtersError}
+                  onRetry={() => setFiltersRetryCount((c) => c + 1)}
                   onChangeYear={(nextYear) => {
                     setAdvanced((prev) => {
                       const reconciled = reconcileYearSeasonSelection({
@@ -1350,6 +1380,7 @@ function ExaminationYearSeasonFilters({
   seasons,
   loading,
   error,
+  onRetry,
   onChangeYear,
   onChangeSeason,
 }: {
@@ -1359,6 +1390,7 @@ function ExaminationYearSeasonFilters({
   seasons: string[];
   loading: boolean;
   error?: string | null;
+  onRetry?: () => void;
   onChangeYear: (value: string) => void;
   onChangeSeason: (value: string) => void;
 }) {
@@ -1374,18 +1406,35 @@ function ExaminationYearSeasonFilters({
 
   if (!loading && error && yearOptions.length === 0 && seasonOptions.length === 0) {
     return (
-      <p
+      <div
         role="status"
         data-testid="examination-year-season-filters-error"
-        className="text-xs text-rose-700 dark:text-rose-300"
+        className="flex flex-wrap items-center gap-2 text-xs text-rose-700 dark:text-rose-300"
       >
-        Year and season filters are temporarily unavailable.
-      </p>
+        <span>Year and season filters are temporarily unavailable.</span>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="underline font-medium hover:text-rose-900 dark:hover:text-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-teal rounded"
+          >
+            Retry
+          </button>
+        )}
+      </div>
     );
   }
 
   if (!loading && yearOptions.length === 0 && seasonOptions.length === 0) {
-    return null;
+    return (
+      <p
+        role="status"
+        data-testid="examination-year-season-filters-empty"
+        className="text-xs text-foreground-muted"
+      >
+        No exam years or seasons available.
+      </p>
+    );
   }
 
   return (
