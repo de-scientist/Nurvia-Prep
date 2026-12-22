@@ -236,13 +236,48 @@ assert.ok(
 console.log("[PASS] 9. Selective blurring verified: Section headings remain readable while protected content is blurred.");
 
 // 10. Display all correct answers in Correct Answers section without truncation
+const correctExtractorSrc = readRel("src/lib/attempts/correct-answers-extractor.ts");
 assert.ok(
-  tutorPanelSrc.includes("let correctOpts = evaluatedOptions.filter((opt) => opt.isCorrect);"),
-  "TutorModePanel must filter and display every option where isCorrect is true"
+  tutorPanelSrc.includes("extractCanonicalCorrectAnswers(question, evaluation)"),
+  "TutorModePanel must delegate correct-answer extraction to extractCanonicalCorrectAnswers"
 );
 assert.ok(
-  tutorPanelSrc.includes("correctOpts.map((opt) =>"),
-  "TutorModePanel must map over all correct options without truncating"
+  tutorPanelSrc.includes("correctItems.map((item) =>"),
+  "TutorModePanel must map over all extracted correct items without truncating"
+);
+assert.ok(
+  correctExtractorSrc.includes("const correctFromEval = evaluatedOptions.filter((opt) => opt.isCorrect);"),
+  "extractCanonicalCorrectAnswers must filter every option where isCorrect is true"
+);
+const { extractCanonicalCorrectAnswers } = await import("../src/lib/attempts/correct-answers-extractor.ts");
+const sataCorrectItems = extractCanonicalCorrectAnswers(
+  {
+    questionType: "MultipleSelect",
+    options: [
+      { id: "opt-1", optionText: "Option 1", isCorrect: true },
+      { id: "opt-2", optionText: "Option 2", isCorrect: false },
+      { id: "opt-3", optionText: "Option 3", isCorrect: true },
+      { id: "opt-4", optionText: "Option 4", isCorrect: true },
+    ],
+  },
+  {
+    questionId: "q-sata",
+    isCorrect: false,
+    pointsAwarded: 2,
+    maxPoints: 3,
+    generalRationale: "Rationale",
+    optionRationales: [
+      { optionId: "opt-1", optionText: "Option 1", isCorrect: true, specificRationale: "r1" },
+      { optionId: "opt-2", optionText: "Option 2", isCorrect: false, specificRationale: "r2" },
+      { optionId: "opt-3", optionText: "Option 3", isCorrect: true, specificRationale: "r3" },
+      { optionId: "opt-4", optionText: "Option 4", isCorrect: true, specificRationale: "r4" },
+    ],
+  }
+);
+assert.deepStrictEqual(
+  sataCorrectItems.map((item) => item.optionId),
+  ["opt-1", "opt-3", "opt-4"],
+  "extractCanonicalCorrectAnswers must return all 3 correct SATA options without truncation"
 );
 console.log("[PASS] 10. All correct answers are rendered in Section 2 for single-choice and multi-correct SATA items.");
 
@@ -469,7 +504,11 @@ assert.ok(!cardActionsSrc.includes("Practice Mode"), "Practice Mode must NOT be 
 console.log("[PASS] 24. Examination cards expose Tutor Mode, Exam Mode, and Review Mode.");
 
 // 25. Authoritative metadata display: NEW badge, question count, season, academic year
-assert.ok(studySetCardSrc.includes("studySet.isNew &&"), "Card must conditionally display NEW badge only when backend indicates isNew");
+assert.ok(
+  studySetCardSrc.includes("const showNewBadge = studySet.isNew === true;") &&
+  studySetCardSrc.includes("{showNewBadge ? ("),
+  "Card must conditionally display NEW badge only when backend indicates isNew"
+);
 assert.ok(studySetCardSrc.includes("studySet.totalQuestions"), "Card must display backend totalQuestions");
 assert.ok(studySetCardSrc.includes("studySet.season"), "Card must display backend season");
 assert.ok(studySetCardSrc.includes("studySet.academicYear"), "Card must display backend academicYear");
