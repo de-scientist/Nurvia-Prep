@@ -14,6 +14,7 @@ import {
   validateSataSelection,
 } from "@/lib/attempts/sata-validation";
 import { resolveNormalizedQuestionType } from "@/lib/attempts/strata-answer-adapter";
+import { resolveOptionHighlightClass } from "./highlight-styles";
 
 export function MultipleResponseRenderer({
   question,
@@ -23,6 +24,9 @@ export function MultipleResponseRenderer({
   isReview = false,
   hideSataCount = false,
   hideRationaleBox = false,
+  highlightMode = false,
+  highlightedOptionIds = [],
+  onToggleHighlightOption,
 }: QuestionRendererProps) {
   const { isCaseBased } = React.useMemo(
     () => resolveNormalizedQuestionType(question.questionType),
@@ -35,6 +39,10 @@ export function MultipleResponseRenderer({
 
   const handleToggle = (optId: string) => {
     if (disabled) return;
+    if (highlightMode && onToggleHighlightOption) {
+      onToggleHighlightOption(optId);
+      return;
+    }
 
     const exists = selectedIds.includes(optId);
     const updated = exists
@@ -172,9 +180,14 @@ export function MultipleResponseRenderer({
                     opt.isCorrect === true ||
                     correctIds.includes(opt.id) ||
                     (opt.numericId !== undefined && correctIds.includes(String(opt.numericId)));
+                  const isHighlighted = highlightedOptionIds.includes(opt.id);
                   let rowClass = "bg-background hover:bg-surface-muted/60";
                   if (isSelected) {
                     rowClass = "bg-brand-teal/10 font-medium";
+                  }
+                  const highlightClass = !isReview ? resolveOptionHighlightClass(isHighlighted, isSelected) : null;
+                  if (highlightClass) {
+                    rowClass = highlightClass;
                   }
                   if (isReview) {
                     if (isOptCorrect) {
@@ -188,6 +201,7 @@ export function MultipleResponseRenderer({
                   return (
                     <tr
                       key={opt.id}
+                      data-highlighted={isHighlighted ? "true" : "false"}
                       onClick={() => {
                         if (!disabled) handleToggle(opt.id);
                       }}
@@ -266,10 +280,16 @@ export function MultipleResponseRenderer({
             opt.isCorrect === true ||
             correctIds.includes(opt.id) ||
             (opt.numericId !== undefined && correctIds.includes(String(opt.numericId)));
+          const isHighlighted = highlightedOptionIds.includes(opt.id);
           let borderClass = "border-border bg-background hover:bg-surface-muted text-foreground";
 
           if (isSelected) {
             borderClass = "border-brand-teal bg-brand-teal/10 text-foreground ring-1 ring-brand-teal font-medium";
+          }
+
+          const highlightClass = !isReview ? resolveOptionHighlightClass(isHighlighted, isSelected) : null;
+          if (highlightClass) {
+            borderClass = highlightClass;
           }
 
           if (isReview) {
@@ -288,6 +308,7 @@ export function MultipleResponseRenderer({
                 type="button"
                 disabled={disabled}
                 aria-pressed={isSelected}
+                data-highlighted={isHighlighted ? "true" : "false"}
                 onClick={() => handleToggle(opt.id)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

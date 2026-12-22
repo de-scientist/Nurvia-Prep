@@ -78,6 +78,9 @@ export interface QuestionRendererProps {
   hideSataCount?: boolean;
   hideRationaleBox?: boolean;
   suppressCaseContext?: boolean;
+  highlightMode?: boolean;
+  highlightedOptionIds?: string[];
+  onToggleHighlightOption?: (optionId: string) => void;
   onAskTutor?: (questionId: string) => void;
   canAskTutor?: boolean;
 }

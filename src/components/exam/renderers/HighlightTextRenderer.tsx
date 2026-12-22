@@ -7,6 +7,47 @@ import { cn } from "@/lib/utils";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ContentIntegrityAlert } from "./ContentIntegrityAlert";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
+import { HIGHLIGHT_DARK_YELLOW_CLASS, HIGHLIGHT_LIGHT_YELLOW_CLASS } from "./highlight-styles";
+
+type InlinePart =
+  | { type: "text"; value: string }
+  | { type: "highlight"; label: string; value: string; optionId: string | null };
+
+function parseHighlightPassage(
+  passage: string,
+  options: QuestionRendererProps["question"]["options"]
+): InlinePart[] | null {
+  const regex = /\[\[\[(\d+)\]([\s\S]*?)\]\]/g;
+  if (!regex.test(passage)) return null;
+  regex.lastIndex = 0;
+
+  const optionByLabel = new Map<string, string>();
+  options.forEach((opt, idx) => {
+    if (opt.label != null) optionByLabel.set(String(opt.label), opt.id);
+    else optionByLabel.set(String(idx + 1), opt.id);
+  });
+
+  const parts: InlinePart[] = [];
+  let lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = regex.exec(passage)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", value: passage.slice(lastIndex, match.index) });
+    }
+    const label = match[1];
+    parts.push({
+      type: "highlight",
+      label,
+      value: match[2],
+      optionId: optionByLabel.get(label) ?? null,
+    });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < passage.length) {
+    parts.push({ type: "text", value: passage.slice(lastIndex) });
+  }
+  return parts;
+}
 
 export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
   question,
@@ -41,6 +82,12 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
     onChange(JSON.stringify({ SelectedOptionIds: next }));
   };
 
+  const rawPassage = question.highlightPassage || question.stem || "";
+  const inlineParts = React.useMemo(
+    () => parseHighlightPassage(rawPassage, question.options),
+    [rawPassage, question.options]
+  );
+
   if (question.contentIntegrityError || question.options.length === 0) {
     return (
       <div className="space-y-4">
@@ -61,7 +108,7 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
 
   return (
     <div className="space-y-2.5">
-      {question.highlightPassage && question.highlightPassage !== question.stem && (
+      {!inlineParts && question.highlightPassage && question.highlightPassage !== question.stem && (
         <div className="rounded-md border border-border bg-surface-muted/40 p-2.5 text-xs sm:text-sm text-foreground leading-snug">
           <RichQuestionContent content={question.highlightPassage} />
         </div>
@@ -77,14 +124,49 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
         </div>
       )}
 
+      {inlineParts ? (
+        <div className="rounded-md border border-border bg-background p-3.5 text-sm leading-relaxed text-foreground">
+          {inlineParts.map((part, idx) => {
+            if (part.type === "text") {
+              return <RichQuestionContent key={`txt-${idx}`} content={part.value} as="span" />;
+            }
+            const opt = question.options.find((o) => o.id === part.optionId);
+            const active = opt ? selectedIds.includes(opt.id) || opt.wasSelected === true : false;
+            let cls = HIGHLIGHT_LIGHT_YELLOW_CLASS;
+            if (active) cls = HIGHLIGHT_DARK_YELLOW_CLASS;
+            if (isReview && opt) {
+              if (opt.isCorrect) {
+                cls = "border-emerald-500 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-100 ring-2 ring-emerald-500";
+              } else if (active && !opt.isCorrect) {
+                cls = "border-rose-500 bg-rose-100 dark:bg-rose-950/60 text-rose-950 dark:text-rose-100 ring-2 ring-rose-500";
+              }
+            }
+            return (
+              <button
+                key={`hl-${idx}-${part.label}`}
+                type="button"
+                disabled={disabled || !opt}
+                aria-pressed={active}
+                data-highlighted="true"
+                onClick={() => opt && toggle(opt.id)}
+                className={cn(
+                  "mx-0.5 inline rounded-md border px-1.5 py-0.5 text-left transition-colors",
+                  disabled && "cursor-default",
+                  cls
+                )}
+              >
+                <RichQuestionContent content={part.value} as="span" />
+              </button>
+            );
+          })}
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-1.5 rounded-md border border-border bg-background p-2.5">
         {question.options.map((opt) => {
           const active = selectedIds.includes(opt.id) || opt.wasSelected === true;
-          let cls =
-            "border-yellow-300/90 bg-yellow-100/80 text-slate-900 hover:bg-yellow-200/80 dark:border-yellow-700/60 dark:bg-yellow-950/35 dark:text-yellow-100 dark:hover:bg-yellow-900/50";
+          let cls = HIGHLIGHT_LIGHT_YELLOW_CLASS;
           if (active) {
-            cls =
-              "border-yellow-600 bg-yellow-300 text-slate-950 ring-2 ring-yellow-600/70 font-semibold dark:border-yellow-400 dark:bg-yellow-700/80 dark:text-yellow-50 dark:ring-yellow-400/70";
+            cls = HIGHLIGHT_DARK_YELLOW_CLASS;
           }
           if (isReview) {
             if (opt.isCorrect) {
@@ -124,6 +206,7 @@ export const HighlightTextRenderer: React.FC<QuestionRendererProps> = ({
           );
         })}
       </div>
+      )}
 
       {isReview && !hideRationaleBox && (
         <ReviewRationaleBox question={question} value={value} includeOptionRationales />

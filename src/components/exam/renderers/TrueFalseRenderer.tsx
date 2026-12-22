@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CheckCircle2, Check, X, XCircle } from "lucide-react";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
+import { resolveOptionHighlightClass } from "./highlight-styles";
 
 export function TrueFalseRenderer({
   question,
@@ -14,6 +15,9 @@ export function TrueFalseRenderer({
   disabled = false,
   isReview = false,
   hideRationaleBox = false,
+  highlightMode = false,
+  highlightedOptionIds = [],
+  onToggleHighlightOption,
 }: QuestionRendererProps) {
   const selectedChoice = React.useMemo<string | null>(() => {
     if (!value) return null;
@@ -31,6 +35,10 @@ export function TrueFalseRenderer({
 
   const handleSelect = (choiceId: string) => {
     if (disabled) return;
+    if (highlightMode && onToggleHighlightOption) {
+      onToggleHighlightOption(choiceId);
+      return;
+    }
     onChange?.(JSON.stringify({ value: choiceId }));
   };
 
@@ -81,10 +89,16 @@ export function TrueFalseRenderer({
             normalizedSelected === (isTrue ? "true" : "false") ||
             opt.wasSelected === true;
 
+          const isHighlighted = highlightedOptionIds.includes(opt.id);
           let borderClass = "border-border bg-background hover:bg-surface-muted text-foreground";
 
           if (isSelected) {
             borderClass = "border-brand-teal bg-brand-teal/10 text-foreground ring-2 ring-brand-teal";
+          }
+
+          const highlightClass = !isReview ? resolveOptionHighlightClass(isHighlighted, isSelected) : null;
+          if (highlightClass) {
+            borderClass = highlightClass;
           }
 
           if (isReview) {
@@ -103,6 +117,7 @@ export function TrueFalseRenderer({
               type="button"
               disabled={disabled}
               aria-pressed={isSelected}
+              data-highlighted={isHighlighted ? "true" : "false"}
               onClick={() => handleSelect(opt.id)}
               className={cn(
                 "p-4 sm:p-6 min-h-[56px] min-w-0 rounded-2xl border text-center transition-all flex flex-col items-center justify-center gap-2 font-brand font-bold text-base sm:text-lg",

@@ -7,6 +7,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { RichQuestionContent } from "@/components/exam/RichQuestionContent";
 import { ContentIntegrityAlert } from "./ContentIntegrityAlert";
 import { ReviewRationaleBox } from "./ReviewRationaleBox";
+import { resolveOptionHighlightClass } from "./highlight-styles";
 
 export function SingleChoiceRenderer({
   question,
@@ -15,6 +16,9 @@ export function SingleChoiceRenderer({
   disabled = false,
   isReview = false,
   hideRationaleBox = false,
+  highlightMode = false,
+  highlightedOptionIds = [],
+  onToggleHighlightOption,
 }: QuestionRendererProps) {
   const selectedId = React.useMemo(() => {
     if (!value) return null;
@@ -31,6 +35,10 @@ export function SingleChoiceRenderer({
 
   const handleSelect = (optId: string) => {
     if (disabled) return;
+    if (highlightMode && onToggleHighlightOption) {
+      onToggleHighlightOption(optId);
+      return;
+    }
     onChange?.(JSON.stringify({ SelectedOptionId: optId }));
   };
 
@@ -73,10 +81,16 @@ export function SingleChoiceRenderer({
           opt.isCorrect === true ||
           correctIds.includes(opt.id) ||
           (opt.numericId !== undefined && correctIds.includes(String(opt.numericId)));
+        const isHighlighted = highlightedOptionIds.includes(opt.id);
         let borderClass = "border-border bg-background hover:bg-surface-muted text-foreground";
 
         if (isSelected) {
           borderClass = "border-brand-teal bg-brand-teal/10 text-foreground ring-1 ring-brand-teal font-medium";
+        }
+
+        const highlightClass = !isReview ? resolveOptionHighlightClass(isHighlighted, isSelected) : null;
+        if (highlightClass) {
+          borderClass = highlightClass;
         }
 
         if (isReview) {
@@ -95,6 +109,7 @@ export function SingleChoiceRenderer({
               type="button"
               disabled={disabled}
               aria-pressed={isSelected}
+              data-highlighted={isHighlighted ? "true" : "false"}
               onClick={() => handleSelect(opt.id)}
               className={cn(
                 "w-full min-h-[42px] sm:min-h-[38px] text-left px-2.5 py-1.5 sm:px-3 sm:py-1.5 rounded-md border text-xs sm:text-sm transition-all flex items-start gap-2.5",

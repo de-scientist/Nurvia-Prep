@@ -24,6 +24,7 @@ import {
   Star,
   Pin,
   Flag,
+  Highlighter,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { nurviaApi } from "@/lib/api-client";
@@ -219,6 +220,7 @@ function ExamSessionContent() {
   const examIdParam = searchParams?.get("examId");
   const modeParam = normalizeExamModeParam(searchParams?.get("mode"));
   const layoutParam = searchParams?.get("layout") as ExamLayout | null;
+  const targetParam = searchParams?.get("target") || searchParams?.get("questionId");
 
   // Core session & explicit experience stage state
   const [attemptId, setAttemptId] = React.useState<string | null>(attemptIdParam);
@@ -233,10 +235,68 @@ function ExamSessionContent() {
 
   const [questions, setQuestions] = React.useState<RendererQuestion[]>([]);
   const [currentIndex, setCurrentIndex] = React.useState<number>(0);
+  const targetAppliedRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    if (!targetParam || questions.length === 0) return;
+    if (targetAppliedRef.current === targetParam) return;
+    const normTarget = targetParam.trim().toLowerCase();
+    const idx = questions.findIndex(
+      (q) =>
+        q.id.trim().toLowerCase() === normTarget ||
+        (q.guidId && q.guidId.trim().toLowerCase() === normTarget) ||
+        (q.numericId !== undefined && String(q.numericId) === targetParam.trim())
+    );
+    if (idx >= 0) {
+      targetAppliedRef.current = targetParam;
+      setCurrentIndex(idx);
+    }
+  }, [targetParam, questions]);
   const questionTopRef = React.useRef<HTMLDivElement | null>(null);
   const hasMountedQuestionNavRef = React.useRef(false);
   const [answers, setAnswers] = React.useState<Record<string, string>>({});
   const [flags, setFlags] = React.useState<Record<string, boolean>>({});
+  const [highlightMode, setHighlightMode] = React.useState<boolean>(false);
+  const [highlightedOptions, setHighlightedOptions] = React.useState<Record<string, string[]>>({});
+
+  React.useEffect(() => {
+    if (!attemptId || typeof window === "undefined") return;
+    try {
+      const raw = window.sessionStorage.getItem(`qn_highlights_${attemptId}`);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setHighlightedOptions(parsed as Record<string, string[]>);
+        }
+      } else {
+        setHighlightedOptions({});
+      }
+    } catch {
+      setHighlightedOptions({});
+    }
+  }, [attemptId]);
+
+  const handleToggleHighlightOption = React.useCallback(
+    (questionId: string, optionId: string) => {
+      setHighlightedOptions((prev) => {
+        const current = prev[questionId] ?? [];
+        const exists = current.includes(optionId);
+        const nextList = exists
+          ? current.filter((id) => id !== optionId)
+          : [...current, optionId];
+        const next = { ...prev, [questionId]: nextList };
+        if (attemptId && typeof window !== "undefined") {
+          try {
+            window.sessionStorage.setItem(`qn_highlights_${attemptId}`, JSON.stringify(next));
+          } catch {
+            // ignore storage quota errors
+          }
+        }
+        return next;
+      });
+    },
+    [attemptId]
+  );
   const [secondsRemaining, setSecondsRemaining] = React.useState<number | undefined>(undefined);
   const [examInstructions, setExamInstructions] = React.useState<string | undefined>(undefined);
   const [deliveryMode, setDeliveryMode] = React.useState<DeliveryMode>(
@@ -1881,6 +1941,9 @@ function ExamSessionContent() {
                 canAskTutor={stageAvailability.tutor.canEnter}
                 onAskTutor={(qid) => handleOpenTutorFromReview(qid)}
                 suppressCaseContext={suppressCaseContext}
+                highlightMode={highlightMode && !isSubmitted && !isReviewContent}
+                highlightedOptionIds={highlightedOptions[q.id] ?? []}
+                onToggleHighlightOption={(optId) => handleToggleHighlightOption(q.id, optId)}
               />
             </div>
 
@@ -1901,6 +1964,29 @@ function ExamSessionContent() {
                   >
                     <Eraser className="w-3.5 h-3.5" />
                     <span>Clear</span>
+                  </Button>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    data-testid="toggle-click-to-highlight"
+                    aria-pressed={highlightMode}
+                    onClick={() => setHighlightMode((prev) => !prev)}
+                    className={cn(
+                      "h-8 px-2.5 text-xs gap-1 transition-colors",
+                      highlightMode
+                        ? "border-yellow-500 bg-yellow-100 text-yellow-950 hover:bg-yellow-200 dark:border-yellow-500 dark:bg-yellow-900/50 dark:text-yellow-100"
+                        : "text-foreground-secondary hover:text-foreground"
+                    )}
+                    title={
+                      highlightMode
+                        ? "Click-to-Highlight active: click options to highlight without selecting"
+                        : "Enable Click-to-Highlight mode for answer options"
+                    }
+                  >
+                    <Highlighter className="w-3.5 h-3.5" />
+                    <span>{highlightMode ? "Highlighting" : "Highlight"}</span>
                   </Button>
 
                   {/* Desktop Marker Icons (Star, Pin, Bookmark, Flag) */}
