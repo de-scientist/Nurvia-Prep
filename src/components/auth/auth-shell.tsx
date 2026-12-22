@@ -368,6 +368,7 @@ export function AuthShell({ mode, children, includeShell = true }: AuthShellProp
                     alt={story.imageAlt}
                     fill
                     priority
+                    unoptimized
                     sizes="100vw"
                     className="object-cover object-center opacity-30"
                   />
