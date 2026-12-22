@@ -721,7 +721,7 @@ export function LearnerShell({
           </div>
         </header>
 
-        {/* Page Content Body (with safe-area bottom-nav clearance on mobile) */}
+        {/* Page Content Body (with safe-area bottom-nav + floating AI button clearance) */}
         <main className="flex-1 min-w-0 p-3.5 sm:p-5 lg:p-6 pb-bottom-nav lg:pb-6 max-w-7xl w-full mx-auto">
           {status === "authenticated" && verificationStatus === "loading" ? (
             <VerificationStatusRecoveryCard mode="loading" />

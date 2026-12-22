@@ -21,7 +21,7 @@ export function FloatingAiTutorButton() {
   }
 
   return (
-    <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 sm:right-6 lg:bottom-6 z-40 flex flex-col items-end gap-2.5 max-w-[calc(100vw-1.5rem)]">
+    <div className="fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] right-3 sm:right-6 lg:bottom-6 z-40 flex flex-col items-end gap-2.5 max-w-[calc(100vw-1.5rem)]">
       {isFloatingOpen && (
         <div
           role="dialog"

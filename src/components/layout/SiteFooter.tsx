@@ -91,7 +91,7 @@ export function SiteFooter({
         className={cn(
           "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-5",
           compact
-            ? "pb-20 lg:pb-6"
+            ? "pb-bottom-nav pb-20 lg:pb-6"
             : reserveFloatingSupportSpace
               ? "py-6 pb-[calc(5.25rem+env(safe-area-inset-bottom))] xl:pb-6"
               : "py-6"

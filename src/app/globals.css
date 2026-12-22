@@ -249,8 +249,10 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.pb-bottom-nav {
-  padding-bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px));
+@layer utilities {
+  .pb-bottom-nav {
+    padding-bottom: calc(8.25rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .no-scrollbar {
