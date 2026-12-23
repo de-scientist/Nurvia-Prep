@@ -56,11 +56,9 @@ test("1. Navigation updates & scoped 2026 examination filtering", async () => {
   assert.equal(isVerified2026Exam({ year: null, title: "ATI TEAS 2026 Practice" }), false);
   assert.equal(isVerified2026Exam({}), false);
 
-  const atiOverview = read("src/app/dashboards/ati-teas/vista/assessment/exams/distinct/overview/page.tsx");
-  const hesiOverview = read("src/app/dashboards/hesi-a2/vista/assessment/exams/distinct/overview/page.tsx");
+  const verifiedSection = read("src/components/study/Verified2026ExamsSection.tsx");
   const generalLibrary = read("src/components/study/study-library-view.tsx");
-  assert(atiOverview.includes("isVerified2026Exam"), "ATI TEAS overview must filter to verified 2026 exams");
-  assert(hesiOverview.includes("isVerified2026Exam"), "HESI A2 overview must filter to verified 2026 exams");
+  assert(verifiedSection.includes("isVerified2026Exam"), "Verified2026ExamsSection must filter to verified 2026 exams");
   assert(!generalLibrary.includes("isVerified2026Exam"), "General StudyLibraryView must not apply 2026-only filter");
 });
 

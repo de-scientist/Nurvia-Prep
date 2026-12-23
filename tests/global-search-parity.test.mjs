@@ -28,6 +28,14 @@ test('1. QuizNurse seekBrandConfig resolves RN and LPN/PN pathway-aware routes',
     'lpn-nursing'
   );
   assert.equal(
+    buildSeekHref('program', { guidId: 'prog-1', name: 'HESI A2', segment: 'HESI_A2' }, 'Exam'),
+    '/learner'
+  );
+  assert.equal(
+    buildSeekHref('subject', { guidId: 'sub-1', name: 'Pharmacology', programName: 'RN Nursing' }, 'Exam'),
+    '/learner/library?subject=Pharmacology'
+  );
+  assert.equal(
     buildSeekHref('exam', { guidId: 'ex-1', name: 'MedSurg', segment: 'LPN' }, 'Exam'),
     '/exam-session?examId=ex-1&mode=Exam'
   );

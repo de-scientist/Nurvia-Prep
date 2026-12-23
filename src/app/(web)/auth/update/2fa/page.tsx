@@ -6,8 +6,6 @@ import { FiLogIn, FiLock, FiSmartphone, FiCheckCircle, FiCopy } from "react-icon
 import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurrentSystemUser";
 import { start2faSetup, confirm2faSetup, disable2fa } from "@/lib/services/auth/supportService";
 
-const CURRENT_PANEL = "ati-teas";
-
 function InfoRow({ label, value }: { label: string; value?: string | number | null }) {
   return (
     <div className="flex items-center justify-between text-xs py-1.5 px-1 rounded-lg hover:bg-[var(--text-color)]/5 transition-colors">
@@ -119,7 +117,7 @@ export default function TwoFactorAuthPage() {
             Please log in to manage two-factor authentication.
           </p>
           <Link
-            href={`/dashboards/${CURRENT_PANEL}/auth/login`}
+            href="/sign-in"
             className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-[#142B4A] hover:bg-[#1E3A5F] px-6 py-3 text-sm font-semibold text-white shadow-sm transition"
           >
             <FiLogIn className="h-4 w-4" />

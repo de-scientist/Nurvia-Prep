@@ -70,8 +70,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Mental Health Nursing',
       'Nursing Fundamentals & Pathophysiology',
     ],
-    dashboardHref: '/dashboards/rn-nursing',
-    examEntryHref: '/web/rn-nursing/vista/exam/generic',
+    dashboardHref: '/learner',
+    examEntryHref: '/learner/exams?track=RN',
   },
   'lpn-nursing': {
     slug: 'lpn-nursing',
@@ -87,8 +87,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Dosage & IV Calculation',
       'Maternal & Pediatric Basics',
     ],
-    dashboardHref: '/dashboards/lpn-nursing',
-    examEntryHref: '/web/lpn-nursing/vista/exam/generic',
+    dashboardHref: '/learner',
+    examEntryHref: '/learner/exams?track=PN_LPN',
   },
   'ati-teas': {
     slug: 'ati-teas',
@@ -104,8 +104,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Reading Comprehension & Inference',
       'English & Language Usage',
     ],
-    dashboardHref: '/dashboards/ati-teas',
-    examEntryHref: '/web/ati-teas/vista/exam/generic',
+    dashboardHref: '/learner',
+    examEntryHref: '/learner/library?category=ATI',
   },
   'hesi-a2': {
     slug: 'hesi-a2',
@@ -121,8 +121,8 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Vocabulary & Reading Comprehension',
       'Biology & Chemistry Foundations',
     ],
-    dashboardHref: '/dashboards/hesi-a2',
-    examEntryHref: '/web/hesi-a2/vista/exam/generic',
+    dashboardHref: '/learner',
+    examEntryHref: '/learner/library?category=HESI',
   },
 };
 

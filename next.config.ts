@@ -106,6 +106,16 @@ const nextConfig: NextConfig = {
         destination: "/study-guides",
         permanent: true,
       },
+      {
+        source: "/dashboards",
+        destination: "/learner",
+        permanent: true,
+      },
+      {
+        source: "/dashboards/:path*",
+        destination: "/learner",
+        permanent: true,
+      },
     ];
   },
   async headers() {

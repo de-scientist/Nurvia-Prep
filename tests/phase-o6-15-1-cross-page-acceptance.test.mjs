@@ -84,22 +84,17 @@ test('O6.15.1 Performance summary: empty filtered attempts do not fabricate zero
   assert.deepEqual(summary.byCategory, []);
 });
 
-test('O6.15.1 Six Vista overview pages: independent context, year/season scoping, and reconciliation', () => {
+test('O6.15.1 Retired Vista dashboard routes are removed and redirected to canonical /learner', () => {
+  const nextConfig = readRel('next.config.ts');
+  assert.ok(
+    nextConfig.includes('source: "/dashboards"') &&
+      nextConfig.includes('source: "/dashboards/:path*"') &&
+      nextConfig.includes('destination: "/learner"'),
+    'next.config.ts must permanently redirect /dashboards and /dashboards/:path* to /learner'
+  );
   for (const panel of VISTA_PANELS) {
-    const rel = `src/app/dashboards/${panel}/vista/assessment/exams/distinct/overview/page.tsx`;
-    const src = readRel(rel);
-    assert.ok(
-      src.includes(`const VISTA_STRATA_PANEL = "${panel}"`),
-      `${panel} must bind its own VISTA_STRATA_PANEL context`
-    );
-    assert.ok(
-      src.includes('activeYear === "all"') &&
-        src.includes('!availableYears.some((y) => String(y) === activeYear)') &&
-        src.includes('setActiveYear("all")') &&
-        src.includes('!availableSeasons.includes(activeSeason)') &&
-        src.includes('setActiveSeason("all")'),
-      `${panel} vista overview must reconcile both invalid activeYear and incompatible activeSeason`
-    );
+    const abs = path.join(ROOT, `src/app/dashboards/${panel}`);
+    assert.equal(fs.existsSync(abs), false, `Retired dashboard directory ${panel} must be removed`);
   }
 });
 

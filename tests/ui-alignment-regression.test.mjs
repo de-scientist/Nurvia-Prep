@@ -69,23 +69,18 @@ const layoutSrc = read('app/layout.tsx');
 assert.match(layoutSrc, /\/icons\/favicon\.svg/);
 console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in layout.tsx');
 
-// 4. All 4 retained non-NCLEX program dashboards & 32 livexam routes use QuizNurse branding and zero "Qlex Nursing" copyright
+// 4. All 32 livexam routes use QuizNurse branding and zero legacy dashboard routes remain
 const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'rn-nursing'];
 const themes = ['atlas', 'cascade', 'classic', 'generic', 'glacial', 'orbit', 'pulse', 'zen'];
 for (const prog of programs) {
-  const footerSrc = read(`app/dashboards/${prog}/includes/footer/Footer.tsx`);
-  assert.doesNotMatch(footerSrc, /Qlex Nursing/i, `Footer for ${prog} must not contain Qlex Nursing`);
-  assert.match(footerSrc, /QuizNurse\. All rights reserved\./, `Footer for ${prog} must display QuizNurse copyright`);
-
-  const navSrc = read(`app/dashboards/${prog}/includes/navbar/Navbar.tsx`);
-  assert.match(navSrc, /\/brand\/quiznurse-symbol\.png/, `Dashboard Navbar for ${prog} must use /brand/quiznurse-symbol.png`);
+  assert.equal(fs.existsSync(path.join(webRoot, `app/dashboards/${prog}`)), false, `Retired dashboard ${prog} must be removed`);
 
   for (const theme of themes) {
     const upperNav = read(`app/web/(livexams)/${prog}/vista/exam/(layout)/${theme}/partials/UpperStickyNavBar.tsx`);
     assert.match(upperNav, /\/brand\/quiznurse-symbol\.png/, `UpperStickyNavBar for ${prog}/${theme} must use /brand/quiznurse-symbol.png`);
   }
 }
-console.log('[PASS] 4. All 6 program dashboards and all 48 examination theme headers/footers use QuizNurse branding');
+console.log('[PASS] 4. All retired program dashboards removed and all 32 livexam theme headers use QuizNurse branding');
 
 // 5. Full scan: zero customer-facing Qlex strings, zero native alert()/confirm(), zero UTF-8 mojibake or golfer emojis
 const sourceFiles = [

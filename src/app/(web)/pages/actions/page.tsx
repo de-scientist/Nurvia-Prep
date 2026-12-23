@@ -85,14 +85,15 @@ const SECTIONS: ActionSection[] = [
         ],
     },
     {
-        title: "Dashboards",
-        subtitle: "Go straight to your dashboard for an active program.",
+        title: "Learner Dashboard",
+        subtitle: "Go straight to the unified QuizNurse learner dashboard or jump into a program library.",
         gradient: "from-blue-500/10 via-sky-500/10 to-cyan-500/10",
         links: [
-            { title: "ATI TEAS Dashboard", description: "Your results, progress, and live exams for ATI TEAS.", href: "/dashboards/ati-teas", icon: FiGrid },
-            { title: "HESI A2 Dashboard", description: "Your results, progress, and live exams for HESI A2.", href: "/dashboards/hesi-a2", icon: FiGrid },
-            { title: "RN Nursing Dashboard", description: "Your results, progress, and live exams for RN Nursing.", href: "/dashboards/rn-nusring", icon: FiGrid },
-            { title: "LPN Nursing Dashboard", description: "Your results, progress, and live exams for LPN Nursing.", href: "/dashboards/lpn-nursing", icon: FiGrid },
+            { title: "Unified Learner Dashboard", description: "Your results, progress, and live exams across all programs.", href: "/learner", icon: FiGrid },
+            { title: "ATI TEAS Library", description: "Practice exams and resources for ATI TEAS.", href: "/learner/library?category=ATI", icon: FiGrid },
+            { title: "HESI A2 Library", description: "Practice exams and resources for HESI A2.", href: "/learner/library?category=HESI", icon: FiGrid },
+            { title: "RN Nursing Exams", description: "Course and specialty exams for RN Nursing.", href: "/learner/exams?track=RN", icon: FiGrid },
+            { title: "LPN Nursing Exams", description: "Practical nursing exams for LPN Nursing.", href: "/learner/exams?track=PN_LPN", icon: FiGrid },
         ],
     },
     {
