@@ -165,6 +165,7 @@ export default function Contact({
                             src="/components/sections/support.png"
                             alt="Customer support"
                             fill
+                            unoptimized
                             sizes="(min-width: 768px) 50vw, 0px"
                             className="object-cover"
                             priority
