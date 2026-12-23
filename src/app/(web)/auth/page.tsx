@@ -14,10 +14,11 @@ import { APP_NAME } from "@/lib/config/config";
 import { login, LoginCredentials } from "@/lib/services/auth/loginService";
 import { registerUser } from "@/lib/services/auth/registerService";
 import { redirectToSocialProvider } from "@/lib/services/auth/socialService";
+import { sanitizeInternalDestination } from "@/lib/subscriptions/cart-store";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 
-const DEFAULT_LANDING_PATH = "/pages/entrance";
+const DEFAULT_LANDING_PATH = "/learner";
 const role = "Learner";
 
 type AuthTab = "login" | "register";
@@ -31,10 +32,7 @@ function AuthForm() {
     const initialMessage = searchParams.get("message") ?? undefined;
 
     const rawRedirect = searchParams.get("redirect");
-    const redirectPath =
-        rawRedirect && rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
-            ? rawRedirect
-            : undefined;
+    const redirectPath = sanitizeInternalDestination(rawRedirect) || undefined;
 
     const [tab, setTab] = useState<AuthTab>(initialTab);
 
@@ -86,12 +84,14 @@ function AuthForm() {
         setTab(next);
     };
 
+    const safeTarget = redirectPath || DEFAULT_LANDING_PATH;
+
     const handleSocialClick = (provider: Parameters<typeof redirectToSocialProvider>[0]["provider"]) => {
         const isLogin = tab === "login";
         redirectToSocialProvider(
             isLogin
-                ? { provider, context: "login", redirectPath: DEFAULT_LANDING_PATH }
-                : { provider, context: "register" }
+                ? { provider, context: "login", redirectPath: safeTarget }
+                : { provider, context: "register", redirectPath: safeTarget }
         ).catch((err) => {
             console.error(`Social redirect (${provider}) failed:`, err);
             const msg = `Could not start social sign-${isLogin ? "in" : "up"}. Please try again.`;
@@ -146,7 +146,7 @@ function AuthForm() {
             setLoginSuccess("Authentication verified! Opening your study workspace...");
             setLoginError("");
             setTimeout(() => {
-                router.push(redirectPath || DEFAULT_LANDING_PATH);
+                router.push(safeTarget);
             }, 700);
         } catch (err: unknown) {
             console.error("Login failed:", err);

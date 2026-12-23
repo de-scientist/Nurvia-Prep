@@ -60,7 +60,7 @@ export function navigateToDashboard(userRole: string | null): string {
     case 'reviewer':
       return '/reviewer/dashboard';
     case 'learner':
-      return '/learner/dashboard';
+      return '/learner';
     default:
       return '/';
   }

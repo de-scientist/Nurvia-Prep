@@ -13,10 +13,11 @@ import { APP_NAME } from "@/lib/config/config";
 import { login, LoginCredentials } from "@/lib/services/auth/loginService";
 import { registerUser } from "@/lib/services/auth/registerService";
 import { redirectToSocialProvider } from "@/lib/services/auth/socialService";
+import { sanitizeInternalDestination } from "@/lib/subscriptions/cart-store";
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const DEFAULT_LANDING_PATH = "/pages/entrance";
+const DEFAULT_LANDING_PATH = "/learner";
 const role = "Learner";
 
 type AuthTab = "login" | "register";
@@ -101,12 +102,14 @@ export default function AuthModal({
     setTab(next);
   };
 
+  const safeTarget = sanitizeInternalDestination(redirectPath) || DEFAULT_LANDING_PATH;
+
   const handleSocialClick = (provider: Parameters<typeof redirectToSocialProvider>[0]["provider"]) => {
     const isLogin = tab === "login";
     redirectToSocialProvider(
       isLogin
-        ? { provider, context: "login", redirectPath: DEFAULT_LANDING_PATH }
-        : { provider, context: "register" }
+        ? { provider, context: "login", redirectPath: safeTarget }
+        : { provider, context: "register", redirectPath: safeTarget }
     ).catch((err) => {
       console.error(`Social redirect (${provider}) failed:`, err);
       const msg = `Could not start social sign-${isLogin ? "in" : "up"}. Please try again.`;
@@ -152,7 +155,7 @@ export default function AuthModal({
       setLoginError("");
       setTimeout(() => {
         onClose();
-        router.push(redirectPath || DEFAULT_LANDING_PATH);
+        router.push(safeTarget);
       }, 800);
     } catch (err: unknown) {
       console.error("Login failed:", err);
