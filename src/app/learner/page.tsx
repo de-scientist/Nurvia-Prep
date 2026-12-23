@@ -419,8 +419,8 @@ export default function LearnerDashboardPage() {
                   { label: "LPN Nursing", sub: "Practical Nursing", href: "/learner/exams?track=PN_LPN" },
                   { label: "NCLEX-RN", sub: "Exit & Predictor", href: "/learner/exams?track=RN_Exit" },
                   { label: "NCLEX-PN", sub: "LPN Exit Prep", href: "/learner/exams?track=PN_Exit" },
-                  { label: "HESI A2", sub: "Admission Bank", href: "/learner/library?category=HESI" },
-                  { label: "ATI TEAS", sub: "Entrance Prep", href: "/learner/library?category=ATI" },
+                  { label: "HESI A2", sub: "Admission Bank", href: "/learner/exams?track=HESI_A2" },
+                  { label: "ATI TEAS", sub: "Entrance Prep", href: "/learner/exams?track=ATI_TEAS" },
                 ].map((track) => (
                   <Link
                     key={track.label}

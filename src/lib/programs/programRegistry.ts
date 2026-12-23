@@ -105,7 +105,7 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'English & Language Usage',
     ],
     dashboardHref: '/learner',
-    examEntryHref: '/learner/library?category=ATI',
+    examEntryHref: '/learner/exams?track=ATI_TEAS',
   },
   'hesi-a2': {
     slug: 'hesi-a2',
@@ -122,7 +122,7 @@ export const NURSING_PROGRAMS: Record<NursingProgramSlug, NursingProgramMeta> = 
       'Biology & Chemistry Foundations',
     ],
     dashboardHref: '/learner',
-    examEntryHref: '/learner/library?category=HESI',
+    examEntryHref: '/learner/exams?track=HESI_A2',
   },
 };
 

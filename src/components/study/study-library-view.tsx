@@ -101,7 +101,7 @@ function getSubjectSortRank(title: string): number {
   return 10;
 }
 
-const VALID_LIBRARY_TRACKS = new Set(["All", "RN", "PN_LPN", "RN_Exit", "PN_Exit"]);
+const VALID_LIBRARY_TRACKS = new Set(["All", "RN", "PN_LPN", "RN_Exit", "PN_Exit", "HESI_A2", "ATI_TEAS"]);
 const VALID_LIBRARY_CATEGORIES = new Map<string, string>([
   ["all", "All"],
   ["ati", "ATI"],
@@ -205,7 +205,8 @@ export function StudyLibraryView({
   const lastKnownUrlQsRef = React.useRef<string | null>(null);
   const { showSuccess, showError, showInfo } = useFeedback();
 
-  const isExamView = Boolean(advanced.subject || advanced.examId || selectedSubjectIds.length > 0);
+  const isAdmissionTrack = pathway === "HESI_A2" || pathway === "ATI_TEAS";
+  const isExamView = Boolean(isAdmissionTrack || advanced.subject || advanced.examId || selectedSubjectIds.length > 0);
   const isInitialLoading = loading && !hasLoadedOnceRef.current;
   const isUpdating = loading && hasLoadedOnceRef.current;
 

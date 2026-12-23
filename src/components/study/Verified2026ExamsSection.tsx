@@ -47,7 +47,7 @@ export function Verified2026ExamsSection({ examFamily }: Verified2026ExamsSectio
 
       while (hasNextPage && pageNumber <= 20) {
         const res = await nurviaApi.getStudyLibrary({
-          category: categoryParam,
+          pathway: examFamily,
           academicYear: 2026,
           pageNumber,
           pageSize: 100,
@@ -107,10 +107,10 @@ export function Verified2026ExamsSection({ examFamily }: Verified2026ExamsSectio
             </p>
           </div>
           <Link
-            href={`/exams?category=${encodeURIComponent(categoryParam)}`}
+            href={`/learner/exams?track=${encodeURIComponent(examFamily)}`}
             className="inline-flex items-center gap-1 text-xs font-semibold text-[#0A6265] hover:underline dark:text-teal-300 shrink-0"
           >
-            <span>Browse all {categoryParam} exams</span>
+            <span>Browse all {label} exams</span>
             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </div>
@@ -161,8 +161,8 @@ export function Verified2026ExamsSection({ examFamily }: Verified2026ExamsSectio
         {!loading && !error && exams.length === 0 && (
           <div className="rounded-xl border border-dashed border-border bg-surface p-6 text-center text-xs text-foreground-secondary">
             No eligible 2026 {label} examinations are currently published. Check the full{" "}
-            <Link href={`/exams?category=${encodeURIComponent(categoryParam)}`} className="font-semibold text-[#0A6265] underline">
-              {categoryParam} examination library
+            <Link href={`/learner/exams?track=${encodeURIComponent(examFamily)}`} className="font-semibold text-[#0A6265] underline">
+              {label} examination library
             </Link>{" "}
             for additional practice sets.
           </div>
