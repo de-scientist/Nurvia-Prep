@@ -12,24 +12,28 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          teal: "#0A6265", // Deep Teal — primary QuizNurse brand
-          slate: "#193B42", // Forest Slate — headings and dark surfaces
+          teal: "#245558", // Primary Deep Teal — derived from new-logo.jpg
+          tealSecondary: "#478684", // Secondary Teal — derived from new-logo.jpg
+          tealDark: "#12353B", // Dark Teal — derived from new-logo.jpg
+          gold: "#C79C5E", // Metallic Gold — derived from new-logo.jpg
+          goldHighlight: "#F4DCAE", // Gold Highlight — derived from new-logo.jpg
+          offwhite: "#FBF9F4", // Warm Off-White — derived from new-logo.jpg
+          slate: "#12353B", // Dark Teal Slate — headings and dark surfaces
           mist: "#F1F6F4", // Eucalyptus Mist — light backgrounds
-          sand: "#F5EDE2", // Warm Sand — warm supporting backgrounds
+          sand: "#FBF9F4", // Warm Off-White supporting backgrounds
           sage: "#D6E9E3", // Soft Sage — secondary surfaces
-          amber: "#C58B43", // Muted Amber — accents and highlights
-          navy: "#193B42", // Forest Slate alias for backward compatibility
-          tealDark: "#084F52", // Darker teal hover
-          navyDeep: "#10262B", // Deep slate emphasis
+          amber: "#C79C5E", // Metallic Gold alias for backward compatibility
+          navy: "#12353B", // Dark Teal alias for backward compatibility
+          navyDeep: "#0B2125", // Deepest teal-slate emphasis
         },
         clinical: {
-          teal: "#0A6265",
-          tealHover: "#084F52",
-          slate: "#193B42",
+          teal: "#245558",
+          tealHover: "#12353B",
+          slate: "#12353B",
           mist: "#F1F6F4",
-          sand: "#F5EDE2",
+          sand: "#FBF9F4",
           sage: "#D6E9E3",
-          amber: "#C58B43",
+          amber: "#C79C5E",
         },
         background: "var(--background)",
         foreground: {

@@ -132,7 +132,7 @@ export default function LeftSidebar() {
       >
         <div className={`flex-1 ${!isOpened && "justify-center flex"}`}>
           <Link
-            href="/dashboards"
+            href="/learner"
             className={`text-lg font-bold ${isLightSidebar
               ? "text-gray-800 hover:text-gray-600"
               : "text-[var(--text-color)]"
@@ -156,7 +156,7 @@ export default function LeftSidebar() {
       {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
       <nav className="flex-1 overflow-y-auto space-y-1 p-2 left-sidebar-scroll">
         {/* Dashboard */}
-        <Link href={`/dashboards/${DASHBOARD_NAME.toLowerCase()}`}>
+        <Link href="/learner">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Dashboard", e)}
@@ -230,7 +230,7 @@ export default function LeftSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Settings */}
-        <Link href="/dashboards/exams/vista/strata/assessment/assessments/absolute/overview">
+        <Link href="/learner/exams?track=HESI_A2">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Settings", e)}
@@ -254,7 +254,7 @@ export default function LeftSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Settings */}
-        <Link href="/dashboards/exams/vista/strata/assessment/learning/assessments/absolute/overview">
+        <Link href="/learner/exams?track=HESI_A2">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Settings", e)}
@@ -278,7 +278,7 @@ export default function LeftSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Settings */}
-        <Link href="/dashboards/atiteas/vista/assessments/absolute/overview">
+        <Link href="/learner/exams?track=HESI_A2">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Settings", e)}
@@ -584,7 +584,7 @@ export default function LeftSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Settings */}
-        <Link href="/dashboards/admin/settings">
+        <Link href="/learner/settings">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Settings", e)}

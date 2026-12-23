@@ -4,53 +4,57 @@
 
 /*
  * QUIZNURSE — Official QuizNurse Design System (Tailwind CSS v4)
- * Clinical Warmth Palette:
- * Deep Teal: #0A6265 | Forest Slate: #193B42 | Eucalyptus Mist: #F1F6F4
- * Warm Sand: #F5EDE2 | Soft Sage: #D6E9E3 | Muted Amber: #C58B43
+ * Derived from Master Logo (public/logo/new-logo.jpg):
+ * Primary Deep Teal: #245558 | Secondary Teal: #478684 | Dark Teal: #12353B
+ * Metallic Gold: #C79C5E | Gold Highlight: #F4DCAE | Warm Off-White: #FBF9F4
  */
 :root {
-  /* QuizNurse Official Brand Identity */
-  --brand-teal: #0A6265;
-  --brand-teal-dark: #084F52;
-  --brand-slate: #193B42;
-  --brand-navy: #193B42;
-  --brand-navy-deep: #10262B;
+  /* QuizNurse Official Brand Identity (derived from new-logo.jpg) */
+  --brand-teal: #245558;
+  --brand-teal-secondary: #478684;
+  --brand-teal-dark: #12353B;
+  --brand-gold: #C79C5E;
+  --brand-gold-highlight: #F4DCAE;
+  --brand-offwhite: #FBF9F4;
+  --brand-slate: #12353B;
+  --brand-navy: #12353B;
+  --brand-navy-deep: #0B2125;
 
   /* Clinical Warmth Palette */
-  --clinical-teal: #0A6265;
-  --clinical-teal-hover: #084F52;
-  --clinical-slate: #193B42;
+  --clinical-teal: #245558;
+  --clinical-teal-hover: #12353B;
+  --clinical-slate: #12353B;
   --clinical-mist: #F1F6F4;
-  --clinical-sand: #F5EDE2;
+  --clinical-sand: #FBF9F4;
   --clinical-sage: #D6E9E3;
-  --clinical-amber: #C58B43;
+  --clinical-amber: #C79C5E;
 
   /* Base Surfaces */
   --background: #FFFFFF;
-  --foreground: #193B42;
+  --foreground: #12353B;
   --surface: #F8FAFC;
   --surface-muted: #F1F6F4;
   --surface-elevated: #FFFFFF;
   --secondary-surface: #F1F6F4;
 
   /* Typography */
-  --text-primary: #193B42;
+  --text-primary: #12353B;
   --text-secondary: #475569;
-  --text-muted: #64748B;
-  --text-color: #193B42;
+  --text-muted: #5A767A;
+  --text-color: #12353B;
 
   /* Structural Borders & Rings */
   --border: #E2E8F0;
   --border-strong: #CBD5E1;
   --input: #E2E8F0;
-  --ring: #0A6265;
+  --ring: #245558;
 
   /* Interactive Actions */
-  --primary: #0A6265;
-  --primary-hover: #084F52;
+  --primary: #245558;
+  --primary-hover: #12353B;
   --primary-foreground: #FFFFFF;
-  --accent: #C58B43;
-  --accent-hover: #A67232;
+  --accent: #C79C5E;
+  --accent-hover: #A67A3E;
 
   /* Semantic States */
   --success: #059669;
@@ -184,10 +188,10 @@
 }
 
 @theme inline {
-  --color-brand-navy: #142B4A;
-  --color-brand-navyDeep: #0F2036;
-  --color-brand-teal: #0D9488;
-  --color-brand-tealDark: #0F766E;
+  --color-brand-navy: #12353B;
+  --color-brand-navyDeep: #0B2125;
+  --color-brand-teal: #245558;
+  --color-brand-tealDark: #12353B;
   --color-background: var(--background);
   --color-foreground: var(--text-primary);
   --color-foreground-secondary: var(--text-secondary);
@@ -204,13 +208,13 @@
   --color-surface-muted: var(--surface-muted);
   --color-surface-elevated: var(--surface-elevated);
   --color-brand-tealDeep: var(--brand-teal-dark);
-  --color-clinical-teal: #0A6265;
-  --color-clinical-tealHover: #084F52;
-  --color-clinical-slate: #193B42;
+  --color-clinical-teal: #245558;
+  --color-clinical-tealHover: #12353B;
+  --color-clinical-slate: #12353B;
   --color-clinical-mist: #F1F6F4;
-  --color-clinical-sand: #F5EDE2;
+  --color-clinical-sand: #FBF9F4;
   --color-clinical-sage: #D6E9E3;
-  --color-clinical-amber: #C58B43;
+  --color-clinical-amber: #C79C5E;
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-primary: var(--primary);

@@ -856,7 +856,7 @@ function AttemptsExceededModal({
 
   const VISTA_STRATA_PANEL = "atiteas";
   const VISTA_STRATA = "exams";
-  const BASE_TOGGLE_ROUTE = `/dashboards/${VISTA_STRATA_PANEL}/vista/${VISTA_STRATA}`;
+  const BASE_TOGGLE_ROUTE = "/learner/exams?track=ATI_TEAS";
 
   const resolvedIdentifier =
     examSession?.exam?.assessmentGuidId ??
@@ -1837,9 +1837,9 @@ const { programs } = useRelativeStrataPrograms();
         message={submitResult.message}
         onViewResults={() => {
           if (diyIdentifierParam) {
-            router.push(`/dashboards/ati-teas/vista/assessment/exams/results/distinct?diyidentifier=${diyIdentifierParam}`);
+            router.push("/learner/history");
           } else if (examSession?.exam?.guidId) {
-            router.push(`/dashboards/ati-teas/vista/assessment/exams/results/distinct?identifier=${examSession.exam.guidId}`);
+            router.push("/learner/history");
           }
         }}
         onClose={(startFresh: boolean) => {

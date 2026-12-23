@@ -7,7 +7,7 @@ import { useThemeContext } from "@/lib/contexts/panel/layout/theme/PanelThemeCon
 
 const TARGET_PANEL = "exams";
 const TARGET_GROUP = "assessment";
-const BASE_ROUTE = `/dashboards/${TARGET_PANEL}/vista/strata/${TARGET_GROUP}/sections/absolute`;
+const BASE_ROUTE = "/learner/exams?track=HESI_A2";
 
 interface Props {
   isOpened: boolean;

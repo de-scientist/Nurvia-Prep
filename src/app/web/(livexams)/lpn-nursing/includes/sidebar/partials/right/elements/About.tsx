@@ -29,7 +29,7 @@ export default function About({
     (theme.rightSidebar === "system" ? theme.global : theme.rightSidebar) === "light";
 
   return (
-    <Link href="/dashboards/admin/about">
+    <Link href="/pages/about">
       <div
         onClick={handleItemClick}
         onMouseEnter={(e) => handleItemHover("About", e)}

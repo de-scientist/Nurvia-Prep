@@ -673,7 +673,7 @@ function AttemptsExceededModal({
 
   const VISTA_STRATA_PANEL = "atiteas";
   const VISTA_STRATA = "exams";
-  const BASE_TOGGLE_ROUTE = `/dashboards/${VISTA_STRATA_PANEL}/vista/${VISTA_STRATA}`;
+  const BASE_TOGGLE_ROUTE = "/learner/exams?track=PN_LPN";
 
   const resolvedIdentifier =
     examSession?.exam?.assessmentGuidId ??
@@ -1640,7 +1640,7 @@ export default function GlacialLiveExamPage() {
         message={submitResult.message}
         onViewResults={() => {
           if (examSession?.exam?.guidId) {
-            router.push(`/dashboards/lpn-nursing/vista/assessment/exams/results/distinct?identifier=${examSession.exam.guidId}`);
+            router.push("/learner/history");
           }
         }}
         onClose={(startFresh: boolean) => {

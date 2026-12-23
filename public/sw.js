@@ -1,10 +1,10 @@
-const CACHE_NAME = "quiznurse-shell-v1";
+const CACHE_NAME = "quiznurse-shell-v2";
 const SHELL_ASSETS = [
   "/",
   "/manifest.json",
-  "/icons/icon-192.png",
-  "/icons/icon-512.png",
-  "/icons/favicon.svg",
+  "/logo/icon-192.png",
+  "/logo/icon-512.png",
+  "/logo/favicon.svg",
 ];
 
 self.addEventListener("install", (event) => {
@@ -59,6 +59,7 @@ self.addEventListener("fetch", (event) => {
 
   // Cache-first for static icons and manifest
   if (
+    url.pathname.startsWith("/logo/") ||
     url.pathname.startsWith("/icons/") ||
     url.pathname === "/manifest.json"
   ) {

@@ -6,17 +6,22 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export const QUIZNURSE_BRAND_ASSETS = {
-  logoFull: "/brand/quiznurse-logo-full.png",
-  logoTransparent: "/brand/quiznurse-logo-transparent.png",
-  logoLightBg: "/brand/quiznurse-logo-light-bg.png",
-  logoDarkBg: "/brand/quiznurse-logo-dark-bg.png",
-  logoHorizontal: "/brand/quiznurse-logo-horizontal.png",
-  logoCompact: "/brand/quiznurse-logo-compact.png",
-  symbolPng: "/brand/quiznurse-symbol.png",
-  symbolSvg: "/brand/quiznurse-symbol.svg",
-  appIconPng: "/icons/icon-192.png",
-  faviconSvg: "/icons/favicon.svg",
-  appleTouchIcon: "/icons/apple-touch-icon.png",
+  masterLogo: "/logo/new-logo.jpg",
+  logoFull: "/logo/quiznurse-primary.png",
+  logoTransparent: "/logo/quiznurse-primary-transparent.png",
+  logoLightBg: "/logo/quiznurse-light.png",
+  logoDarkBg: "/logo/quiznurse-dark.png",
+  logoHorizontal: "/logo/quiznurse-horizontal.png",
+  logoStacked: "/logo/quiznurse-stacked.png",
+  logoCompact: "/logo/quiznurse-compact.png",
+  logoMonochromeDark: "/logo/quiznurse-monochrome-dark.png",
+  logoMonochromeLight: "/logo/quiznurse-monochrome-light.png",
+  symbolPng: "/logo/quiznurse-symbol.png",
+  smallIconPng: "/logo/quiznurse-small.png",
+  symbolSvg: "/logo/favicon.svg",
+  appIconPng: "/logo/icon-192.png",
+  faviconSvg: "/logo/favicon.svg",
+  appleTouchIcon: "/logo/apple-touch-icon.png",
   ogImage: "/social/quiznurse-og-image.png",
 } as const;
 
@@ -70,8 +75,8 @@ export function QuizNurseSymbol({
         variant === "icon" ? "rounded-xl shadow-xs" : "rounded-full",
         variant === "symbol" &&
           (inverted
-            ? "bg-[#E8F1EE] p-1 ring-1 ring-teal-300/40 shadow-xs"
-            : "dark:bg-[#E8F1EE] dark:p-1 dark:ring-1 dark:ring-teal-300/40 dark:shadow-xs"),
+            ? "bg-[#FBF9F4] p-1 ring-1 ring-[#C79C5E]/40 shadow-xs"
+            : "dark:bg-[#FBF9F4] dark:p-1 dark:ring-1 dark:ring-[#C79C5E]/40 dark:shadow-xs"),
         className
       )}
     />
@@ -115,7 +120,7 @@ export function QuizNurseLogo({
       return (
         <Link
           href={href}
-          className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0A6265] dark:focus-visible:ring-teal-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] rounded-lg"
+          className="group inline-flex items-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#245558] dark:focus-visible:ring-teal-400 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0F172A] rounded-lg"
         >
           {standalone}
         </Link>
@@ -124,12 +129,24 @@ export function QuizNurseLogo({
     return standalone;
   }
 
-  const resolvedH = variant === "compact" ? Math.round(lockupH * 0.85) : lockupH;
-  const resolvedW = variant === "compact" ? Math.round(lockupW * 0.85) : lockupW;
+  const resolvedH =
+    variant === "compact"
+      ? Math.round(lockupH * 0.85)
+      : variant === "stacked"
+      ? Math.round(lockupH * 1.45)
+      : lockupH;
+  const resolvedW =
+    variant === "compact"
+      ? Math.round(lockupW * 0.85)
+      : variant === "stacked"
+      ? resolvedH
+      : lockupW;
 
   const lightSrc =
     variant === "compact"
       ? QUIZNURSE_BRAND_ASSETS.logoCompact
+      : variant === "stacked"
+      ? QUIZNURSE_BRAND_ASSETS.logoStacked
       : QUIZNURSE_BRAND_ASSETS.logoHorizontal;
 
   const content = (

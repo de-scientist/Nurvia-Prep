@@ -74,7 +74,7 @@ export default function DocumentDropdown({
       {/* Dropdown items */}
       {isOpened && isActive && (
         <div className="ml-8 mt-1 space-y-1">
-          <Link href="/dashboards/admin/nexus/document">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -86,7 +86,7 @@ export default function DocumentDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/nexus/document/create">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none

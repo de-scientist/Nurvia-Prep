@@ -210,7 +210,7 @@ export default function LiveExamRunnerPage() {
     setSubmitting(true);
     try {
       await examService.submitExam({ examId, examGuidId });
-      router.push(`/dashboards/${program.slug}/vista/assessment/exams/results/distinct`);
+      router.push('/learner/history');
     } finally {
       setSubmitting(false);
     }
@@ -222,7 +222,7 @@ export default function LiveExamRunnerPage() {
         <div className="mx-auto flex max-w-5xl items-center justify-between">
           <div className="flex items-center gap-3">
             <Link
-              href={`/dashboards/${program.slug}`}
+              href="/learner"
               className="inline-flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 text-xs font-semibold text-white hover:bg-white/20"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
@@ -258,7 +258,15 @@ export default function LiveExamRunnerPage() {
             </div>
             <p className="mt-2">{error}</p>
             <Link
-              href={`/dashboards/${program.slug}/vista/assessment/exams/absolute/overview`}
+              href={`/learner/exams?track=${
+                program.slug === 'ati-teas'
+                  ? 'ATI_TEAS'
+                  : program.slug === 'hesi-a2'
+                    ? 'HESI_A2'
+                    : program.slug === 'lpn-nursing'
+                      ? 'PN_LPN'
+                      : 'RN'
+              }`}
               className="mt-4 inline-block rounded-xl bg-[#142B4A] px-4 py-2 text-xs font-semibold text-white"
             >
               Return to Exams

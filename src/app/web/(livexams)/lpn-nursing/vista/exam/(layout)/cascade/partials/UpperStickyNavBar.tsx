@@ -254,7 +254,7 @@ export default function UpperStickyNavBar() {
                         >
                             {/* Light logo */}
                             <Image
-                                src="/brand/quiznurse-symbol.png"
+                                src="/logo/quiznurse-symbol.png"
                                 alt="QuizNurse"
                                 width={0}
                                 height={0}
@@ -270,7 +270,7 @@ export default function UpperStickyNavBar() {
 
                             {/* Dark logo */}
                             <Image
-                                src="/brand/quiznurse-symbol.png"
+                                src="/logo/quiznurse-symbol.png"
                                 alt="QuizNurse"
                                 width={0}
                                 height={0}

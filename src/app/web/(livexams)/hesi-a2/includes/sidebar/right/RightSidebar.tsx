@@ -120,7 +120,7 @@ export default function RightSidebar() {
       >
         <div className={`flex-1 ${!isOpened && "justify-center flex"}`}>
           <Link
-            href="/dashboards"
+            href="/learner"
             className={`text-lg font-bold ${isLightSidebar
               ? "text-gray-800 hover:text-gray-600"
               : "text-[var(--text-color)]"
@@ -146,7 +146,7 @@ export default function RightSidebar() {
       <nav className="flex-1 overflow-y-auto space-y-1 p-2 right-sidebar-scroll">
 
         {/* Dashboard */}
-        <Link href={`/dashboards/${DASHBOARD_NAME.toLowerCase()}`}>
+        <Link href="/learner">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Dashboard", e)}
@@ -228,7 +228,7 @@ export default function RightSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Reports */}
-        <Link href="/dashboards/admin/reports">
+        <Link href="/learner/performance">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Reports", e)}
@@ -280,7 +280,7 @@ export default function RightSidebar() {
         {/* ─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────── */}
 
         {/* Settings */}
-        <Link href="/dashboards/admin/settings">
+        <Link href="/learner/settings">
           <div
             onClick={handleItemClick}
             onMouseEnter={(e) => handleItemHover("Settings", e)}

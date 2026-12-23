@@ -70,7 +70,7 @@ export default function UserDropdown({
       {/* Dropdown items */}
       {isOpened && isActive && (
         <div className="ml-8 mt-1 space-y-1">
-          <Link href="/dashboards/admin/users">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -82,7 +82,7 @@ export default function UserDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/users/create">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none

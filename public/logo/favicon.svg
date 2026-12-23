@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <linearGradient id="qnTeal" x1="8" y1="8" x2="54" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#478684"/>
+      <stop offset="50%" stop-color="#245558"/>
+      <stop offset="100%" stop-color="#12353B"/>
+    </linearGradient>
+    <linearGradient id="qnGold" x1="20" y1="20" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F4DCAE"/>
+      <stop offset="50%" stop-color="#C79C5E"/>
+      <stop offset="100%" stop-color="#A67A3E"/>
+    </linearGradient>
+  </defs>
+  <!-- Outer Q circular ring -->
+  <path d="M50.5 38.5A22 22 0 1 1 52.5 25.5" stroke="url(#qnTeal)" stroke-width="5.5" stroke-linecap="round"/>
+  <!-- Intertwined N monogram -->
+  <path d="M21 40V22.5C21 20.6 23.3 19.7 24.6 21.1L38.4 37.9C39.7 39.3 42 38.4 42 36.5V19.5" stroke="url(#qnTeal)" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Gold medical cross -->
+  <path d="M31.5 23.5V33.5M26.5 28.5H36.5" stroke="url(#qnGold)" stroke-width="4" stroke-linecap="round"/>
+  <!-- Gold heartbeat / ECG motif -->
+  <path d="M17.5 44.5H24L26.5 39.5L30 48.5L33 42L35 44.5H39.5" stroke="url(#qnGold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Gold Q-tail -->
+  <path d="M42.5 44L49.5 51" stroke="url(#qnGold)" stroke-width="5" stroke-linecap="round"/>
+  <!-- Gold 4-point sparkle -->
+  <path d="M54 41L55.2 44.2L58.4 45.4L55.2 46.6L54 49.8L52.8 46.6L49.6 45.4L52.8 44.2Z" fill="url(#qnGold)"/>
+</svg>
