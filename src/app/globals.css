@@ -190,7 +190,7 @@
 @theme inline {
   --color-brand-navy: #12353B;
   --color-brand-navyDeep: #0B2125;
-  --color-brand-teal: #245558;
+  --color-brand-teal: var(--brand-teal);
   --color-brand-tealDark: #12353B;
   --color-background: var(--background);
   --color-foreground: var(--text-primary);
