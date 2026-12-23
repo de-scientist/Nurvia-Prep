@@ -1,9 +1,6 @@
 # QuizNurse — Unified Learner Dashboard Consolidation Report
 
-**Classification:** **B — IMPLEMENTED WITH MINOR ISSUES**  
-**Date:** 2026-12-23  
-**Branch:** `feat/unified-learner-dashboard` (local only; unpushed)  
-**Canonical Dashboard:** `/learner` (`https://www.quiznurse.com/learner`)
+**Classification:** **B — IMPLEMENTED WITH MINOR ISSUES****Date:** 2026-12-23**Branch:** `feat/unified-learner-dashboard` (local only; unpushed)**Canonical Dashboard:** `/learner` (`https://www.quiznurse.com/learner`)
 
 ---
 
