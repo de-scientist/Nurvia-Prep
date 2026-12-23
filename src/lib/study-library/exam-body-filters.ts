@@ -1,5 +1,7 @@
 const LPN_PROGRAM_ID = 6;
 const RN_PROGRAM_ID = 9;
+const ATI_TEAS_PROGRAM_ID = 3;
+const HESI_A2_PROGRAM_ID = 5;
 
 export interface StudyCourseOption {
   id: string;
@@ -60,7 +62,14 @@ function resolveCourseProgramId(course: StudyCourseOption): number | null {
   const raw = course.programId;
   if (raw !== undefined && raw !== null && String(raw).trim() !== "") {
     const num = Number(String(raw).trim());
-    if (num === RN_PROGRAM_ID || num === LPN_PROGRAM_ID) return num;
+    if (
+      num === RN_PROGRAM_ID ||
+      num === LPN_PROGRAM_ID ||
+      num === ATI_TEAS_PROGRAM_ID ||
+      num === HESI_A2_PROGRAM_ID
+    ) {
+      return num;
+    }
     return null;
   }
   return null;
@@ -77,9 +86,19 @@ export function filterCoursesForPathway(
   const normPathway = (pathway || "All").trim();
   const isRn = normPathway === "RN" || normPathway === "RN_Exit";
   const isLpn = normPathway === "PN_LPN" || normPathway === "PN_Exit" || normPathway === "LPN";
+  const isTeas = normPathway === "ATI_TEAS";
+  const isHesiA2 = normPathway === "HESI_A2";
   const isExitOnly = normPathway === "RN_Exit" || normPathway === "PN_Exit";
 
-  const targetProgramId = isRn ? RN_PROGRAM_ID : isLpn ? LPN_PROGRAM_ID : null;
+  const targetProgramId = isRn
+    ? RN_PROGRAM_ID
+    : isLpn
+      ? LPN_PROGRAM_ID
+      : isTeas
+        ? ATI_TEAS_PROGRAM_ID
+        : isHesiA2
+          ? HESI_A2_PROGRAM_ID
+          : null;
 
   const filtered = courses.filter((course) => {
     const name = (course.name || "").trim();

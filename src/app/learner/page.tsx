@@ -146,7 +146,7 @@ export default function LearnerDashboardPage() {
                 {getPersonalizedGreeting(user?.name) || "Welcome to QuizNurse"}
               </h1>
               <p className="max-w-2xl text-xs sm:text-sm leading-relaxed text-foreground-secondary">
-                Access the complete RN and LPN examination catalogue, continue active attempts, and master nursing clinical judgment.
+                Access RN Nursing, LPN Nursing, NCLEX-RN, NCLEX-PN, HESI A2, and ATI TEAS exam banks, continue active attempts, and master clinical judgment.
               </p>
             </div>
             {latestIncompleteAttempt && (
@@ -392,6 +392,51 @@ export default function LearnerDashboardPage() {
                   </Button>
                 </Link>
               </Card>
+            </section>
+
+            {/* Program Tracks Quick Access */}
+            <section aria-label="Program tracks" className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-brand text-lg sm:text-xl font-bold text-foreground">
+                    Program Tracks
+                  </h2>
+                  <p className="text-xs text-foreground-secondary">
+                    Jump directly into practice exams and study resources for your nursing or admission track.
+                  </p>
+                </div>
+                <Link
+                  href="/learner/library"
+                  className="text-xs sm:text-sm font-semibold text-brand-teal hover:underline flex items-center gap-1 shrink-0"
+                >
+                  All resources
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                {[
+                  { label: "RN Nursing", sub: "Course & Specialty", href: "/learner/exams?track=RN" },
+                  { label: "LPN Nursing", sub: "Practical Nursing", href: "/learner/exams?track=PN_LPN" },
+                  { label: "NCLEX-RN", sub: "Exit & Predictor", href: "/learner/exams?track=RN_Exit" },
+                  { label: "NCLEX-PN", sub: "LPN Exit Prep", href: "/learner/exams?track=PN_Exit" },
+                  { label: "HESI A2", sub: "Admission Bank", href: "/learner/exams?track=HESI_A2" },
+                  { label: "ATI TEAS", sub: "Entrance Prep", href: "/learner/exams?track=ATI_TEAS" },
+                ].map((track) => (
+                  <Link
+                    key={track.label}
+                    href={track.href}
+                    className="group flex flex-col justify-between rounded-xl border border-border/80 bg-surface p-3 shadow-2xs transition-all hover:border-brand-teal/50 hover:shadow-xs"
+                  >
+                    <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-brand-teal transition-colors">
+                      {track.label}
+                    </span>
+                    <span className="mt-0.5 text-[11px] text-foreground-muted flex items-center justify-between gap-1">
+                      <span className="truncate">{track.sub}</span>
+                      <ArrowRight className="h-3 w-3 shrink-0 opacity-60 group-hover:translate-x-0.5 group-hover:opacity-100 transition-all" />
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </section>
 
             {/* Academic Subject Catalogue with Unified RN / PN Selection */}

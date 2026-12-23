@@ -109,7 +109,7 @@ export default function EntrancePage() {
                         const dashboardSlug = SEGMENT_DASHBOARD_MAP[segment];
                         if (!dashboardSlug) return null;
 
-                        const accessHref = `/dashboards/${dashboardSlug}`;
+                        const accessHref = "/learner";
                         const subscriptionsHref = `/pages/exams/${dashboardSlug}`;
 
                         return (

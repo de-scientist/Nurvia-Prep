@@ -10,7 +10,7 @@ import { FiX } from "react-icons/fi";
 
 const VISTA_STRATA_PANEL = "rn-nursing";
 const VISTA_STRATA = "assessment/exams";
-const BASE_TOGGLE_ROUTE = `/dashboards/${VISTA_STRATA_PANEL}/vista/${VISTA_STRATA}`;
+const BASE_TOGGLE_ROUTE = "/learner/exams?track=RN";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // CHOOSE EXAM CONFIRM MODAL

@@ -606,7 +606,7 @@ console.log('=== STUDY LIBRARY SUBJECT CONSOLIDATION VERIFICATION SUITE ===');
 
   const examsPageSrc = fs.readFileSync(path.join(repoRoot, 'src/app/learner/exams/page.tsx'), 'utf8');
   assert.ok(examsPageSrc.includes('formatPathwayShortLabel'), '/learner/exams must use formatPathwayShortLabel');
-  assert.equal(examsPageSrc.includes('TEAS'), false, '/learner/exams must not advertise excluded TEAS family');
+  assert.ok(examsPageSrc.includes('ATI_TEAS') && examsPageSrc.includes('HESI_A2'), '/learner/exams must support ATI_TEAS and HESI_A2 admission tracks');
 
   const learnerPageSrc = fs.readFileSync(path.join(repoRoot, 'src/app/learner/page.tsx'), 'utf8');
   assert.equal(learnerPageSrc.includes('1555'), false, '/learner page must not contain fabricated 1555 count');

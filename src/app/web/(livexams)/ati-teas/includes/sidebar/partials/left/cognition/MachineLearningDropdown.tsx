@@ -74,7 +74,7 @@ export default function MachineLearningDropdown({
       {/* Dropdown items */}
       {isOpened && isActive && (
         <div className="ml-8 mt-1 space-y-1">
-          <Link href="/dashboards/admin/nexus/cognition/output">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -86,7 +86,7 @@ export default function MachineLearningDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/nexus/cognition/render">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none

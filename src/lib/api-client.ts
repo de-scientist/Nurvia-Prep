@@ -49,6 +49,13 @@ import {
 } from './study-library/curriculum-consolidation';
 import { parseValidExamYear } from './study-library/year-season-filters';
 import {
+  ADMISSION_PROGRAM_NAMES,
+  admissionProgramIdForPathway,
+  normalizeAdmissionPathway,
+  parseAdmissionProgramId,
+  type AdmissionPathway,
+} from './study-library/admission-programs';
+import {
   isProhibitedTestimonialText,
   parseApprovedTestimonialPathway,
   resolveTestimonialsCollection,
@@ -584,6 +591,8 @@ const cachedStrataExamsByScope = new Map<'raw' | 'learner', { items: Record<stri
 const inFlightStrataExamsByScope = new Map<'raw' | 'learner', Promise<Record<string, any>[]>>();
 let cachedCurriculumIndex: { data: ClientCurriculumIndexData; timestamp: number } | null = null;
 let inFlightCurriculumIndex: Promise<ClientCurriculumIndexData | null> | null = null;
+let cachedAdmissionIndex: { data: ClientCurriculumIndexData; timestamp: number } | null = null;
+let inFlightAdmissionIndex: Promise<ClientCurriculumIndexData | null> | null = null;
 const cachedNominalExamsByKey = new Map<string, { items: Record<string, any>[]; complete: boolean; timestamp: number }>();
 const inFlightNominalExamsByKey = new Map<string, Promise<{ items: Record<string, any>[]; complete: boolean }>>();
 
@@ -592,6 +601,8 @@ export function clearStudyLibraryCaches(): void {
   inFlightStrataExamsByScope.clear();
   cachedCurriculumIndex = null;
   inFlightCurriculumIndex = null;
+  cachedAdmissionIndex = null;
+  inFlightAdmissionIndex = null;
   cachedNominalExamsByKey.clear();
   inFlightNominalExamsByKey.clear();
 }
@@ -1061,6 +1072,47 @@ export const nurviaApi = {
     }
 
     return { items: deduplicated, success: true, complete };
+  },
+
+  async fetchAdmissionIndex(): Promise<ClientCurriculumIndexData | null> {
+    const now = Date.now();
+    if (
+      cachedAdmissionIndex &&
+      cachedAdmissionIndex.data.complete &&
+      now - cachedAdmissionIndex.timestamp < CACHE_TTL_MS
+    ) {
+      return cachedAdmissionIndex.data;
+    }
+
+    if (inFlightAdmissionIndex) {
+      return inFlightAdmissionIndex;
+    }
+
+    inFlightAdmissionIndex = (async () => {
+      try {
+        const res = await request<ClientCurriculumIndexData>('/api/strata/admission-index');
+        if (
+          !res.success ||
+          !res.data ||
+          !Array.isArray(res.data.subjects) ||
+          !Array.isArray(res.data.courses) ||
+          !Array.isArray(res.data.programs) ||
+          typeof res.data.examsBySubjectGuid !== 'object' ||
+          res.data.examsBySubjectGuid === null
+        ) {
+          return null;
+        }
+
+        if (res.data.complete) {
+          cachedAdmissionIndex = { data: res.data, timestamp: Date.now() };
+        }
+        return res.data;
+      } finally {
+        inFlightAdmissionIndex = null;
+      }
+    })();
+
+    return inFlightAdmissionIndex;
   },
 
   async fetchCurriculumIndex(): Promise<ClientCurriculumIndexData | null> {
@@ -1749,6 +1801,132 @@ export const nurviaApi = {
 
     const pageNumber = Math.max(1, Number(params?.pageNumber ?? params?.page ?? 1) || 1);
     const pageSize = Math.max(1, Math.min(100, Number(params?.pageSize ?? params?.perPage ?? 12) || 12));
+
+    const admissionPathway = normalizeAdmissionPathway(
+      typeof params?.pathway === 'string' ? params.pathway : undefined
+    );
+    if (admissionPathway) {
+      const targetProgramId = admissionProgramIdForPathway(admissionPathway);
+      const indexData = await this.fetchAdmissionIndex();
+      if (!indexData) {
+        return emptyPagedResult(pageNumber, pageSize);
+      }
+
+      const rawAdmissionExams = collectUniqueIndexExams(indexData).filter((item) => {
+        const pid = parseAdmissionProgramId(item.programId);
+        return pid === targetProgramId && isEligibleExamStatus(item.status);
+      });
+
+      const search = typeof params?.searchTerm === 'string' && params.searchTerm.trim()
+        ? params.searchTerm.trim().toLowerCase()
+        : typeof params?.search === 'string' && params.search.trim()
+          ? params.search.trim().toLowerCase()
+          : undefined;
+      const reqCourse = typeof params?.course === 'string' && params.course.trim() ? params.course.trim().toLowerCase() : null;
+      const reqSubject = typeof params?.subject === 'string' && params.subject.trim() ? params.subject.trim().toLowerCase() : null;
+      const reqSeason = typeof params?.season === 'string' && params.season.trim() ? params.season.trim().toLowerCase() : null;
+      const reqYear = params?.academicYear ? Number(params.academicYear) : null;
+      const reqExamId = typeof params?.examId === 'string' && params.examId.trim() ? params.examId.trim() : null;
+
+      const mappedAdmission: import('./api-types').StudySetCardDto[] = rawAdmissionExams
+        .filter((item) => {
+          if (reqExamId) {
+            const itemGuid = String(item.guidId ?? item.id ?? '').trim();
+            const itemNumId = String(item.id ?? '').trim();
+            if (itemGuid !== reqExamId && itemNumId !== reqExamId) return false;
+          }
+          if (reqCourse && reqCourse !== 'all') {
+            const cName = String(item.courseName ?? item.course ?? '').trim().toLowerCase();
+            const cId = String(item.courseId ?? item.courseGuidId ?? '').trim().toLowerCase();
+            if (cName !== reqCourse && !cName.includes(reqCourse) && cId !== reqCourse) return false;
+          }
+          if (reqSubject && reqSubject !== 'all') {
+            const sName = String(item.subjectName ?? item.subject ?? '').trim().toLowerCase();
+            const sId = String(item.subjectGuidId ?? item.subjectId ?? '').trim().toLowerCase();
+            if (sName !== reqSubject && !sName.includes(reqSubject) && sId !== reqSubject) return false;
+          }
+          if (reqYear) {
+            const y = parseValidExamYear(item.academicYear ?? item.year);
+            if (y !== reqYear) return false;
+          }
+          if (reqSeason && reqSeason !== 'all') {
+            const s = String(item.season ?? item.term ?? '').trim().toLowerCase();
+            if (s !== reqSeason) return false;
+          }
+          if (search) {
+            const hay = [
+              item.title,
+              item.name,
+              item.description,
+              item.courseName,
+              item.subjectName,
+              item.programName,
+            ]
+              .filter(Boolean)
+              .join(' ')
+              .toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        })
+        .map((item) => {
+          const resolved = resolveAuthoritativeExamTitleAndDifficulty(item);
+          return {
+            id: String(item.guidId ?? item.id ?? ''),
+            code: String(item.code ?? item.guidId ?? item.id ?? ''),
+            title: resolved.title,
+            description: String(item.description ?? ''),
+            pathway: admissionPathway as unknown as import('./api-types').NursingPathway,
+            category: (admissionPathway === 'ATI_TEAS' ? 'ATI' : 'HESI') as import('./api-types').ExamCategory,
+            programId: targetProgramId,
+            programName: ADMISSION_PROGRAM_NAMES[targetProgramId],
+            courseId: typeof item.courseId === 'number' || typeof item.courseId === 'string' ? item.courseId : null,
+            courseName: typeof item.courseName === 'string' && item.courseName.trim() ? item.courseName.trim() : null,
+            subjectId: typeof item.subjectId === 'number' || typeof item.subjectId === 'string' ? item.subjectId : null,
+            subjectGuidId: typeof item.subjectGuidId === 'string' && item.subjectGuidId.trim() ? item.subjectGuidId.trim() : null,
+            totalQuestions: Number(item.totalQuestions ?? item.questionsCount ?? 0) || 0,
+            timeLimitMinutes: Number(item.timeLimitMinutes ?? item.duration ?? 60) || 60,
+            modeAllowed: inferExamDeliveryMode(item),
+            passingScorePercentage: Number(item.passingScorePercentage ?? item.passMark ?? 75) || 75,
+            allowedLayouts: (typeof item.allowedLayouts === 'string' && item.allowedLayouts && item.allowedLayouts !== 'Any'
+              ? item.allowedLayouts
+              : 'Both') as import('./api-types').ExamLayoutPolicy,
+            defaultLayout: (typeof item.defaultLayout === 'string' && item.defaultLayout && item.defaultLayout !== 'Classic'
+              ? item.defaultLayout
+              : 'Sequential') as ExamLayout,
+            school: typeof item.school === 'string' ? item.school : typeof item.schoolName === 'string' ? item.schoolName : null,
+            academicYear: parseValidExamYear(item.academicYear ?? item.year),
+            season: typeof item.season === 'string' ? item.season : null,
+            subject: typeof item.subjectName === 'string' ? item.subjectName : typeof item.subject === 'string' ? item.subject : null,
+            topic: typeof item.topicName === 'string' ? item.topicName : typeof item.topic === 'string' ? item.topic : null,
+            difficulty: resolved.difficulty ?? ((typeof item.difficulty === 'string' ? item.difficulty : null) as import('./api-types').DifficultyLevel | null),
+            averageRating: typeof item.averageRating === 'number' ? item.averageRating : typeof item.rating === 'number' ? item.rating : null,
+            reviewCount: Number(item.reviewCount ?? 0),
+            featuredTestimonial: null,
+            isSaved: false,
+            createdAt: typeof item.createdAt === 'string' && item.createdAt.trim() ? item.createdAt.trim() : null,
+          };
+        });
+
+      const totalCount = mappedAdmission.length;
+      const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+      const safePage = Math.min(pageNumber, totalPages);
+      const paged = mappedAdmission.slice((safePage - 1) * pageSize, safePage * pageSize);
+
+      return {
+        success: true,
+        message: 'OK',
+        data: {
+          items: paged,
+          totalCount,
+          pageNumber: safePage,
+          pageSize,
+          totalPages,
+          hasNextPage: safePage < totalPages,
+          hasPreviousPage: safePage > 1,
+        },
+      };
+    }
     const search = typeof params?.searchTerm === 'string' && params.searchTerm.trim()
       ? params.searchTerm.trim().toLowerCase()
       : typeof params?.search === 'string' && params.search.trim()
@@ -2352,6 +2530,96 @@ export const nurviaApi = {
       clearStudyLibraryCaches();
     }
 
+    const admissionPathway = normalizeAdmissionPathway(params?.pathway);
+    if (admissionPathway) {
+      const targetProgramId = admissionProgramIdForPathway(admissionPathway);
+      const indexData = await this.fetchAdmissionIndex();
+      if (!indexData) {
+        return {
+          success: false,
+          message: `Unable to load ${ADMISSION_PROGRAM_NAMES[targetProgramId]} filters.`,
+          errorCode: 'BACKEND_ERROR',
+        };
+      }
+
+      const pickName = (r: Record<string, any>) =>
+        String(r.name ?? r.title ?? r.slug ?? r.code ?? r.id ?? '').trim();
+      const pickId = (r: Record<string, any>) =>
+        String(r.guidId ?? r.id ?? r._id ?? r.slug ?? '').trim();
+
+      const courses = indexData.courses
+        .filter((c) => parseAdmissionProgramId(c.programId ?? c.program_id) === targetProgramId)
+        .map((c) => ({
+          id: pickId(c),
+          name: pickName(c),
+          code: typeof c.code === 'string' && c.code.trim() ? c.code.trim() : undefined,
+          programId: String(targetProgramId),
+          order: (c.order ?? c.displayOrder ?? c.sortOrder ?? null) as string | number | null,
+        }))
+        .filter((c, idx, arr) => c.id && c.name && arr.findIndex((x) => x.id === c.id) === idx);
+
+      const subjects = Array.from(
+        new Set(
+          indexData.subjects
+            .filter((s) => parseAdmissionProgramId(s.programId) === targetProgramId)
+            .map(pickName)
+            .filter(Boolean)
+        )
+      );
+
+      const exams = collectUniqueIndexExams(indexData).filter(
+        (ex) => parseAdmissionProgramId(ex.programId) === targetProgramId && isEligibleExamStatus(ex.status)
+      );
+
+      const yearSet = new Set<number>();
+      const seasonSet = new Set<string>();
+      const seasonsByYearSets = new Map<string, Set<string>>();
+      for (const ex of exams) {
+        const y = parseValidExamYear(ex.academicYear ?? ex.year);
+        if (y !== null) yearSet.add(y);
+        const s = typeof (ex.season ?? ex.term) === 'string' ? String(ex.season ?? ex.term).trim() : '';
+        if (s) seasonSet.add(s);
+        if (y !== null && s) {
+          const yKey = String(y);
+          if (!seasonsByYearSets.has(yKey)) seasonsByYearSets.set(yKey, new Set<string>());
+          seasonsByYearSets.get(yKey)!.add(s);
+        }
+      }
+
+      const seasonsByYear: Record<string, string[]> = {};
+      for (const [yKey, set] of seasonsByYearSets.entries()) {
+        seasonsByYear[yKey] = Array.from(set).sort((a, b) => a.localeCompare(b));
+      }
+
+      return {
+        success: true,
+        message: 'OK',
+        data: {
+          programs: [{ id: String(targetProgramId), name: ADMISSION_PROGRAM_NAMES[targetProgramId] }],
+          courses,
+          pathways: ['RN', 'PN_LPN', 'RN_Exit', 'PN_Exit'],
+          categories: [admissionPathway === 'ATI_TEAS' ? 'ATI' : 'HESI'],
+          schools: [],
+          academicYears: Array.from(yearSet).sort((a, b) => b - a),
+          seasons: Array.from(seasonSet).sort((a, b) => a.localeCompare(b)),
+          seasonsByYear,
+          subjects,
+          rnSubjects: [],
+          lpnSubjects: [],
+          topics: [],
+          difficulties: [],
+          questionTypes: [],
+          exams: exams.map((ex) => ({
+            id: pickId(ex),
+            code: String(ex.code ?? ex.guidId ?? ex.id ?? ''),
+            title: resolveAuthoritativeExamTitleAndDifficulty(ex).title,
+            pathway: admissionPathway as unknown as import('./api-types').NursingPathway,
+            category: admissionPathway === 'ATI_TEAS' ? 'ATI' : 'HESI',
+          })),
+        },
+      };
+    }
+
     const [curriculum, schoolsRes, topicsRes, sectionsRes] = await Promise.all([
       loadAuthorizedCurriculumSources(),
       this.getStrata<Record<string, any>>('schools', { fetchtype: 'absolute', page: 1, perPage: 250 }),
@@ -2730,6 +2998,16 @@ export const nurviaApi = {
     // 2. Fetch the authoritative published study set from Strata
     const libraryRes = await this.getStudyLibrary({ examId: trimmedId, pageSize: 1 });
     let card: import('./api-types').StudySetCardDto | undefined = libraryRes.data?.items?.[0];
+
+    if (!card) {
+      const hesiRes = await this.getStudyLibrary({ pathway: 'HESI_A2', examId: trimmedId, pageSize: 1 });
+      card = hesiRes.data?.items?.[0];
+    }
+
+    if (!card) {
+      const teasRes = await this.getStudyLibrary({ pathway: 'ATI_TEAS', examId: trimmedId, pageSize: 1 });
+      card = teasRes.data?.items?.[0];
+    }
 
     if (!card) {
       // Fallback search by searchTerm if exact examId query did not match

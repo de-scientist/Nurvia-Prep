@@ -21,7 +21,7 @@ import { useCurrentSystemUser } from "@/lib/hooks/users/account/current/useCurre
 import { dynamicLogoutService } from "@/lib/services/auth/logoutService";
 
 const TARGET_LOGOUT_DASHBOARD = "Admin";
-const DEFAULT_LOGOUT_REDIRECT = `/dashboards/${TARGET_LOGOUT_DASHBOARD.toLowerCase()}/logout`;
+const DEFAULT_LOGOUT_REDIRECT = "/sign-in";
 
 // const LOGOUT_FETCH_TYPE = "distinct" // Can  "relative" or  "distinct"  // "relative" destroys all sessions and distinct destroy current session only
 const LOGOUT_FETCH_TYPE_DISTINCT = "distinct";
@@ -162,7 +162,7 @@ export default function UserDropdown() {
           <div className="px-1 py-1 space-y-1">
             <DropdownItem>
               <Link
-                href="/dashboards/admin/auth/login"
+                href="/sign-in"
                 className="
                   group flex items-center gap-2
                   rounded-xl px-3 py-2
@@ -179,7 +179,7 @@ export default function UserDropdown() {
 
             <DropdownItem>
               <Link
-                href="/dashboards/admin/auth/register"
+                href="/sign-up"
                 className="
                 group flex items-center gap-2
                 rounded-xl px-3 py-2
@@ -199,7 +199,7 @@ export default function UserDropdown() {
 
             <DropdownItem>
               <Link
-                href="/dashboards/admin/support"
+                href="/learner/support"
                 className="
                 group flex items-center gap-2
                 rounded-xl px-3 py-2
@@ -217,7 +217,7 @@ export default function UserDropdown() {
 
             <DropdownItem>
               <Link
-                href="/dashboards/admin/contact"
+                href="/pages/contact"
                 className="
                   group flex items-center gap-2
                   rounded-xl px-3 py-2

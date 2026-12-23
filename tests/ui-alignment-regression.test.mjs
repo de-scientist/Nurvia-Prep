@@ -28,19 +28,20 @@ function walk(dir, out = []) {
 
 console.log('--- NURVIA APPLICATION-WIDE UI TRANSFORMATION & IDENTITY ALIGNMENT SUITE ---');
 
-// 1. Canonical QuizNurse Clinical Warmth Design System tokens in globals.css & tailwind.config.ts
+// 1. Canonical QuizNurse Official Brand Identity tokens in globals.css & tailwind.config.ts
 const globalsCss = read('app/globals.css');
 const tailwindCfg = read('tailwind.config.ts');
-assert.match(globalsCss, /--brand-navy:\s*#193B42/i, 'globals.css must define --brand-navy: #193B42');
-assert.match(globalsCss, /--brand-teal:\s*#0A6265/i, 'globals.css must define --brand-teal: #0A6265');
+assert.match(globalsCss, /--brand-navy:\s*#12353B/i, 'globals.css must define --brand-navy: #12353B');
+assert.match(globalsCss, /--brand-teal:\s*#245558/i, 'globals.css must define --brand-teal: #245558');
+assert.match(globalsCss, /--brand-gold:\s*#C79C5E/i, 'globals.css must define --brand-gold: #C79C5E');
 assert.match(globalsCss, /--background:\s*#FFFFFF/i, 'globals.css must define --background: #FFFFFF');
 assert.match(globalsCss, /--surface:\s*#F8FAFC/i, 'globals.css must define --surface: #F8FAFC');
-assert.match(globalsCss, /--foreground:\s*#193B42/i, 'globals.css must define --foreground: #193B42');
-assert.match(globalsCss, /--text-muted:\s*#64748B/i, 'globals.css must define --text-muted: #64748B');
+assert.match(globalsCss, /--foreground:\s*#12353B/i, 'globals.css must define --foreground: #12353B');
+assert.match(globalsCss, /--text-muted:\s*#5A767A/i, 'globals.css must define --text-muted: #5A767A');
 assert.match(globalsCss, /--border:\s*#E2E8F0/i, 'globals.css must define --border: #E2E8F0');
-assert.match(tailwindCfg, /navy:\s*["']#193B42["']/i, 'tailwind.config.ts must define brand.navy #193B42');
-assert.match(tailwindCfg, /teal:\s*["']#0A6265["']/i, 'tailwind.config.ts must define brand.teal #0A6265');
-console.log('[PASS] 1. Canonical QuizNurse Clinical Warmth design tokens (#193B42, #0A6265, #FFFFFF, #F8FAFC, #64748B, #E2E8F0) verified');
+assert.match(tailwindCfg, /navy:\s*["']#12353B["']/i, 'tailwind.config.ts must define brand.navy #12353B');
+assert.match(tailwindCfg, /teal:\s*["']#245558["']/i, 'tailwind.config.ts must define brand.teal #245558');
+console.log('[PASS] 1. Canonical QuizNurse Official Brand design tokens (#12353B, #245558, #C79C5E, #FFFFFF, #F8FAFC, #5A767A, #E2E8F0) verified');
 
 // 2. PanelThemeContext uses NURVIA defaults and eliminates Qlex pastel defaults
 const panelThemeSrc = read('lib/contexts/panel/layout/theme/PanelThemeContext.tsx');
@@ -52,13 +53,13 @@ console.log('[PASS] 2. PanelThemeContext aligned to NURVIA surfaces with zero Ql
 
 // 3. Brand assets & logo references
 for (const asset of [
-  'public/logo/QuizNurse-logo.jpg',
-  'public/icons/favicon.svg',
-  'public/brand/quiznurse-symbol.png',
-  'public/brand/quiznurse-logo-full.png',
-  'public/brand/quiznurse-logo-light-bg.png',
-  'public/brand/quiznurse-logo-dark-bg.png',
-  'public/icons/apple-touch-icon.png',
+  'public/logo/new-logo.jpg',
+  'public/logo/favicon.svg',
+  'public/logo/quiznurse-symbol.png',
+  'public/logo/quiznurse-primary.png',
+  'public/logo/quiznurse-light.png',
+  'public/logo/quiznurse-dark.png',
+  'public/logo/apple-touch-icon.png',
 ]) {
   const full = fs.existsSync(path.join(webRoot, asset))
     ? path.join(webRoot, asset)
@@ -66,26 +67,21 @@ for (const asset of [
   assert.ok(fs.existsSync(full) && fs.statSync(full).size > 100, `Missing or empty brand asset: ${asset}`);
 }
 const layoutSrc = read('app/layout.tsx');
-assert.match(layoutSrc, /\/icons\/favicon\.svg/);
+assert.match(layoutSrc, /\/logo\/favicon\.svg/);
 console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in layout.tsx');
 
-// 4. All 4 retained non-NCLEX program dashboards & 32 livexam routes use QuizNurse branding and zero "Qlex Nursing" copyright
+// 4. All 32 livexam routes use QuizNurse branding and zero legacy dashboard routes remain
 const programs = ['ati-teas', 'hesi-a2', 'lpn-nursing', 'rn-nursing'];
 const themes = ['atlas', 'cascade', 'classic', 'generic', 'glacial', 'orbit', 'pulse', 'zen'];
 for (const prog of programs) {
-  const footerSrc = read(`app/dashboards/${prog}/includes/footer/Footer.tsx`);
-  assert.doesNotMatch(footerSrc, /Qlex Nursing/i, `Footer for ${prog} must not contain Qlex Nursing`);
-  assert.match(footerSrc, /QuizNurse\. All rights reserved\./, `Footer for ${prog} must display QuizNurse copyright`);
-
-  const navSrc = read(`app/dashboards/${prog}/includes/navbar/Navbar.tsx`);
-  assert.match(navSrc, /\/brand\/quiznurse-symbol\.png/, `Dashboard Navbar for ${prog} must use /brand/quiznurse-symbol.png`);
+  assert.equal(fs.existsSync(path.join(webRoot, `app/dashboards/${prog}`)), false, `Retired dashboard ${prog} must be removed`);
 
   for (const theme of themes) {
     const upperNav = read(`app/web/(livexams)/${prog}/vista/exam/(layout)/${theme}/partials/UpperStickyNavBar.tsx`);
-    assert.match(upperNav, /\/brand\/quiznurse-symbol\.png/, `UpperStickyNavBar for ${prog}/${theme} must use /brand/quiznurse-symbol.png`);
+    assert.match(upperNav, /\/logo\/quiznurse-symbol\.png/, `UpperStickyNavBar for ${prog}/${theme} must use /logo/quiznurse-symbol.png`);
   }
 }
-console.log('[PASS] 4. All 6 program dashboards and all 48 examination theme headers/footers use QuizNurse branding');
+console.log('[PASS] 4. All retired program dashboards removed and all 32 livexam theme headers use QuizNurse branding');
 
 // 5. Full scan: zero customer-facing Qlex strings, zero native alert()/confirm(), zero UTF-8 mojibake or golfer emojis
 const sourceFiles = [

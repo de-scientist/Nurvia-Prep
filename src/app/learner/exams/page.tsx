@@ -33,6 +33,14 @@ function LearnerExamsContent() {
       title: "LPN Exit & Benchmark Predictor Exams",
       subtitle: "Predictive exit examinations assessing readiness for LPN NCLEX.",
     },
+    HESI_A2: {
+      title: "HESI A2 Admission Assessment Exams",
+      subtitle: "Admission preparation across Anatomy & Physiology, Biology, Math, Grammar, Reading Comprehension, and Vocabulary.",
+    },
+    ATI_TEAS: {
+      title: "ATI TEAS 7 Admission Exams",
+      subtitle: "Pre-nursing entrance preparation across Science, Reading Comprehension, Mathematics, English, and Comprehensive TEAS practice.",
+    },
     NursingMath: {
       title: "Nursing Math & Dosage Calculation Exams",
       subtitle: "Targeted clinical math, dimensional analysis, and IV drip-rate assessments.",

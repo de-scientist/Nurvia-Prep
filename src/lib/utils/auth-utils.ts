@@ -38,7 +38,7 @@ export function getLoginRedirectUrl(user: AuthUserDto | null, defaultUrl: string
   } else if (hasRole(user, 'Reviewer')) {
     return '/reviewer/dashboard';
   } else if (hasRole(user, 'Learner')) {
-    return '/learner/dashboard';
+    return '/learner';
   }
 
   // Default fallback

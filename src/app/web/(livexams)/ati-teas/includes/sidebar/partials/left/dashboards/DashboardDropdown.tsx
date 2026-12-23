@@ -75,9 +75,9 @@ export default function DashboardDropdown({
       {isOpened && isActive && (
         <div className="ml-8 mt-1 space-y-1">
           {[
-            ["AI Dashboard", "/dashboards/cognition"],
-            ["Exams Dashboard", "/dashboards/exams"],
-            ["Students Dashboard", "/dashboards/students"],
+            ["AI Dashboard", "/learner"],
+            ["Exams Dashboard", "/learner/exams?track=ATI_TEAS"],
+            ["Students Dashboard", "/learner"],
           ].map(([label, href]) => (
             <Link key={href} href={href}>
               <div

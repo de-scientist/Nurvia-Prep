@@ -8,7 +8,7 @@ import { login, LoginCredentials } from "@/lib/services/auth/loginService";
 
 // ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const DEFAULT_LANDING_PATH = "/pages/entrance";
+const DEFAULT_LANDING_PATH = "/learner";
 const role = "Learner";
 
 const CHALLENGE_STANDARD = "learner.login.skew8lancasto";

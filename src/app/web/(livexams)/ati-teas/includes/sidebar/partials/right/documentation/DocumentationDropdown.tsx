@@ -75,7 +75,7 @@ export default function DocumentationDropdown({
       {/* Dropdown items */}
       {isOpened && isActive && (
         <div className="ml-8 mt-1 space-y-1">
-          <Link href="/dashboards/admin/documentation/fastapi">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -87,7 +87,7 @@ export default function DocumentationDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/documentation/dotnet">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -99,7 +99,7 @@ export default function DocumentationDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/documentation/strata">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none
@@ -111,7 +111,7 @@ export default function DocumentationDropdown({
             </div>
           </Link>
 
-          <Link href="/dashboards/admin/documentation/hierarchy">
+          <Link href="/learner">
             <div
               onClick={handleItemClick}
               className={`p-2 text-sm rounded-lg transition flex items-center gap-2 select-none

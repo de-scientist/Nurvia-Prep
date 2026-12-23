@@ -192,7 +192,7 @@ function ActiveSubscriptionCard({
   pkg,
   sub,
   activeCount,
-  dashboardName,
+  dashboardName: _dashboardName,
 }: {
   pkg: DiscreteSubscriptionPackage;
   sub: UserSubscriptionPackage;
@@ -254,7 +254,7 @@ function ActiveSubscriptionCard({
         </div>
 
         <Link
-          href={`/dashboards/${dashboardName}`}
+          href="/learner"
           className="group inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#142B4A] shadow-sm transition hover:bg-slate-100 shrink-0"
         >
           <span>Go to Dashboard</span>
@@ -351,7 +351,7 @@ export default function AtiTeasPage() {
       return;
     }
 
-    router.push(`/dashboards/${DASHBOARD_NAME}`);
+    router.push("/learner");
   };
 
   return (
@@ -610,7 +610,7 @@ export default function AtiTeasPage() {
         isOpen={authOpen}
         onClose={() => setAuthOpen(false)}
         initialTab={authTab}
-        redirectPath={`/dashboards/${DASHBOARD_NAME}`}
+        redirectPath="/learner"
       />
     </main>
   );

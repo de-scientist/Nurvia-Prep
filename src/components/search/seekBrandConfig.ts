@@ -120,14 +120,14 @@ export function buildSeekHref(
   mode: string
 ): string | undefined {
   const id = encodeURIComponent(item.guidId);
-  const dash = resolveSeekDashboard(item);
   switch (scope) {
     case "program":
-      return `/dashboards/${dash}`;
+      return "/learner";
     case "course":
-      return `/dashboards/${dash}/vista/learning/subjects/distinct/overview?identifier=${id}`;
     case "subject":
-      return `/dashboards/${dash}/vista/assessment/exams/distinct/overview?level=subject&identifier=${id}`;
+      return item.name
+        ? `/learner/library?subject=${encodeURIComponent(item.name)}`
+        : "/learner/library";
     case "exam":
       return `/exam-session?examId=${id}&mode=${encodeURIComponent(resolveSeekExamMode(mode))}`;
     case "question":

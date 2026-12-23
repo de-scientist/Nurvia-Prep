@@ -58,11 +58,10 @@ export default function NexusProgramsAbsoluteOverviewPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((p, idx) => {
-          const slug = (p.segment || 'nclex-rn').toLowerCase().replace(/_/g, '-');
           return (
             <Link
               key={p.guidId ?? p.id ?? idx}
-              href={`/dashboards/${slug}`}
+              href="/learner"
               className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-[#0D9488]"
             >
               <h2 className="font-bold text-[#142B4A]">{p.name || 'Nursing Program'}</h2>

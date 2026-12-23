@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const QUIZNURSE_SITE_URL = "https://www.quiznurse.com";
 export const QUIZNURSE_ORG_NAME = "QuizNurse";
-export const QUIZNURSE_LOGO_URL = `${QUIZNURSE_SITE_URL}/brand/quiznurse-logo-full.png`;
+export const QUIZNURSE_LOGO_URL = `${QUIZNURSE_SITE_URL}/logo/quiznurse-primary.png`;
 export const QUIZNURSE_OG_IMAGE_URL = `${QUIZNURSE_SITE_URL}/social/quiznurse-og-image.png`;
 
 export const PRIORITY_SEARCH_DESTINATIONS = [

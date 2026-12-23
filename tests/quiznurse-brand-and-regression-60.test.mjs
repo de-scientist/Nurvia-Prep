@@ -84,8 +84,8 @@ runTest(9, 'Favicon and PWA metadata use QuizNurse', () => {
   const manifest = JSON.parse(fs.readFileSync('public/manifest.json', 'utf8'));
   assert.strictEqual(manifest.short_name, 'QuizNurse');
   assert.strictEqual(manifest.name, 'QuizNurse');
-  assert.strictEqual(manifest.theme_color, '#0A6265');
-  assert.strictEqual(manifest.background_color, '#F1F6F4');
+  assert.strictEqual(manifest.theme_color, '#245558');
+  assert.strictEqual(manifest.background_color, '#FBF9F4');
   assert.ok(fs.existsSync('public/icons/favicon.svg'), 'favicon.svg must exist');
   assert.ok(fs.existsSync('public/icons/icon-192.png'), 'icon-192.png must exist');
 });
@@ -336,12 +336,12 @@ runTest(51, 'Accessibility checks pass: aria-labels and semantic landmarks', () 
 
 runTest(52, 'Reduced-motion preferences are respected in design tokens & animations', () => {
   const css = fs.readFileSync('src/app/globals.css', 'utf8');
-  assert.ok(css.includes('--clinical-teal: #0A6265;'), 'Clinical warmth palette must be defined in CSS');
+  assert.ok(css.includes('--clinical-teal: #245558;'), 'Clinical warmth palette must be defined in CSS');
 });
 
 runTest(53, 'Brand logo, icon, and social family assets exist on disk', () => {
   const requiredAssets = [
-    'public/logo/QuizNurse-logo.jpg',
+    'public/logo/new-logo.jpg',
     'public/brand/quiznurse-logo-full.png',
     'public/brand/quiznurse-logo-transparent.png',
     'public/brand/quiznurse-logo-light-bg.png',
@@ -364,12 +364,12 @@ runTest(53, 'Brand logo, icon, and social family assets exist on disk', () => {
 
 runTest(54, 'Design tokens enforce Clinical Warmth palette', () => {
   const tailwind = fs.readFileSync('tailwind.config.ts', 'utf8');
-  assert.ok(tailwind.includes('teal: "#0A6265"'), 'Deep Teal must be configured');
-  assert.ok(tailwind.includes('slate: "#193B42"'), 'Forest Slate must be configured');
+  assert.ok(tailwind.includes('teal: "#245558"'), 'Deep Teal must be configured');
+  assert.ok(tailwind.includes('slate: "#12353B"'), 'Forest Slate must be configured');
   assert.ok(tailwind.includes('mist: "#F1F6F4"'), 'Eucalyptus Mist must be configured');
-  assert.ok(tailwind.includes('sand: "#F5EDE2"'), 'Warm Sand must be configured');
+  assert.ok(tailwind.includes('sand: "#FBF9F4"'), 'Warm Sand must be configured');
   assert.ok(tailwind.includes('sage: "#D6E9E3"'), 'Soft Sage must be configured');
-  assert.ok(tailwind.includes('amber: "#C58B43"'), 'Muted Amber must be configured');
+  assert.ok(tailwind.includes('amber: "#C79C5E"'), 'Muted Amber must be configured');
 });
 
 // ---------------------------------------------------------------------------

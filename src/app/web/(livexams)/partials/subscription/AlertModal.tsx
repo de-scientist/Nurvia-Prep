@@ -60,7 +60,7 @@ export default function SubscriptionAlertModal({
     if (!open) return null;
 
     const handleOpenSubscriptions = () => {
-        router.push("/dashboards/ati-teas/vista/subscriptions/items");
+        router.push("/learner/subscription");
     };
 
     return (
