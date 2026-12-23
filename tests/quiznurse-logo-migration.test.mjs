@@ -21,8 +21,8 @@ function walk(dir, out = []) {
 
 // 1. Master logo intact
 assert.ok(
-  fs.existsSync(path.join(repoRoot, "public/logo/QuizNurse-logo.jpg")),
-  "Master source logo public/logo/QuizNurse-logo.jpg must remain intact"
+  fs.existsSync(path.join(repoRoot, "public/logo/new-logo.jpg")),
+  "Master source logo public/logo/new-logo.jpg must remain intact"
 );
 
 // 2. Obsolete legacy logo files removed
@@ -53,7 +53,7 @@ const srcFiles = [
   path.join(repoRoot, "public/manifest.json"),
 ];
 
-const assetRefRe = /["'](\/(?:brand|icons|social)\/[a-zA-Z0-9._-]+\.(?:png|svg|ico|jpg|jpeg|webp))["']/g;
+const assetRefRe = /["'](\/(?:logo|brand|icons|social)\/[a-zA-Z0-9._-]+\.(?:png|svg|ico|jpg|jpeg|webp))["']/g;
 const checked = new Set();
 
 for (const file of srcFiles) {
