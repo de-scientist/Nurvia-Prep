@@ -30,9 +30,9 @@ QuizNurse's visual identity has been redesigned around an original, non-monogram
 ## 4. Final Logo Specifications
 
 - **Vector Grid:** `64×64` symbol viewBox (`x: 7.5..56.5`, `y: 6.5..54.5`) with balanced internal padding.
-- **Horizontal Lockup:** `279×64` vector viewBox (`1116×256` transparent PNG).
+- **Horizontal Lockup:** `290×64` vector viewBox (`1160×256` transparent PNG).
 - **Stacked Lockup:** `220×152` vector viewBox (`880×608` transparent PNG).
-- **Wordmark-Only:** `205×64` vector viewBox (`820×256` transparent PNG), outlined from `C:/Windows/Fonts/segoeuib.ttf` via `scripts/brand/generate-quiznurse-brand-assets.mjs` for cross-platform consistency, with editable live `<text>` retained in `public/brand/quiznurse/source/quiznurse-editable-source.svg`.
+- **Wordmark-Only:** `225×64` vector viewBox (`900×256` transparent PNG), outlined from `C:/Windows/Fonts/segoeuib.ttf` via `scripts/brand/generate-quiznurse-brand-assets.mjs` for cross-platform consistency, with editable live `<text>` retained in `public/brand/quiznurse/source/quiznurse-editable-source.svg`.
 
 ---
 

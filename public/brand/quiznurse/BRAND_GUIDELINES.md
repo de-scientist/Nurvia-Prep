@@ -79,19 +79,19 @@ The QuizNurse symbol unites two core pillars of healthcare education:
 
 | File | Format | Dimensions | Intended Usage |
 | --- | --- | --- | --- |
-| `quiznurse-logo-horizontal.svg` | SVG | Vector (`279×64`) | Default header & web horizontal lockup |
-| `quiznurse-logo-horizontal.png` | PNG (alpha) | `1116×256` | High-res transparent horizontal raster |
+| `quiznurse-logo-horizontal.svg` | SVG | Vector (`290×64`) | Default header & web horizontal lockup |
+| `quiznurse-logo-horizontal.png` | PNG (alpha) | `1160×256` | High-res transparent horizontal raster |
 | `quiznurse-logo-stacked.svg` | SVG | Vector (`220×152`) | Vertical stacked lockup |
 | `quiznurse-logo-stacked.png` | PNG (alpha) | `880×608` | High-res transparent stacked raster |
 | `quiznurse-logo-symbol.svg` | SVG | Vector (`64×64`) | Standalone symbol for UI & collapsed nav |
 | `quiznurse-logo-symbol.png` | PNG (alpha) | `512×512` | High-res transparent symbol raster |
-| `quiznurse-wordmark.svg` | SVG | Vector (`205×64`) | Wordmark-only horizontal lockup |
-| `quiznurse-wordmark.png` | PNG (alpha) | `820×256` | High-res transparent wordmark raster |
-| `quiznurse-logo-light.svg` / `.png` | SVG / PNG | `279×64` / `1116×256` | Light-surface (`#FFFFFF` / `#FBF9F4`) lockup |
-| `quiznurse-logo-dark.svg` / `.png` | SVG / PNG | `279×64` / `1116×256` | Dark-surface (`#12353B` / `#0F172A`) lockup |
-| `quiznurse-logo-white.svg` / `.png` | SVG / PNG | `279×64` / `1116×256` | Solid `#FFFFFF` monochrome lockup |
-| `quiznurse-logo-monochrome.svg` / `.png` | SVG / PNG | `279×64` / `1116×256` | Single-color `#245558` teal lockup |
-| `quiznurse-logo-monochrome-dark.svg` / `.png` | SVG / PNG | `279×64` / `1116×256` | Single-color `#12353B` dark lockup |
+| `quiznurse-wordmark.svg` | SVG | Vector (`225×64`) | Wordmark-only horizontal lockup |
+| `quiznurse-wordmark.png` | PNG (alpha) | `900×256` | High-res transparent wordmark raster |
+| `quiznurse-logo-light.svg` / `.png` | SVG / PNG | `290×64` / `1160×256` | Light-surface (`#FFFFFF` / `#FBF9F4`) lockup |
+| `quiznurse-logo-dark.svg` / `.png` | SVG / PNG | `290×64` / `1160×256` | Dark-surface (`#12353B` / `#0F172A`) lockup |
+| `quiznurse-logo-white.svg` / `.png` | SVG / PNG | `290×64` / `1160×256` | Solid `#FFFFFF` monochrome lockup |
+| `quiznurse-logo-monochrome.svg` / `.png` | SVG / PNG | `290×64` / `1160×256` | Single-color `#245558` teal lockup |
+| `quiznurse-logo-monochrome-dark.svg` / `.png` | SVG / PNG | `290×64` / `1160×256` | Single-color `#12353B` dark lockup |
 | `favicon.svg` | SVG | Vector (`64×64`) | Modern browser SVG tab icon |
 | `favicon.ico` | ICO | `16×16, 32×32, 48×48` | Legacy & desktop browser multi-res icon |
 | `favicon-16x16.png` | PNG (alpha) | `16×16` | Browser tab 16px fallback |
