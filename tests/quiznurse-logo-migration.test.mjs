@@ -53,7 +53,7 @@ const srcFiles = [
   path.join(repoRoot, "public/manifest.json"),
 ];
 
-const assetRefRe = /["'](\/(?:logo|brand|icons|social)\/[a-zA-Z0-9._-]+\.(?:png|svg|ico|jpg|jpeg|webp))["']/g;
+const assetRefRe = /["'](\/(?:logo|icons|social)\/[a-zA-Z0-9._-]+\.(?:png|svg|ico|jpg|jpeg|webp)|\/brand\/quiznurse\/[a-zA-Z0-9._-]+\.(?:png|svg|ico|jpg|jpeg|webp))["']/g;
 const checked = new Set();
 
 for (const file of srcFiles) {
