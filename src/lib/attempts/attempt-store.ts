@@ -704,10 +704,12 @@ class AttemptStore {
       ) {
         graded.passingScorePercentage = completedResultRecord.passMark;
       }
+      const effectiveThreshold = Math.max(75, graded.passingScorePercentage ?? 75);
       if (typeof completedResultRecord.passed === 'boolean') {
-        graded.passed = completedResultRecord.passed;
+        graded.passed =
+          completedResultRecord.passed && graded.scorePercentage >= effectiveThreshold;
       } else if (graded.passingScorePercentage !== null) {
-        graded.passed = graded.scorePercentage >= graded.passingScorePercentage;
+        graded.passed = graded.scorePercentage >= effectiveThreshold;
       }
       if (typeof completedResultRecord.totalCorrect === 'number') {
         graded.correctQuestions = completedResultRecord.totalCorrect;

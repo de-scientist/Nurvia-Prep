@@ -63,6 +63,17 @@ export interface PerformanceSummary {
 }
 
 export function normalizeTrackLabel(pathway?: string | null, examTitle?: string | null): string {
+  const normalizedPathway = String(pathway ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (normalizedPathway === 'ATI_TEAS' || normalizedPathway === 'TEAS') {
+    return 'ATI TEAS';
+  }
+  if (normalizedPathway === 'HESI_A2' || normalizedPathway === 'HESIA2') {
+    return 'HESI A2';
+  }
+  if (normalizedPathway === 'UNKNOWN') {
+    return 'General Track';
+  }
+
   const raw = `${pathway ?? ''} ${examTitle ?? ''}`.toLowerCase();
   const isPnLpn =
     raw.includes('pn_lpn') ||
@@ -114,12 +125,97 @@ export function formatCategoryLabel(raw?: string | null): string {
 /**
  * Computes authoritative performance intelligence across recorded learner attempts.
  */
+export const AUTHORITATIVE_PASS_THRESHOLD = 75;
+
+const IN_PROGRESS_STATUSES = new Set([
+  'inprogress',
+  'created',
+  'started',
+  'active',
+  'incomplete',
+  'pending',
+]);
+
+/**
+ * Resolves the authoritative passing threshold for an examination attempt.
+ * Enforces the established 75% benchmark as the minimum floor when backend
+ * metadata is missing, zero, or below the platform standard.
+ */
+export function resolvePassThreshold(passingScorePercentage?: number | null): number {
+  if (
+    typeof passingScorePercentage === 'number' &&
+    Number.isFinite(passingScorePercentage) &&
+    passingScorePercentage > 0 &&
+    passingScorePercentage <= 100
+  ) {
+    return Math.max(AUTHORITATIVE_PASS_THRESHOLD, passingScorePercentage);
+  }
+  return AUTHORITATIVE_PASS_THRESHOLD;
+}
+
+/**
+ * Authoritatively classifies whether a learner attempt passed using unrounded
+ * score comparison against the established >=75% benchmark (or higher exam policy).
+ * Returns null for in-progress attempts or attempts with missing/invalid scores.
+ */
+export function classifyAttemptPass(params: {
+  status?: string | null;
+  scorePercentage?: number | null;
+  passingScorePercentage?: number | null;
+  backendPassed?: boolean | null;
+}): boolean | null {
+  const normalizedStatus = String(params.status ?? '').trim().toLowerCase().replace(/[\s_-]+/g, '');
+  if (IN_PROGRESS_STATUSES.has(normalizedStatus)) {
+    return null;
+  }
+  const score = params.scorePercentage;
+  if (typeof score !== 'number' || !Number.isFinite(score) || score < 0 || score > 100) {
+    return null;
+  }
+  const threshold = resolvePassThreshold(params.passingScorePercentage);
+  const meetsBenchmark = score >= threshold;
+  if (!meetsBenchmark) {
+    return false;
+  }
+  return params.backendPassed === false ? false : true;
+}
+
 export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): PerformanceSummary {
-  const safeAttempts = Array.isArray(attempts) ? attempts : [];
-  const inProgressAttempts = safeAttempts.filter((a) => a.status === 'InProgress').length;
-  const completedList = safeAttempts.filter((a) => a.status !== 'InProgress');
+  const rawAttempts = Array.isArray(attempts) ? attempts : [];
+  // Deduplicate by attemptId so duplicate records cannot inflate counts or pass rates
+  const dedupedMap = new Map<string, ExamAttemptSummaryDto>();
+  const anonymousAttempts: ExamAttemptSummaryDto[] = [];
+  for (const a of rawAttempts) {
+    if (!a || typeof a !== 'object') continue;
+    const id = typeof a.attemptId === 'string' ? a.attemptId.trim() : '';
+    if (!id) {
+      anonymousAttempts.push(a);
+      continue;
+    }
+    const existing = dedupedMap.get(id);
+    if (!existing) {
+      dedupedMap.set(id, a);
+    } else {
+      const existingScored = typeof existing.scorePercentage === 'number' && Number.isFinite(existing.scorePercentage);
+      const nextScored = typeof a.scorePercentage === 'number' && Number.isFinite(a.scorePercentage);
+      if ((!existingScored && nextScored) || (existing.status === 'InProgress' && a.status !== 'InProgress')) {
+        dedupedMap.set(id, a);
+      }
+    }
+  }
+  const safeAttempts = [...dedupedMap.values(), ...anonymousAttempts];
+
+  const isAttemptInProgress = (a: ExamAttemptSummaryDto) =>
+    IN_PROGRESS_STATUSES.has(String(a.status ?? '').trim().toLowerCase().replace(/[\s_-]+/g, ''));
+
+  const inProgressAttempts = safeAttempts.filter(isAttemptInProgress).length;
+  const completedList = safeAttempts.filter((a) => !isAttemptInProgress(a));
   const scoredList = completedList.filter(
-    (a) => typeof a.scorePercentage === 'number' && Number.isFinite(a.scorePercentage)
+    (a) =>
+      typeof a.scorePercentage === 'number' &&
+      Number.isFinite(a.scorePercentage) &&
+      a.scorePercentage >= 0 &&
+      a.scorePercentage <= 100
   );
 
   // Sort chronological ascending for trend chart
@@ -153,8 +249,13 @@ export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): Pe
   let totalUnanswered = 0;
 
   for (const a of scoredList) {
-    const threshold = a.passingScorePercentage ?? 75;
-    const isPassed = typeof a.passed === 'boolean' ? a.passed : (a.scorePercentage ?? 0) >= threshold;
+    const isPassed =
+      classifyAttemptPass({
+        status: a.status,
+        scorePercentage: a.scorePercentage,
+        passingScorePercentage: a.passingScorePercentage,
+        backendPassed: a.passed,
+      }) === true;
     if (isPassed) passedCount++;
 
     const totalQ = a.totalQuestions || 0;
@@ -183,7 +284,14 @@ export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): Pe
       : dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const fullDate = Number.isNaN(dt.getTime()) ? 'Recorded date unavailable' : dt.toLocaleString();
     const score = Math.round((a.scorePercentage ?? 0) * 10) / 10;
-    const threshold = a.passingScorePercentage ?? 75;
+    const threshold = resolvePassThreshold(a.passingScorePercentage);
+    const isPassed =
+      classifyAttemptPass({
+        status: a.status,
+        scorePercentage: a.scorePercentage,
+        passingScorePercentage: a.passingScorePercentage,
+        backendPassed: a.passed,
+      }) === true;
     return {
       attemptId: a.attemptId,
       label: shortDate,
@@ -191,7 +299,7 @@ export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): Pe
       examTitle: a.examTitle,
       score,
       passingScore: threshold,
-      passed: typeof a.passed === 'boolean' ? a.passed : score >= threshold,
+      passed: isPassed,
       pathway: normalizeTrackLabel(a.pathway, a.examTitle),
       category: formatCategoryLabel(a.subjectName || a.examCategory),
     };
@@ -209,7 +317,13 @@ export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): Pe
     .map(([category, items]) => {
       const avg = items.reduce((s, x) => s + (x.scorePercentage ?? 0), 0) / items.length;
       const passed = items.filter(
-        (x) => typeof x.passed === 'boolean' ? x.passed : (x.scorePercentage ?? 0) >= (x.passingScorePercentage ?? 75)
+        (x) =>
+          classifyAttemptPass({
+            status: x.status,
+            scorePercentage: x.scorePercentage,
+            passingScorePercentage: x.passingScorePercentage,
+            backendPassed: x.passed,
+          }) === true
       ).length;
       return {
         category,
@@ -232,7 +346,13 @@ export function computePerformanceSummary(attempts: ExamAttemptSummaryDto[]): Pe
     .map(([track, items]) => {
       const avg = items.reduce((s, x) => s + (x.scorePercentage ?? 0), 0) / items.length;
       const passed = items.filter(
-        (x) => typeof x.passed === 'boolean' ? x.passed : (x.scorePercentage ?? 0) >= (x.passingScorePercentage ?? 75)
+        (x) =>
+          classifyAttemptPass({
+            status: x.status,
+            scorePercentage: x.scorePercentage,
+            passingScorePercentage: x.passingScorePercentage,
+            backendPassed: x.passed,
+          }) === true
       ).length;
       return {
         track,

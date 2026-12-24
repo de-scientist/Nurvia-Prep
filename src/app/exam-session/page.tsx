@@ -779,7 +779,11 @@ function ExamSessionContent() {
       setStage("results");
     }
 
-    if (data.reviewReleased) {
+    const shouldHydrateTutorSession =
+      data.reviewReleased &&
+      (preferredStage === "tutor" || modeParam === "Tutor" || savedView?.stage === "tutor");
+
+    if (shouldHydrateTutorSession) {
       void (async () => {
         try {
           const res = await nurviaApi.getTutorSessionState(data.attemptId);
@@ -922,7 +926,7 @@ function ExamSessionContent() {
       setFlags(initialFlags);
     }
 
-    if (data.modePermissions?.canTutor) {
+    if (data.deliveryMode === "Tutor" && data.modePermissions?.canTutor) {
       void (async () => {
         try {
           const res = await nurviaApi.getTutorSessionState(data.attemptId);

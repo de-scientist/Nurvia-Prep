@@ -14,6 +14,7 @@ import {
 } from '@/lib/lexmacasto/client';
 import { buildStrataEndpointPath } from '@/lib/lexmacasto/contracts';
 import { getAuthorizedStudyLibraryIndex } from '@/lib/lexmacasto/study-library-index';
+import { getAdmissionStudyLibraryIndex } from '@/lib/lexmacasto/admission-library-index';
 import {
   extractYearSeasonAvailabilityFromRecords,
   filterAttemptsByYearAndSeason,
@@ -23,6 +24,7 @@ import {
   extractEntitledPathwaysFromStatus,
   filterAttemptsByEntitlements,
 } from '@/lib/analytics/performance-visibility';
+import { classifyAttemptPass } from '@/lib/analytics/performance-analytics';
 
 interface LexmaCastoExamResultRaw {
   id?: string | number;
@@ -195,6 +197,13 @@ function mapLexmaCastoResultToAttemptSummary(
     parseSeasonValue(item.examDetail?.season) ??
     parseSeasonValue(item.examDetail?.term);
 
+  const computedPassed = classifyAttemptPass({
+    status,
+    scorePercentage,
+    passingScorePercentage,
+    backendPassed: typeof item.passed === 'boolean' ? item.passed : null,
+  });
+
   return {
     attemptId,
     examId,
@@ -210,11 +219,7 @@ function mapLexmaCastoResultToAttemptSummary(
     ...(submittedAtUtc ? { submittedAtUtc } : {}),
     ...(scorePercentage !== undefined ? { scorePercentage } : {}),
     ...(passingScorePercentage !== null ? { passingScorePercentage } : {}),
-    ...(typeof item.passed === 'boolean'
-      ? { passed: item.passed }
-      : scorePercentage !== undefined && passingScorePercentage !== null
-        ? { passed: scorePercentage >= passingScorePercentage }
-        : {}),
+    ...(computedPassed !== null ? { passed: computedPassed } : {}),
     totalQuestions,
     ...(typeof item.totalCorrect === 'number' ? { totalCorrect: item.totalCorrect } : {}),
     ...(typeof item.totalWrong === 'number' ? { totalWrong: item.totalWrong } : {}),
@@ -420,19 +425,41 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Enrich attempts with authoritative year/season from backend examination index and extract availability
+    // Enrich attempts with authoritative year/season and program attribution from backend examination indexes
     let filterMetadata: import('@/lib/api-types').YearSeasonAvailabilityDto | undefined;
     try {
-      const index = await getAuthorizedStudyLibraryIndex(siteMeta, learner.session);
+      const [index, admissionIndex] = await Promise.all([
+        getAuthorizedStudyLibraryIndex(siteMeta, learner.session),
+        getAdmissionStudyLibraryIndex(siteMeta, learner.session).catch(() => null),
+      ]);
+      const admissionById = new Map<string, Record<string, unknown>>();
+      if (admissionIndex) {
+        for (const ex of admissionIndex.allAdmissionExams) {
+          const g = typeof ex.guidId === 'string' ? ex.guidId.trim().toLowerCase() : '';
+          const idStr = ex.id !== undefined && ex.id !== null ? String(ex.id).trim().toLowerCase() : '';
+          if (g) admissionById.set(g, ex);
+          if (idStr) admissionById.set(idStr, ex);
+        }
+      }
+
       if (index.allAuthorizedExams.length > 0 || index.complete) {
         filterMetadata = extractYearSeasonAvailabilityFromRecords(index.allAuthorizedExams);
       }
       finalAttempts = finalAttempts.map((attempt) => {
-        if (attempt.academicYear != null && attempt.season) {
+        const lookupKey = attempt.examId.trim().toLowerCase();
+        const admissionRec = admissionById.get(lookupKey);
+        const examRec = index.examsById.get(lookupKey) ?? admissionRec;
+        const needsPathway = !attempt.pathway || attempt.pathway === 'Unknown';
+        const enrichedPathway = needsPathway && examRec ? inferExamPathway(examRec) : attempt.pathway;
+
+        if (!needsPathway && attempt.academicYear != null && attempt.season) {
           return attempt;
         }
-        const examRec = index.examsById.get(attempt.examId.trim().toLowerCase());
-        if (!examRec) return attempt;
+        if (!examRec) {
+          return enrichedPathway && enrichedPathway !== attempt.pathway
+            ? { ...attempt, pathway: enrichedPathway }
+            : attempt;
+        }
         const enrichedYear =
           attempt.academicYear ??
           parseAcademicYearValue(examRec.academicYear) ??
@@ -443,6 +470,7 @@ export async function GET(request: NextRequest) {
           parseSeasonValue(examRec.term);
         return {
           ...attempt,
+          ...(enrichedPathway && enrichedPathway !== 'Unknown' ? { pathway: enrichedPathway } : {}),
           ...(enrichedYear !== null ? { academicYear: enrichedYear } : {}),
           ...(enrichedSeason ? { season: enrichedSeason } : {}),
         };

@@ -11,6 +11,7 @@ import type { ExamAttemptSummaryDto } from "@/lib/api-types";
 import { useAuth } from "@/components/auth/auth-provider";
 import { fetchSubscriptionStatus } from "@/lib/subscriptions/client-status";
 import {
+  classifyAttemptPass,
   computePerformanceSummary,
   normalizeTrackLabel,
 } from "@/lib/analytics/performance-analytics";
@@ -436,7 +437,13 @@ export default function PerformancePage() {
                             >
                               {isResumable ? "In Progress" : attempt.status}
                             </Badge>
-                            {isCompleted && attempt.passed === true && (
+                            {isCompleted &&
+                              classifyAttemptPass({
+                                status: attempt.status,
+                                scorePercentage: attempt.scorePercentage,
+                                passingScorePercentage: attempt.passingScorePercentage,
+                                backendPassed: attempt.passed,
+                              }) === true && (
                               <Badge
                                 variant="outline"
                                 className="text-[10px] border-emerald-600/40 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
@@ -444,7 +451,13 @@ export default function PerformancePage() {
                                 Passed
                               </Badge>
                             )}
-                            {isCompleted && attempt.passed === false && (
+                            {isCompleted &&
+                              classifyAttemptPass({
+                                status: attempt.status,
+                                scorePercentage: attempt.scorePercentage,
+                                passingScorePercentage: attempt.passingScorePercentage,
+                                backendPassed: attempt.passed,
+                              }) === false && (
                               <Badge
                                 variant="outline"
                                 className="text-[10px] border-rose-500/40 bg-rose-500/10 text-rose-700 dark:text-rose-300"
@@ -690,11 +703,19 @@ export default function PerformancePage() {
                           </div>
                           <p className="text-xs text-foreground-secondary">
                             {score}% across {attempt.totalQuestions} questions.
-                            {attempt.passed === true
-                              ? " Passed."
-                              : attempt.passed === false
-                                ? " Did not meet the exam's configured passing score."
-                                : ""}
+                            {(() => {
+                              const classified = classifyAttemptPass({
+                                status: attempt.status,
+                                scorePercentage: attempt.scorePercentage,
+                                passingScorePercentage: attempt.passingScorePercentage,
+                                backendPassed: attempt.passed,
+                              });
+                              return classified === true
+                                ? " Passed."
+                                : classified === false
+                                  ? " Did not meet the exam's configured passing score."
+                                  : "";
+                            })()}
                           </p>
                           <Link
                             href={`/learner/attempts/${encodeURIComponent(attempt.attemptId)}`}

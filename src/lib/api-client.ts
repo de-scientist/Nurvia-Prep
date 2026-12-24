@@ -50,6 +50,7 @@ import {
 import { parseValidExamYear } from './study-library/year-season-filters';
 import {
   ADMISSION_PROGRAM_NAMES,
+  admissionPathwayForProgramId,
   admissionProgramIdForPathway,
   normalizeAdmissionPathway,
   parseAdmissionProgramId,
@@ -432,9 +433,46 @@ export function cleanSubjectDisplayName(rawName: string): string {
   return name.trim() || rawName;
 }
 
-export function inferExamPathway(item: Record<string, any>): import('./api-types').NursingPathway {
+export function inferExamPathway(item: Record<string, any>): import('./api-types').ExamProgramPathway {
+  if (!item || typeof item !== 'object') return 'Unknown';
+
+  // 1. Authoritative admission program IDs (ATI TEAS = 3, HESI A2 = 5)
+  const admissionProgId = parseAdmissionProgramId(
+    item.programId ?? item.examDetail?.programId
+  );
+  if (admissionProgId !== null) {
+    return admissionPathwayForProgramId(admissionProgId);
+  }
+
+  // 2. Explicit backend-provided pathway field
+  const rawPathway = typeof item.pathway === 'string' ? item.pathway.trim() : '';
+  if (rawPathway && !isWebsiteTargetList(rawPathway)) {
+    const admissionFromPathway = normalizeAdmissionPathway(rawPathway);
+    if (admissionFromPathway) return admissionFromPathway;
+    if (['RN', 'PN_LPN', 'RN_Exit', 'PN_Exit'].includes(rawPathway)) {
+      return rawPathway as import('./api-types').NursingPathway;
+    }
+  }
+
+  // 3. Authoritative RN/LPN {6, 9} classification
   const result = classifyAuthoritativePathway(item);
-  return result.pathway ?? 'RN';
+  if (result.eligible && result.pathway) {
+    return result.pathway;
+  }
+
+  // 4. Backend program / assessment classification fields (only when not RN/LPN)
+  const strictProgId = parseStrictProgramId(item.programId ?? item.examDetail?.programId);
+  if (strictProgId === null) {
+    const progName = String(
+      item.programName ?? item.examDetail?.programName ?? item.assessmentName ?? ''
+    ).trim();
+    const admissionFromProgName = normalizeAdmissionPathway(progName);
+    if (admissionFromProgName) return admissionFromProgName;
+    if (/\bati\s*teas\b/i.test(progName)) return 'ATI_TEAS';
+    if (/\bhesi\s*a2\b/i.test(progName)) return 'HESI_A2';
+  }
+
+  return 'Unknown';
 }
 
 export function inferExamCategory(item: Record<string, any>): import('./api-types').ExamCategory {

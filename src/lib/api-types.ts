@@ -77,6 +77,8 @@ export type QuestionType =
 
 export type NursingPathway = 'RN' | 'PN_LPN' | 'RN_Exit' | 'PN_Exit';
 
+export type ExamProgramPathway = NursingPathway | 'ATI_TEAS' | 'HESI_A2' | 'Unknown';
+
 export type ExamCategory = 'ATI' | 'HESI' | 'RegularCourse' | 'Certification' | 'ExitPredictor';
 
 export type DifficultyLevel = 'Foundational' | 'Intermediate' | 'Advanced' | 'Benchmark';
@@ -224,7 +226,7 @@ export interface ExamDto {
   code: string;
   title: string;
   description: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   modeAllowed: ExamDeliveryMode;
   timeLimitMinutes: number;
@@ -533,7 +535,7 @@ export interface AttemptCategoryPerformanceDto {
 export interface ExamReviewContentDto {
   examId: string;
   examTitle: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   instructions: string;
   timeLimitMinutes: number;
@@ -775,7 +777,7 @@ export interface StudySetCardDto {
   code: string;
   title: string;
   description: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   modeAllowed: ExamDeliveryMode;
   timeLimitMinutes: number;

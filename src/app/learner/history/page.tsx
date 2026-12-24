@@ -11,6 +11,7 @@ import { nurviaApi } from "@/lib/api-client";
 import { ExamAttemptSummaryDto } from "@/lib/api-types";
 import { AttemptYearSeasonFilters } from "@/components/analytics/AttemptYearSeasonFilters";
 import { useAttemptYearSeasonFilters } from "@/hooks/useAttemptYearSeasonFilters";
+import { classifyAttemptPass } from "@/lib/analytics/performance-analytics";
 
 interface DisplayAttempt {
   id: string;
@@ -86,13 +87,18 @@ export default function AttemptHistoryPage() {
                   })
                 : "Recent";
 
-              const pathwayLabel = a.pathway
-                ? a.pathway === "PN_LPN"
-                  ? "LPN"
-                  : a.pathway === "PN_Exit"
-                    ? "LPN Exit"
-                    : String(a.pathway).replace(/_/g, " ")
-                : undefined;
+              const pathwayLabel =
+                a.pathway && a.pathway !== "Unknown"
+                  ? a.pathway === "PN_LPN"
+                    ? "LPN"
+                    : a.pathway === "PN_Exit"
+                      ? "LPN Exit"
+                      : a.pathway === "ATI_TEAS"
+                        ? "ATI TEAS"
+                        : a.pathway === "HESI_A2"
+                          ? "HESI A2"
+                          : String(a.pathway).replace(/_/g, " ")
+                  : undefined;
 
               return {
                 id: a.attemptId,
@@ -116,7 +122,12 @@ export default function AttemptHistoryPage() {
                       ? `${a.totalQuestions} Questions`
                       : "Ended",
                 status: a.status,
-                passed: a.passed,
+                passed: classifyAttemptPass({
+                  status: a.status,
+                  scorePercentage: a.scorePercentage,
+                  passingScorePercentage: a.passingScorePercentage,
+                  backendPassed: a.passed,
+                }),
                 canReview: a.canReview ?? a.allowReview !== false,
               };
             })
@@ -238,7 +249,13 @@ export default function AttemptHistoryPage() {
                           {a.mode}
                         </Badge>
                       </td>
-                      <td className="p-4 font-bold text-emerald-600 dark:text-emerald-400">
+                      <td
+                        className={`p-4 font-bold ${
+                          a.passed === false
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
                         {a.score}
                       </td>
                       <td className="p-4 text-foreground-muted">{a.duration}</td>

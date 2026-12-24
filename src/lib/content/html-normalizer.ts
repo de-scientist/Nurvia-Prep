@@ -148,6 +148,22 @@ export function cleanWordHtml(input: string): string {
 }
 
 /**
+ * Returns empty string when a backend text field is empty or literally "NULL" / "null"
+ * (including simple HTML wrappers like `<p>NULL</p>`).
+ */
+export function sanitizeNullableText(input: unknown): string {
+  if (typeof input !== 'string') return '';
+  const stripped = input
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  if (!stripped || stripped === 'null') return '';
+  return cleanWordHtml(input);
+}
+
+/**
  * Strips all HTML tags and decodes entities, returning plain text.
  */
 export function stripHtmlToPlainText(input: string): string {
@@ -299,7 +315,7 @@ export function extractQuestionOptions(raw: Record<string, unknown>): ExtractedO
     ? (raw.questionCorrectAnswers as Array<Record<string, unknown>>)
     : [];
 
-  return rawOptions.map((opt: Record<string, unknown>, idx: number) => {
+  const mappedOptions = rawOptions.map((opt: Record<string, unknown>, idx: number) => {
     const rawText =
       opt.answerContent ??
       opt.optionText ??
@@ -319,6 +335,13 @@ export function extractQuestionOptions(raw: Record<string, unknown>): ExtractedO
         : typeof opt.id === 'string' && /^\d+$/.test(opt.id.trim())
           ? Number(opt.id.trim())
           : undefined;
+
+    const explicitIdentity =
+      opt.id !== undefined && opt.id !== null && String(opt.id).trim() !== ''
+        ? `id:${String(opt.id).trim()}`
+        : typeof opt.guidId === 'string' && opt.guidId.trim() !== ''
+          ? `guid:${opt.guidId.trim()}`
+          : null;
 
     const canonicalId =
       opt.id !== undefined && opt.id !== null && String(opt.id).trim() !== ''
@@ -373,28 +396,55 @@ export function extractQuestionOptions(raw: Record<string, unknown>): ExtractedO
         : undefined;
 
     return {
-      id: canonicalId,
-      ...(numericId !== undefined ? { numericId } : {}),
-      optionIndex: idx + 1,
-      optionText: normalizedText,
-      displayOrder:
-        typeof opt.displayOrder === 'number'
-          ? opt.displayOrder
-          : typeof opt.order === 'string' && /^\d+$/.test(opt.order.trim())
-            ? Number(opt.order.trim())
-            : idx + 1,
-      isCorrect,
-      specificRationale: cleanRationale,
-      wasSelected: Boolean(opt.wasSelected),
-      ...(typeof opt.description === 'string' && opt.description.trim()
-        ? { description: opt.description.trim() }
-        : {}),
-      ...(typeof opt.data === 'string' && opt.data.trim() ? { data: opt.data } : {}),
-      ...(typeof opt.label === 'string' && opt.label.trim() ? { label: opt.label } : {}),
-      ...(opt.order !== undefined && opt.order !== null && String(opt.order).trim()
-        ? { order: String(opt.order) }
-        : {}),
-      ...(typeof opt.link === 'string' && opt.link.trim() ? { link: opt.link } : {}),
+      explicitIdentity,
+      option: {
+        id: canonicalId,
+        ...(numericId !== undefined ? { numericId } : {}),
+        optionIndex: idx + 1,
+        optionText: normalizedText,
+        displayOrder:
+          typeof opt.displayOrder === 'number'
+            ? opt.displayOrder
+            : typeof opt.order === 'string' && /^\d+$/.test(opt.order.trim())
+              ? Number(opt.order.trim())
+              : idx + 1,
+        isCorrect,
+        specificRationale: cleanRationale,
+        wasSelected: Boolean(opt.wasSelected),
+        ...(typeof opt.description === 'string' && opt.description.trim()
+          ? { description: opt.description.trim() }
+          : {}),
+        ...(typeof opt.data === 'string' && opt.data.trim() ? { data: opt.data } : {}),
+        ...(typeof opt.label === 'string' && opt.label.trim() ? { label: opt.label } : {}),
+        ...(opt.order !== undefined && opt.order !== null && String(opt.order).trim()
+          ? { order: String(opt.order) }
+          : {}),
+        ...(typeof opt.link === 'string' && opt.link.trim() ? { link: opt.link } : {}),
+      } as ExtractedOption,
     };
   });
+
+  // Remove genuinely duplicated records while preserving distinct options that share text
+  const seenIdentities = new Set<string>();
+  const seenAnonymousFingerprints = new Set<string>();
+  const deduplicated: ExtractedOption[] = [];
+
+  for (const item of mappedOptions) {
+    const textKey = item.option.optionText.trim().toLowerCase();
+    if (item.explicitIdentity) {
+      const key = `${item.explicitIdentity}::${textKey}`;
+      if (seenIdentities.has(key)) continue;
+      seenIdentities.add(key);
+    } else {
+      const anonKey = `${textKey}::${item.option.isCorrect ? '1' : '0'}::${item.option.specificRationale ?? ''}`;
+      if (seenAnonymousFingerprints.has(anonKey)) continue;
+      seenAnonymousFingerprints.add(anonKey);
+    }
+    deduplicated.push({
+      ...item.option,
+      optionIndex: deduplicated.length + 1,
+    });
+  }
+
+  return deduplicated;
 }

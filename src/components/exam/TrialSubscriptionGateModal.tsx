@@ -31,12 +31,35 @@ export function TrialSubscriptionGateModal({
 }: TrialSubscriptionGateModalProps) {
   if (!open) return null;
 
-  const normalizedPathway =
-    pathway.toUpperCase().includes("PN") || pathway.toUpperCase().includes("LPN")
-      ? "LPN"
-      : "RN";
+  const rawPathway = String(pathway ?? "").trim();
+  const upperPathway = rawPathway.toUpperCase().replace(/[\s-]+/g, "_");
+  const isAtiTeas = upperPathway === "ATI_TEAS" || upperPathway === "TEAS";
+  const isHesiA2 = upperPathway === "HESI_A2" || upperPathway === "HESIA2";
+  const isLpn = upperPathway.includes("PN") || upperPathway.includes("LPN");
+  const isRn = upperPathway === "RN" || upperPathway === "RN_EXIT";
 
-  const subscriptionUrl = `/learner/subscription?requiredMode=${encodeURIComponent(mode)}&pathway=${encodeURIComponent(normalizedPathway)}${
+  const normalizedPathway = isAtiTeas
+    ? "ATI_TEAS"
+    : isHesiA2
+      ? "HESI_A2"
+      : isLpn
+        ? "LPN"
+        : isRn
+          ? "RN"
+          : "";
+  const displayPathwayLabel = isAtiTeas
+    ? "ATI TEAS"
+    : isHesiA2
+      ? "HESI A2"
+      : isLpn
+        ? "LPN"
+        : isRn
+          ? "RN"
+          : "QuizNurse";
+
+  const subscriptionUrl = `/learner/subscription?requiredMode=${encodeURIComponent(mode)}${
+    normalizedPathway ? `&pathway=${encodeURIComponent(normalizedPathway)}` : ""
+  }${
     examId ? `&examId=${encodeURIComponent(examId)}` : ""
   }${subject ? `&subject=${encodeURIComponent(subject)}` : ""}${
     returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""
@@ -81,7 +104,7 @@ export function TrialSubscriptionGateModal({
           <span>Your examination progress is safely saved</span>
         </div>
         <p className="text-[11px] text-foreground-muted pl-6">
-          Activating your {normalizedPathway} subscription allows you to continue from question 11 immediately without restarting.
+          Activating your {displayPathwayLabel} subscription allows you to continue from question 11 immediately without restarting.
         </p>
       </div>
 

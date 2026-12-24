@@ -15,6 +15,7 @@ import type {
   ExamLayout,
   ExamLayoutPolicy,
   ExamModePermissionsDto,
+  ExamProgramPathway,
   NursingPathway,
   QuestionCorrectAnswerMetaDto,
   QuestionExhibitDto,
@@ -33,6 +34,7 @@ import {
   cleanWordHtml,
   extractQuestionOptions,
   normalizeMediaUrl,
+  sanitizeNullableText,
 } from '@/lib/content/html-normalizer';
 import {
   normalizeExhibits,
@@ -84,7 +86,7 @@ export interface LiveExamLoadSuccess {
   examId: string;
   examNumericId?: number;
   examTitle: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   examCategory: ExamCategory;
   subjectName?: string;
   topicName?: string;
@@ -481,11 +483,15 @@ function mapStrataQuestion(
   savedResponse?: { responseJson: string | null; isFlagged: boolean; savedAtUtc: string };
 } {
   const questionId = String(q.guidId || q.id || `q-${index + 1}`);
-  const stem = cleanWordHtml(String(q.questionText || q.metaQuestionText || q.description || '').trim());
-  const metaStem = q.metaQuestionText && q.metaQuestionText !== q.questionText
-    ? cleanWordHtml(q.metaQuestionText)
-    : undefined;
-  const instructions = q.instructions ? cleanWordHtml(q.instructions) : undefined;
+  const stem =
+    sanitizeNullableText(q.questionText) ||
+    sanitizeNullableText(q.metaQuestionText) ||
+    sanitizeNullableText(q.description);
+  const metaStem =
+    q.metaQuestionText && q.metaQuestionText !== q.questionText
+      ? sanitizeNullableText(q.metaQuestionText) || undefined
+      : undefined;
+  const instructions = sanitizeNullableText(q.instructions) || undefined;
   const questionType = (typeof q.type === 'string' && q.type.trim() ? q.type.trim() : 'SingleChoice') as QuestionType;
   const { baseType } = resolveNormalizedQuestionType(questionType);
 
@@ -636,19 +642,17 @@ function mapStrataQuestion(
     contentIntegrityError = `Authoritative backend returned no selectable media items for image question ${questionId} (${questionType}).`;
   }
 
-  const hint =
-    (q.questionCorrectAnswers ?? []).find((a) => a.hint && a.hint.trim())?.hint?.trim() ||
-    undefined;
+  const hintRaw = (q.questionCorrectAnswers ?? []).find((a) => a.hint && sanitizeNullableText(a.hint))?.hint;
+  const hint = hintRaw ? sanitizeNullableText(hintRaw) || undefined : undefined;
 
   const difficulty =
-    (typeof q.difficulty === 'string' && q.difficulty.trim()) ||
-    (typeof q.level === 'string' && q.level.trim()) ||
+    (sanitizeNullableText(q.difficulty) ? String(q.difficulty).trim() : '') ||
+    (sanitizeNullableText(q.level) ? String(q.level).trim() : '') ||
     undefined;
-  const resources = q.resources && q.resources.trim() ? cleanWordHtml(q.resources) : undefined;
-  const prerequisites =
-    q.prerequisites && q.prerequisites.trim() ? cleanWordHtml(q.prerequisites) : undefined;
+  const resources = sanitizeNullableText(q.resources) || undefined;
+  const prerequisites = sanitizeNullableText(q.prerequisites) || undefined;
   const learningObjectives = [q.segment, q.fragment, prerequisites]
-    .map((item) => (typeof item === 'string' ? cleanWordHtml(item).trim() : ''))
+    .map((item) => sanitizeNullableText(item))
     .filter(Boolean);
 
   const storedQuestion: StoredAttemptQuestion = {
@@ -903,6 +907,29 @@ export async function fetchLiveExamFromBackend(
       : [];
 
   const examRecord = exam as unknown as Record<string, unknown>;
+  let resolvedPathway = inferExamPathway(examRecord);
+  if (resolvedPathway === 'Unknown' && opts.requestFn === undefined) {
+    try {
+      const { getAdmissionStudyLibraryIndex } = await import(
+        '@/lib/lexmacasto/admission-library-index'
+      );
+      const admIndex = await getAdmissionStudyLibraryIndex(opts.siteMeta, opts.session);
+      const match = admIndex.allAdmissionExams.find((ex: Record<string, unknown>) => {
+        const g = typeof ex.guidId === 'string' ? ex.guidId.trim().toLowerCase() : '';
+        const idStr = ex.id !== undefined && ex.id !== null ? String(ex.id).trim().toLowerCase() : '';
+        const target = examGuidId.trim().toLowerCase();
+        return g === target || idStr === target;
+      });
+      if (match) {
+        const admPathway = inferExamPathway(match);
+        if (admPathway !== 'Unknown') {
+          resolvedPathway = admPathway;
+        }
+      }
+    } catch {
+      // Best-effort admission program enrichment
+    }
+  }
   const titleInfo = resolveAuthoritativeExamTitleAndDifficulty(examRecord);
   const modePermissions = resolveExamModePermissions(
     exam,
@@ -916,7 +943,7 @@ export async function fetchLiveExamFromBackend(
     examId: examGuidId,
     examNumericId: typeof exam.id === 'number' ? exam.id : undefined,
     examTitle: cleanWordHtml(String(titleInfo.title || exam.title || 'QuizNurse Examination')),
-    pathway: inferExamPathway(examRecord),
+    pathway: resolvedPathway,
     examCategory: inferExamCategory(examRecord),
     subjectName,
     topicName,
