@@ -312,7 +312,11 @@ export function StudySetDetails({ examId, isPublic = false }: StudySetDetailsPro
           <MetaItem
             icon={<HelpCircle className="h-4 w-4 text-brand-teal" />}
             label="Questions"
-            value={`${detail.totalQuestions} ${detail.totalQuestions === 1 ? "question" : "questions"}`}
+            value={
+              detail.totalQuestions > 0
+                ? `${detail.totalQuestions} ${detail.totalQuestions === 1 ? "question" : "questions"}`
+                : "No questions available yet"
+            }
           />
           <MetaItem
             icon={<Clock className="h-4 w-4 text-brand-teal" />}

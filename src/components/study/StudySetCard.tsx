@@ -80,9 +80,17 @@ export function StudySetCard({
           aria-label="Examination metadata"
         >
           <div className="flex flex-wrap items-center gap-1.5 min-w-0 sm:justify-self-start">
-            {questionCount !== null && (
+            {questionCount !== null && questionCount > 0 && (
               <span className="inline-flex items-center rounded-md border border-brand-teal/20 bg-brand-teal/5 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-brand-tealDark dark:border-brand-teal/30 dark:bg-brand-teal/10 dark:text-teal-300">
                 {studySet.totalQuestions} {studySet.totalQuestions === 1 ? "Question" : "Questions"}
+              </span>
+            )}
+            {questionCount === 0 && (
+              <span
+                data-testid="exam-card-empty-questions"
+                className="inline-flex items-center rounded-md border border-amber-500/35 bg-amber-50 px-1.5 sm:px-2 py-0.5 text-[10px] sm:text-[11px] font-semibold text-amber-800 dark:border-amber-500/30 dark:bg-amber-950/40 dark:text-amber-200"
+              >
+                No Questions Available
               </span>
             )}
           </div>

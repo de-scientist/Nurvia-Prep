@@ -9,6 +9,30 @@
 
 const ACRONYMS = new Set(['id', 'url', 'uri', 'isbn', 'doi', 'rn', 'lpn', 'pn', 'ati', 'hesi', 'nclex', 'ngn', 'pdf', 'ehr', 'iv', 'abg', 'ecg', 'ekg']);
 
+const INTERNAL_DB_KEY_RE = /^(?:mysql(?:_?[a-z0-9]+)*_?id|internal_?(?:exam|question|option|db)_?id|db_?id)$/i;
+
+function isInternalDatabaseKey(rawKey) {
+  const compact = String(rawKey ?? '')
+    .trim()
+    .replace(/[\s-]+/g, '_');
+  if (!compact) return false;
+  if (INTERNAL_DB_KEY_RE.test(compact)) return true;
+  const lower = compact.toLowerCase();
+  return lower.startsWith('mysql') && lower.endsWith('id');
+}
+
+function isLiteralNullValue(val) {
+  if (val === null || val === undefined) return true;
+  if (typeof val !== 'string') return false;
+  const stripped = val
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+  return stripped === '' || stripped === 'null';
+}
+
 export function formatReferenceKeyLabel(rawKey) {
   const cleaned = String(rawKey ?? '')
     .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
@@ -36,8 +60,8 @@ function flattenReferenceValue(value, prefix, out, depth = 0) {
   if (value === null || value === undefined || depth > 4) return;
 
   if (typeof value === 'string') {
+    if (isLiteralNullValue(value)) return;
     const trimmed = value.trim();
-    if (!trimmed) return;
     out.push({
       label: prefix || 'Reference',
       value: trimmed,
@@ -56,7 +80,7 @@ function flattenReferenceValue(value, prefix, out, depth = 0) {
   }
 
   if (Array.isArray(value)) {
-    const nonEmpty = value.filter((item) => item !== null && item !== undefined && String(item).trim() !== '');
+    const nonEmpty = value.filter((item) => !isLiteralNullValue(item));
     if (nonEmpty.length === 0) return;
     const allPrimitives = nonEmpty.every(
       (item) => typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean'
@@ -81,8 +105,8 @@ function flattenReferenceValue(value, prefix, out, depth = 0) {
 
   if (typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
-      if (v === null || v === undefined) continue;
-      if (typeof v === 'string' && !v.trim()) continue;
+      if (isInternalDatabaseKey(k)) continue;
+      if (isLiteralNullValue(v)) continue;
       const keyLabel = formatReferenceKeyLabel(k);
       const nextPrefix = prefix ? `${prefix} — ${keyLabel}` : keyLabel;
       flattenReferenceValue(v, nextPrefix, out, depth + 1);
@@ -91,14 +115,11 @@ function flattenReferenceValue(value, prefix, out, depth = 0) {
 }
 
 export function parseReferenceNote(rawResources) {
-  if (typeof rawResources !== 'string') {
+  if (typeof rawResources !== 'string' || isLiteralNullValue(rawResources)) {
     return { kind: 'empty', entries: [], text: '' };
   }
 
   const trimmed = rawResources.trim();
-  if (!trimmed) {
-    return { kind: 'empty', entries: [], text: '' };
-  }
 
   // Strip simple wrapping <p>...</p> if cleanWordHtml wrapped a JSON payload
   const unwrapped = trimmed

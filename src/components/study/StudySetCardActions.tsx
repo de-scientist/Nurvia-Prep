@@ -74,9 +74,11 @@ export function StudySetCardActions({
   const [checkingMode, setCheckingMode] = React.useState<"Exam" | "Review" | "Tutor" | null>(null);
   const [crossPathwayNotice, setCrossPathwayNotice] = React.useState<CrossPathwayNoticeState | null>(null);
 
-  const canExam = isModeEnabled(studySet.modeAllowed, "Exam");
-  const canReview = isModeEnabled(studySet.modeAllowed, "Review");
-  const canTutor = isModeEnabled(studySet.modeAllowed, "Tutor");
+  const hasZeroQuestions =
+    typeof studySet.totalQuestions === "number" && studySet.totalQuestions <= 0;
+  const canExam = !hasZeroQuestions && isModeEnabled(studySet.modeAllowed, "Exam");
+  const canReview = !hasZeroQuestions && isModeEnabled(studySet.modeAllowed, "Review");
+  const canTutor = !hasZeroQuestions && isModeEnabled(studySet.modeAllowed, "Tutor");
 
   const handleLaunchMode = async (mode: "Exam" | "Review" | "Tutor", e: React.MouseEvent) => {
     e.preventDefault();

@@ -34,6 +34,7 @@ import {
   cleanWordHtml,
   extractQuestionOptions,
   normalizeMediaUrl,
+  sanitizeNullableText,
 } from '@/lib/content/html-normalizer';
 import {
   normalizeExhibits,
@@ -482,11 +483,15 @@ function mapStrataQuestion(
   savedResponse?: { responseJson: string | null; isFlagged: boolean; savedAtUtc: string };
 } {
   const questionId = String(q.guidId || q.id || `q-${index + 1}`);
-  const stem = cleanWordHtml(String(q.questionText || q.metaQuestionText || q.description || '').trim());
-  const metaStem = q.metaQuestionText && q.metaQuestionText !== q.questionText
-    ? cleanWordHtml(q.metaQuestionText)
-    : undefined;
-  const instructions = q.instructions ? cleanWordHtml(q.instructions) : undefined;
+  const stem =
+    sanitizeNullableText(q.questionText) ||
+    sanitizeNullableText(q.metaQuestionText) ||
+    sanitizeNullableText(q.description);
+  const metaStem =
+    q.metaQuestionText && q.metaQuestionText !== q.questionText
+      ? sanitizeNullableText(q.metaQuestionText) || undefined
+      : undefined;
+  const instructions = sanitizeNullableText(q.instructions) || undefined;
   const questionType = (typeof q.type === 'string' && q.type.trim() ? q.type.trim() : 'SingleChoice') as QuestionType;
   const { baseType } = resolveNormalizedQuestionType(questionType);
 
@@ -637,19 +642,17 @@ function mapStrataQuestion(
     contentIntegrityError = `Authoritative backend returned no selectable media items for image question ${questionId} (${questionType}).`;
   }
 
-  const hint =
-    (q.questionCorrectAnswers ?? []).find((a) => a.hint && a.hint.trim())?.hint?.trim() ||
-    undefined;
+  const hintRaw = (q.questionCorrectAnswers ?? []).find((a) => a.hint && sanitizeNullableText(a.hint))?.hint;
+  const hint = hintRaw ? sanitizeNullableText(hintRaw) || undefined : undefined;
 
   const difficulty =
-    (typeof q.difficulty === 'string' && q.difficulty.trim()) ||
-    (typeof q.level === 'string' && q.level.trim()) ||
+    (sanitizeNullableText(q.difficulty) ? String(q.difficulty).trim() : '') ||
+    (sanitizeNullableText(q.level) ? String(q.level).trim() : '') ||
     undefined;
-  const resources = q.resources && q.resources.trim() ? cleanWordHtml(q.resources) : undefined;
-  const prerequisites =
-    q.prerequisites && q.prerequisites.trim() ? cleanWordHtml(q.prerequisites) : undefined;
+  const resources = sanitizeNullableText(q.resources) || undefined;
+  const prerequisites = sanitizeNullableText(q.prerequisites) || undefined;
   const learningObjectives = [q.segment, q.fragment, prerequisites]
-    .map((item) => (typeof item === 'string' ? cleanWordHtml(item).trim() : ''))
+    .map((item) => sanitizeNullableText(item))
     .filter(Boolean);
 
   const storedQuestion: StoredAttemptQuestion = {
