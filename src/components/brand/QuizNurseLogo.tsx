@@ -7,26 +7,29 @@ import { cn } from "@/lib/utils";
 
 export const QUIZNURSE_BRAND_ASSETS = {
   masterLogo: "/logo/new-logo.jpg",
-  logoFull: "/logo/quiznurse-primary.png",
-  logoTransparent: "/logo/quiznurse-primary-transparent.png",
-  logoLightBg: "/logo/quiznurse-light.png",
-  logoDarkBg: "/logo/quiznurse-dark.png",
-  logoHorizontal: "/logo/quiznurse-horizontal.png",
-  logoStacked: "/logo/quiznurse-stacked.png",
-  logoCompact: "/logo/quiznurse-compact.png",
-  logoMonochromeDark: "/logo/quiznurse-monochrome-dark.png",
-  logoMonochromeLight: "/logo/quiznurse-monochrome-light.png",
-  symbolPng: "/logo/quiznurse-symbol.png",
-  smallIconPng: "/logo/quiznurse-small.png",
-  symbolSvg: "/logo/favicon.svg",
-  appIconPng: "/logo/icon-192.png",
-  faviconSvg: "/logo/favicon.svg",
-  appleTouchIcon: "/logo/apple-touch-icon.png",
-  ogImage: "/social/quiznurse-og-image.png",
+  logoFull: "/brand/quiznurse/quiznurse-logo-horizontal.svg",
+  logoTransparent: "/brand/quiznurse/quiznurse-logo-horizontal.svg",
+  logoLightBg: "/brand/quiznurse/quiznurse-logo-light.svg",
+  logoDarkBg: "/brand/quiznurse/quiznurse-logo-dark.svg",
+  logoHorizontal: "/brand/quiznurse/quiznurse-logo-horizontal.svg",
+  logoStacked: "/brand/quiznurse/quiznurse-logo-stacked.svg",
+  logoCompact: "/brand/quiznurse/quiznurse-logo-horizontal.svg",
+  logoWordmark: "/brand/quiznurse/quiznurse-wordmark.svg",
+  logoWhite: "/brand/quiznurse/quiznurse-logo-white.svg",
+  logoMonochrome: "/brand/quiznurse/quiznurse-logo-monochrome.svg",
+  logoMonochromeDark: "/brand/quiznurse/quiznurse-logo-monochrome-dark.svg",
+  logoMonochromeLight: "/brand/quiznurse/quiznurse-logo-white.svg",
+  symbolPng: "/brand/quiznurse/quiznurse-logo-symbol.png",
+  smallIconPng: "/brand/quiznurse/favicon-48x48.png",
+  symbolSvg: "/brand/quiznurse/quiznurse-logo-symbol.svg",
+  appIconPng: "/brand/quiznurse/icon-192.png",
+  faviconSvg: "/brand/quiznurse/favicon.svg",
+  appleTouchIcon: "/brand/quiznurse/apple-touch-icon.png",
+  ogImage: "/brand/quiznurse/quiznurse-og-image.png",
 } as const;
 
 export interface QuizNurseLogoProps {
-  variant?: "full" | "compact" | "symbol" | "stacked" | "icon";
+  variant?: "full" | "compact" | "symbol" | "stacked" | "icon" | "wordmark";
   size?: "sm" | "md" | "lg" | "xl";
   withLink?: boolean;
   href?: string;
@@ -58,7 +61,7 @@ export function QuizNurseSymbol({
   const src =
     variant === "icon"
       ? QUIZNURSE_BRAND_ASSETS.appIconPng
-      : QUIZNURSE_BRAND_ASSETS.symbolPng;
+      : QUIZNURSE_BRAND_ASSETS.symbolSvg;
 
   return (
     <Image
@@ -72,11 +75,8 @@ export function QuizNurseSymbol({
       draggable={false}
       className={cn(
         "shrink-0 aspect-square object-contain transition-transform group-hover:scale-105",
-        variant === "icon" ? "rounded-xl shadow-xs" : "rounded-full",
-        variant === "symbol" &&
-          (inverted
-            ? "bg-[#FBF9F4] p-1 ring-1 ring-[#C79C5E]/40 shadow-xs"
-            : "dark:bg-[#FBF9F4] dark:p-1 dark:ring-1 dark:ring-[#C79C5E]/40 dark:shadow-xs"),
+        variant === "icon" ? "rounded-xl shadow-xs" : "",
+        variant === "symbol" && inverted ? "brightness-110" : "",
         className
       )}
     />
@@ -94,10 +94,10 @@ export function QuizNurseLogo({
   alt = "QuizNurse",
 }: QuizNurseLogoProps) {
   const sizeMap = {
-    sm: { symbol: 40, icon: 42, lockupH: 38, lockupW: 124, sub: "text-[10px]" },
-    md: { symbol: 48, icon: 50, lockupH: 44, lockupW: 144, sub: "text-[11px]" },
-    lg: { symbol: 60, icon: 64, lockupH: 58, lockupW: 189, sub: "text-xs" },
-    xl: { symbol: 72, icon: 80, lockupH: 72, lockupW: 235, sub: "text-sm" },
+    sm: { symbol: 36, icon: 40, lockupH: 34, lockupW: 150, sub: "text-[10px]" },
+    md: { symbol: 44, icon: 48, lockupH: 40, lockupW: 176, sub: "text-[11px]" },
+    lg: { symbol: 56, icon: 60, lockupH: 52, lockupW: 228, sub: "text-xs" },
+    xl: { symbol: 68, icon: 76, lockupH: 64, lockupW: 280, sub: "text-sm" },
   };
 
   const { symbol: symbolSize, icon: iconSize, lockupH, lockupW, sub: subSize } = sizeMap[size];
@@ -131,23 +131,28 @@ export function QuizNurseLogo({
 
   const resolvedH =
     variant === "compact"
-      ? Math.round(lockupH * 0.85)
+      ? Math.round(lockupH * 0.88)
       : variant === "stacked"
-      ? Math.round(lockupH * 1.45)
+      ? Math.round(lockupH * 1.55)
       : lockupH;
   const resolvedW =
     variant === "compact"
-      ? Math.round(lockupW * 0.85)
+      ? Math.round(lockupW * 0.88)
       : variant === "stacked"
-      ? resolvedH
+      ? Math.round(resolvedH * (220 / 152))
       : lockupW;
 
   const lightSrc =
-    variant === "compact"
-      ? QUIZNURSE_BRAND_ASSETS.logoCompact
+    variant === "wordmark"
+      ? QUIZNURSE_BRAND_ASSETS.logoWordmark
       : variant === "stacked"
       ? QUIZNURSE_BRAND_ASSETS.logoStacked
       : QUIZNURSE_BRAND_ASSETS.logoHorizontal;
+
+  const darkSrc =
+    variant === "wordmark"
+      ? QUIZNURSE_BRAND_ASSETS.logoWhite
+      : QUIZNURSE_BRAND_ASSETS.logoDarkBg;
 
   const content = (
     <div
@@ -159,14 +164,14 @@ export function QuizNurseLogo({
     >
       {inverted ? (
         <Image
-          src={QUIZNURSE_BRAND_ASSETS.logoDarkBg}
+          src={darkSrc}
           alt={alt}
-          width={Math.round(resolvedW * 1.04)}
-          height={Math.round(resolvedH * 1.13)}
+          width={resolvedW}
+          height={resolvedH}
           unoptimized
           draggable={false}
           style={{ height: `${resolvedH}px`, width: "auto" }}
-          className="object-contain rounded-lg ring-1 ring-teal-300/35 shadow-xs transition-transform group-hover:scale-[1.02]"
+          className="object-contain transition-transform group-hover:scale-[1.02]"
         />
       ) : (
         <>
@@ -181,14 +186,14 @@ export function QuizNurseLogo({
             className="object-contain dark:hidden transition-transform group-hover:scale-[1.02]"
           />
           <Image
-            src={QUIZNURSE_BRAND_ASSETS.logoDarkBg}
+            src={darkSrc}
             alt={alt}
-            width={Math.round(resolvedW * 1.04)}
-            height={Math.round(resolvedH * 1.13)}
+            width={resolvedW}
+            height={resolvedH}
             unoptimized
             draggable={false}
             style={{ height: `${resolvedH}px`, width: "auto" }}
-            className="hidden dark:block object-contain rounded-lg dark:ring-1 dark:ring-teal-300/35 dark:shadow-xs transition-transform group-hover:scale-[1.02]"
+            className="hidden dark:block object-contain transition-transform group-hover:scale-[1.02]"
           />
         </>
       )}

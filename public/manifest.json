@@ -10,31 +10,31 @@
   "theme_color": "#245558",
   "icons": [
     {
-      "src": "/logo/favicon.svg",
+      "src": "/brand/quiznurse/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "/logo/icon-192.png",
+      "src": "/brand/quiznurse/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/logo/icon-512.png",
+      "src": "/brand/quiznurse/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/icons/icon-maskable-192.png",
+      "src": "/brand/quiznurse/icon-maskable-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "maskable"
     },
     {
-      "src": "/logo/icon-maskable-512.png",
+      "src": "/brand/quiznurse/icon-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
