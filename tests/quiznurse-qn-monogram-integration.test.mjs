@@ -33,9 +33,9 @@ function check(name, fn) {
 console.log("=== QUIZNURSE QN MONOGRAM INTEGRATION REGRESSION SUITE ===");
 
 // 1. Authoritative master logo preserved and valid
-check("Authoritative master QuizNurse-logo.jpg is preserved and valid", () => {
-  const masterBuf = readBuf("public/logo/QuizNurse-logo.jpg");
-  assert.ok(masterBuf.length > 100000, "Master QuizNurse-logo.jpg must be intact");
+check("Authoritative master new-logo.jpg is preserved and valid", () => {
+  const masterBuf = readBuf("public/logo/new-logo.jpg");
+  assert.ok(masterBuf.length > 100000, "Master new-logo.jpg must be intact");
   assert.equal(masterBuf[0], 0xff);
   assert.equal(masterBuf[1], 0xd8);
 });
@@ -43,13 +43,12 @@ check("Authoritative master QuizNurse-logo.jpg is preserved and valid", () => {
 // 2. Derived symbol and brand lockup PNGs exist with valid dimensions
 check("Derived QuizNurse brand logo PNGs and symbol exist with valid PNG headers", () => {
   for (const [rel, expectedW, expectedH] of [
-    ["public/brand/quiznurse-logo-full.png", 1024, 314],
-    ["public/brand/quiznurse-logo-transparent.png", 1024, 314],
-    ["public/brand/quiznurse-logo-light-bg.png", 1024, 314],
-    ["public/brand/quiznurse-logo-dark-bg.png", 1064, 354],
-    ["public/brand/quiznurse-logo-horizontal.png", 512, 157],
-    ["public/brand/quiznurse-logo-compact.png", 320, 98],
-    ["public/brand/quiznurse-symbol.png", 512, 512],
+    ["public/brand/quiznurse/quiznurse-logo-horizontal.png", 1160, 256],
+    ["public/brand/quiznurse/quiznurse-logo-light.png", 1160, 256],
+    ["public/brand/quiznurse/quiznurse-logo-dark.png", 1160, 256],
+    ["public/brand/quiznurse/quiznurse-logo-stacked.png", 880, 608],
+    ["public/brand/quiznurse/quiznurse-wordmark.png", 900, 256],
+    ["public/brand/quiznurse/quiznurse-logo-symbol.png", 512, 512],
   ]) {
     const dims = readPngDimensions(readBuf(rel));
     assert.equal(dims.width, expectedW, `${rel} width must be ${expectedW}`);
@@ -58,16 +57,21 @@ check("Derived QuizNurse brand logo PNGs and symbol exist with valid PNG headers
 });
 
 // 3. Social sharing OG image exists with 1200x630 dimensions
-check("Social sharing OG image public/social/quiznurse-og-image.png is 1200x630", () => {
-  const dims = readPngDimensions(readBuf("public/social/quiznurse-og-image.png"));
-  assert.equal(dims.width, 1200);
-  assert.equal(dims.height, 630);
+check("Social sharing OG image is 1200x630", () => {
+  for (const rel of [
+    "public/brand/quiznurse/quiznurse-og-image.png",
+    "public/social/quiznurse-og-image.png",
+  ]) {
+    const dims = readPngDimensions(readBuf(rel));
+    assert.equal(dims.width, 1200);
+    assert.equal(dims.height, 630);
+  }
 });
 
 // 4. Shared brand component supports all variants and resolves all assets to valid disk files
-check("QuizNurseLogo supports full, compact, stacked, symbol, and icon variants with valid assets", () => {
+check("QuizNurseLogo supports full, compact, symbol, stacked, icon, and wordmark variants with valid assets", () => {
   const src = readText("src/components/brand/QuizNurseLogo.tsx");
-  assert.ok(src.includes('"full" | "compact" | "symbol" | "stacked" | "icon"'));
+  assert.ok(src.includes('"full" | "compact" | "symbol" | "stacked" | "icon" | "wordmark"'));
   assert.ok(src.includes('alt={decorative ? "" : alt}'), "Must support decorative and accessible alt semantics");
   assert.ok(src.includes("aria-hidden={decorative ? true : undefined}"), "Must mark decorative symbol aria-hidden");
   assert.ok(src.includes("aspect-square object-contain"), "Must preserve square aspect ratio without distortion");
@@ -83,15 +87,15 @@ check("QuizNurseLogo supports full, compact, stacked, symbol, and icon variants 
 // 5. Generated raster PNG icons exist with exact dimensions
 check("Generated PNG favicon and application icons exist with valid PNG headers and dimensions", () => {
   const expectedPngs = [
-    ["public/icons/favicon-16x16.png", 16],
-    ["public/icons/favicon-32x32.png", 32],
-    ["public/icons/favicon-48x48.png", 48],
-    ["public/icons/apple-touch-icon.png", 180],
-    ["public/icons/icon-192.png", 192],
-    ["public/icons/icon-512.png", 512],
-    ["public/icons/icon-maskable-192.png", 192],
-    ["public/icons/icon-maskable-512.png", 512],
-    ["public/brand/quiznurse-symbol.png", 512],
+    ["public/brand/quiznurse/favicon-16x16.png", 16],
+    ["public/brand/quiznurse/favicon-32x32.png", 32],
+    ["public/brand/quiznurse/favicon-48x48.png", 48],
+    ["public/brand/quiznurse/apple-touch-icon.png", 180],
+    ["public/brand/quiznurse/icon-192.png", 192],
+    ["public/brand/quiznurse/icon-512.png", 512],
+    ["public/brand/quiznurse/icon-maskable-192.png", 192],
+    ["public/brand/quiznurse/icon-maskable-512.png", 512],
+    ["public/brand/quiznurse/quiznurse-logo-symbol.png", 512],
   ];
   for (const [rel, expectedSize] of expectedPngs) {
     const dims = readPngDimensions(readBuf(rel));
@@ -130,7 +134,7 @@ check("src/app/favicon.ico is a valid multi-size ICO binary (16x16, 32x32, 48x48
 check("public/manifest.json references valid existing SVG and PNG icons", () => {
   const manifest = JSON.parse(readText("public/manifest.json"));
   assert.equal(manifest.short_name, "QuizNurse");
-  assert.equal(manifest.theme_color, "#0A6265");
+  assert.equal(manifest.theme_color, "#245558");
   assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 4);
   for (const icon of manifest.icons) {
     assert.ok(icon.src.startsWith("/"), `Icon src must be root-relative: ${icon.src}`);
@@ -143,12 +147,12 @@ check("public/manifest.json references valid existing SVG and PNG icons", () => 
 check("src/app/layout.tsx references valid existing icon assets", () => {
   const layout = readText("src/app/layout.tsx");
   for (const expected of [
-    "/icons/favicon.svg",
-    "/icons/favicon-48x48.png",
-    "/icons/favicon-32x32.png",
-    "/icons/favicon-16x16.png",
-    "/favicon.ico",
-    "/icons/apple-touch-icon.png",
+    "/brand/quiznurse/favicon.svg",
+    "/brand/quiznurse/favicon-48x48.png",
+    "/brand/quiznurse/favicon-32x32.png",
+    "/brand/quiznurse/favicon-16x16.png",
+    "/brand/quiznurse/favicon.ico",
+    "/brand/quiznurse/apple-touch-icon.png",
     "/manifest.json",
   ]) {
     assert.ok(layout.includes(expected), `Root layout metadata must reference ${expected}`);
@@ -185,7 +189,7 @@ check("Active navigation, footers, and livexam navbars use QuizNurse branding wi
   const programs = ["ati-teas", "hesi-a2", "lpn-nursing", "rn-nursing"];
   for (const prog of programs) {
     const livexamNav = readText(`src/app/web/(livexams)/${prog}/includes/navbar/Navbar.tsx`);
-    assert.ok(livexamNav.includes("/brand/quiznurse-symbol.png"), `Livexam navbar ${prog} must use /brand/quiznurse-symbol.png`);
+    assert.ok(livexamNav.includes("/logo/quiznurse-symbol.png"), `Livexam navbar ${prog} must use /logo/quiznurse-symbol.png`);
     assert.ok(!livexamNav.includes("/logo/logo.png"), `Livexam navbar ${prog} must not reference legacy /logo/logo.png`);
   }
 

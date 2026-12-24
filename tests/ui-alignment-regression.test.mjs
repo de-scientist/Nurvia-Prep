@@ -54,12 +54,12 @@ console.log('[PASS] 2. PanelThemeContext aligned to NURVIA surfaces with zero Ql
 // 3. Brand assets & logo references
 for (const asset of [
   'public/logo/new-logo.jpg',
-  'public/logo/favicon.svg',
-  'public/logo/quiznurse-symbol.png',
-  'public/logo/quiznurse-primary.png',
-  'public/logo/quiznurse-light.png',
-  'public/logo/quiznurse-dark.png',
-  'public/logo/apple-touch-icon.png',
+  'public/brand/quiznurse/favicon.svg',
+  'public/brand/quiznurse/quiznurse-logo-symbol.png',
+  'public/brand/quiznurse/quiznurse-logo-horizontal.png',
+  'public/brand/quiznurse/quiznurse-logo-light.png',
+  'public/brand/quiznurse/quiznurse-logo-dark.png',
+  'public/brand/quiznurse/apple-touch-icon.png',
 ]) {
   const full = fs.existsSync(path.join(webRoot, asset))
     ? path.join(webRoot, asset)
@@ -67,7 +67,7 @@ for (const asset of [
   assert.ok(fs.existsSync(full) && fs.statSync(full).size > 100, `Missing or empty brand asset: ${asset}`);
 }
 const layoutSrc = read('app/layout.tsx');
-assert.match(layoutSrc, /\/logo\/favicon\.svg/);
+assert.match(layoutSrc, /\/brand\/quiznurse\/favicon\.svg/);
 console.log('[PASS] 3. QuizNurse PNG and SVG brand assets verified and wired in layout.tsx');
 
 // 4. All 32 livexam routes use QuizNurse branding and zero legacy dashboard routes remain

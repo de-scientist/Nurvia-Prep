@@ -14,8 +14,8 @@ async function runTests() {
 
   // 1. Authoritative Master Source Logo & Shared Brand Component
   assert.ok(
-    fs.existsSync(path.resolve(repoRoot, "public/logo/QuizNurse-logo.jpg")),
-    "Master source logo public/logo/QuizNurse-logo.jpg must exist"
+    fs.existsSync(path.resolve(repoRoot, "public/logo/new-logo.jpg")),
+    "Master source logo public/logo/new-logo.jpg must exist"
   );
 
   const logoSource = fs.readFileSync(
@@ -24,8 +24,8 @@ async function runTests() {
   );
   assert.ok(logoSource.includes("export function QuizNurseSymbol"), "Must export QuizNurseSymbol component");
   assert.ok(logoSource.includes("export function QuizNurseLogo"), "Must export QuizNurseLogo component");
-  assert.ok(logoSource.includes("/brand/quiznurse-symbol.png"), "QuizNurseLogo must reference authoritative symbol PNG");
-  assert.ok(logoSource.includes("/icons/icon-192.png"), "QuizNurseLogo must reference authoritative app icon PNG");
+  assert.ok(logoSource.includes("/brand/quiznurse/quiznurse-logo-symbol.svg"), "QuizNurseLogo must reference authoritative symbol SVG");
+  assert.ok(logoSource.includes("/brand/quiznurse/icon-192.png"), "QuizNurseLogo must reference authoritative app icon PNG");
   assert.ok(!logoSource.includes("qnTealGradComp"), "QuizNurseLogo must not retain legacy competing hand-drawn SVG");
   console.log("✔ QuizNurse official logo and shared brand component verified");
 
@@ -34,8 +34,13 @@ async function runTests() {
     path.resolve(repoRoot, "src/components/layout/public-shell.tsx"),
     "utf8"
   );
-  assert.ok(publicShellSource.includes('<Logo size="md" variant="full"'), "PublicShell must mount full logo in desktop header");
+  assert.ok(publicShellSource.includes("<Navbar />"), "PublicShell must mount Navbar");
   assert.ok(publicShellSource.includes("QuizNurse"), "PublicShell must reference QuizNurse brand");
+  const webNavbarSource = fs.readFileSync(
+    path.resolve(repoRoot, "src/app/(web)/includes/navbar/index.tsx"),
+    "utf8"
+  );
+  assert.ok(webNavbarSource.includes("QuizNurseLogo"), "Public Navbar must mount QuizNurseLogo");
 
   const learnerShellSource = fs.readFileSync(
     path.resolve(repoRoot, "src/components/layout/learner-shell.tsx"),
@@ -47,7 +52,7 @@ async function runTests() {
     path.resolve(repoRoot, "src/components/layout/exam-shell.tsx"),
     "utf8"
   );
-  assert.ok(examShellSource.includes('<Logo size="sm" variant="symbol"'), "ExamShell must mount monogram symbol in examination session header");
+  assert.ok(examShellSource.includes('variant="symbol"'), "ExamShell must mount symbol variant in examination session header");
 
   const authShellSource = fs.readFileSync(
     path.resolve(repoRoot, "src/components/auth/auth-shell.tsx"),
@@ -69,33 +74,35 @@ async function runTests() {
     layoutSource.includes("QUIZNURSE_SITE_URL") && seoSource.includes("https://www.quiznurse.com"),
     "Root layout must target https://www.quiznurse.com via QUIZNURSE_SITE_URL"
   );
-  assert.ok(layoutSource.includes("/icons/favicon.svg"), "Root layout must link to /icons/favicon.svg");
-  assert.ok(layoutSource.includes("/icons/apple-touch-icon.png"), "Root layout must link to /icons/apple-touch-icon.png");
-  assert.ok(layoutSource.includes("/favicon.ico"), "Root layout must link to /favicon.ico");
+  assert.ok(layoutSource.includes("/brand/quiznurse/favicon.svg"), "Root layout must link to /brand/quiznurse/favicon.svg");
+  assert.ok(layoutSource.includes("/brand/quiznurse/apple-touch-icon.png"), "Root layout must link to /brand/quiznurse/apple-touch-icon.png");
+  assert.ok(layoutSource.includes("/brand/quiznurse/favicon.ico"), "Root layout must link to /brand/quiznurse/favicon.ico");
   assert.ok(layoutSource.includes("QuizNurse"), "Root layout must have QuizNurse in metadata title");
 
   // 4. Verification of Brand, Icon & Social Assets on Disk
   const expectedFiles = [
-    "public/logo/QuizNurse-logo.jpg",
-    "public/brand/quiznurse-logo-full.png",
-    "public/brand/quiznurse-logo-transparent.png",
-    "public/brand/quiznurse-logo-light-bg.png",
-    "public/brand/quiznurse-logo-dark-bg.png",
-    "public/brand/quiznurse-logo-horizontal.png",
-    "public/brand/quiznurse-logo-compact.png",
-    "public/brand/quiznurse-symbol.png",
-    "public/brand/quiznurse-symbol.svg",
-    "public/icons/favicon.ico",
-    "public/icons/favicon.svg",
-    "public/icons/favicon-16x16.png",
-    "public/icons/favicon-32x32.png",
-    "public/icons/favicon-48x48.png",
-    "public/icons/apple-touch-icon.png",
-    "public/icons/icon-192.png",
-    "public/icons/icon-512.png",
-    "public/icons/icon-maskable-192.png",
-    "public/icons/icon-maskable-512.png",
-    "public/social/quiznurse-og-image.png",
+    "public/logo/new-logo.jpg",
+    "public/brand/quiznurse/quiznurse-logo-horizontal.svg",
+    "public/brand/quiznurse/quiznurse-logo-horizontal.png",
+    "public/brand/quiznurse/quiznurse-logo-light.svg",
+    "public/brand/quiznurse/quiznurse-logo-light.png",
+    "public/brand/quiznurse/quiznurse-logo-dark.svg",
+    "public/brand/quiznurse/quiznurse-logo-dark.png",
+    "public/brand/quiznurse/quiznurse-logo-stacked.svg",
+    "public/brand/quiznurse/quiznurse-logo-stacked.png",
+    "public/brand/quiznurse/quiznurse-logo-symbol.png",
+    "public/brand/quiznurse/quiznurse-logo-symbol.svg",
+    "public/brand/quiznurse/favicon.ico",
+    "public/brand/quiznurse/favicon.svg",
+    "public/brand/quiznurse/favicon-16x16.png",
+    "public/brand/quiznurse/favicon-32x32.png",
+    "public/brand/quiznurse/favicon-48x48.png",
+    "public/brand/quiznurse/apple-touch-icon.png",
+    "public/brand/quiznurse/icon-192.png",
+    "public/brand/quiznurse/icon-512.png",
+    "public/brand/quiznurse/icon-maskable-192.png",
+    "public/brand/quiznurse/icon-maskable-512.png",
+    "public/brand/quiznurse/quiznurse-og-image.png",
   ];
   for (const file of expectedFiles) {
     const fullPath = path.resolve(repoRoot, file);

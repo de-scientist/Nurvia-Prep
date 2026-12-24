@@ -113,14 +113,14 @@ describe("Workstream B — PWA Install App prompt bottom-centre", () => {
   });
 });
 
-describe("Workstream C — QN monogram visibility", () => {
+describe("Workstream C — QuizNurse logo & symbol visibility", () => {
   it("C1: QuizNurseLogo and QuizNurseSymbol use enlarged dimensions while preserving aspect ratio", () => {
     const logoSrc = read("src/components/brand/QuizNurseLogo.tsx");
     assert.match(logoSrc, /size\s*=\s*44/);
-    assert.match(logoSrc, /sm:\s*\{\s*symbol:\s*40/);
-    assert.match(logoSrc, /md:\s*\{\s*symbol:\s*48/);
-    assert.match(logoSrc, /lg:\s*\{\s*symbol:\s*60/);
-    assert.match(logoSrc, /xl:\s*\{\s*symbol:\s*72/);
+    assert.match(logoSrc, /sm:\s*\{\s*symbol:\s*36/);
+    assert.match(logoSrc, /md:\s*\{\s*symbol:\s*44/);
+    assert.match(logoSrc, /lg:\s*\{\s*symbol:\s*56/);
+    assert.match(logoSrc, /xl:\s*\{\s*symbol:\s*68/);
     assert.match(logoSrc, /aspect-square\s+object-contain/);
   });
 });
