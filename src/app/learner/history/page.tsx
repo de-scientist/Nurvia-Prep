@@ -87,13 +87,18 @@ export default function AttemptHistoryPage() {
                   })
                 : "Recent";
 
-              const pathwayLabel = a.pathway
-                ? a.pathway === "PN_LPN"
-                  ? "LPN"
-                  : a.pathway === "PN_Exit"
-                    ? "LPN Exit"
-                    : String(a.pathway).replace(/_/g, " ")
-                : undefined;
+              const pathwayLabel =
+                a.pathway && a.pathway !== "Unknown"
+                  ? a.pathway === "PN_LPN"
+                    ? "LPN"
+                    : a.pathway === "PN_Exit"
+                      ? "LPN Exit"
+                      : a.pathway === "ATI_TEAS"
+                        ? "ATI TEAS"
+                        : a.pathway === "HESI_A2"
+                          ? "HESI A2"
+                          : String(a.pathway).replace(/_/g, " ")
+                  : undefined;
 
               return {
                 id: a.attemptId,

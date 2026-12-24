@@ -90,9 +90,19 @@ export function AssessmentResultsDashboard({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge variant="teal">Authoritative Assessment Result</Badge>
-              {result.pathway && (
+              {result.pathway && result.pathway !== "Unknown" && (
                 <Badge variant="outline" className="text-[11px]">
-                  {result.pathway} Pathway
+                  {result.pathway === "ATI_TEAS"
+                    ? "ATI TEAS"
+                    : result.pathway === "HESI_A2"
+                      ? "HESI A2"
+                      : result.pathway === "PN_LPN"
+                        ? "LPN Pathway"
+                        : result.pathway === "PN_Exit"
+                          ? "LPN Exit Pathway"
+                          : result.pathway === "RN_Exit"
+                            ? "RN Exit Pathway"
+                            : `${result.pathway} Pathway`}
                 </Badge>
               )}
               {result.examCategory && (

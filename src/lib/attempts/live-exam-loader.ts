@@ -15,6 +15,7 @@ import type {
   ExamLayout,
   ExamLayoutPolicy,
   ExamModePermissionsDto,
+  ExamProgramPathway,
   NursingPathway,
   QuestionCorrectAnswerMetaDto,
   QuestionExhibitDto,
@@ -84,7 +85,7 @@ export interface LiveExamLoadSuccess {
   examId: string;
   examNumericId?: number;
   examTitle: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   examCategory: ExamCategory;
   subjectName?: string;
   topicName?: string;
@@ -903,6 +904,29 @@ export async function fetchLiveExamFromBackend(
       : [];
 
   const examRecord = exam as unknown as Record<string, unknown>;
+  let resolvedPathway = inferExamPathway(examRecord);
+  if (resolvedPathway === 'Unknown' && opts.requestFn === undefined) {
+    try {
+      const { getAuthorizedAdmissionLibraryIndex } = await import(
+        '@/lib/lexmacasto/admission-library-index'
+      );
+      const admIndex = await getAuthorizedAdmissionLibraryIndex(opts.siteMeta, opts.session);
+      const match = admIndex.allAdmissionExams.find((ex) => {
+        const g = typeof ex.guidId === 'string' ? ex.guidId.trim().toLowerCase() : '';
+        const idStr = ex.id !== undefined && ex.id !== null ? String(ex.id).trim().toLowerCase() : '';
+        const target = examGuidId.trim().toLowerCase();
+        return g === target || idStr === target;
+      });
+      if (match) {
+        const admPathway = inferExamPathway(match);
+        if (admPathway !== 'Unknown') {
+          resolvedPathway = admPathway;
+        }
+      }
+    } catch {
+      // Best-effort admission program enrichment
+    }
+  }
   const titleInfo = resolveAuthoritativeExamTitleAndDifficulty(examRecord);
   const modePermissions = resolveExamModePermissions(
     exam,
@@ -916,7 +940,7 @@ export async function fetchLiveExamFromBackend(
     examId: examGuidId,
     examNumericId: typeof exam.id === 'number' ? exam.id : undefined,
     examTitle: cleanWordHtml(String(titleInfo.title || exam.title || 'QuizNurse Examination')),
-    pathway: inferExamPathway(examRecord),
+    pathway: resolvedPathway,
     examCategory: inferExamCategory(examRecord),
     subjectName,
     topicName,

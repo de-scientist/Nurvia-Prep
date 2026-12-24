@@ -63,6 +63,17 @@ export interface PerformanceSummary {
 }
 
 export function normalizeTrackLabel(pathway?: string | null, examTitle?: string | null): string {
+  const normalizedPathway = String(pathway ?? '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+  if (normalizedPathway === 'ATI_TEAS' || normalizedPathway === 'TEAS') {
+    return 'ATI TEAS';
+  }
+  if (normalizedPathway === 'HESI_A2' || normalizedPathway === 'HESIA2') {
+    return 'HESI A2';
+  }
+  if (normalizedPathway === 'UNKNOWN') {
+    return 'General Track';
+  }
+
   const raw = `${pathway ?? ''} ${examTitle ?? ''}`.toLowerCase();
   const isPnLpn =
     raw.includes('pn_lpn') ||

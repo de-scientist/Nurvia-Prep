@@ -77,6 +77,8 @@ export type QuestionType =
 
 export type NursingPathway = 'RN' | 'PN_LPN' | 'RN_Exit' | 'PN_Exit';
 
+export type ExamProgramPathway = NursingPathway | 'ATI_TEAS' | 'HESI_A2' | 'Unknown';
+
 export type ExamCategory = 'ATI' | 'HESI' | 'RegularCourse' | 'Certification' | 'ExitPredictor';
 
 export type DifficultyLevel = 'Foundational' | 'Intermediate' | 'Advanced' | 'Benchmark';
