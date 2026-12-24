@@ -197,7 +197,10 @@ export default function LearnerDashboardPage() {
         </section>
 
         {/* Additive Ecosystem Banner */}
-        <section className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-slate-50/70 p-3.5 sm:p-4 shadow-2xs dark:border-teal-900/60 dark:bg-surface">
+        <section
+          data-testid="qotd-banner"
+          className="rounded-xl border border-teal-200 bg-gradient-to-r from-teal-50/70 via-white to-slate-50/70 p-3.5 sm:p-4 shadow-2xs dark:border-teal-900/60 dark:bg-surface dark:bg-none"
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-teal-100/80 pb-3 dark:border-border">
             <div className="flex items-center gap-2.5">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-teal-600 text-white shadow-xs">
@@ -205,20 +208,20 @@ export default function LearnerDashboardPage() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300">
                     Question of the Day
                   </span>
-                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                  <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
                     Daily Challenge
                   </span>
                 </div>
-                <p className="text-xs text-foreground-secondary">
+                <p data-testid="qotd-subtitle" className="text-xs text-foreground-secondary">
                   Solve today&apos;s clinical judgment case question and maintain your daily streak.
                 </p>
               </div>
             </div>
             <Link href="/qotd" className="shrink-0">
-              <Button size="sm" className="h-8 bg-[#0A5C66] text-white hover:bg-[#084c55] font-semibold text-xs">
+              <Button size="sm" className="h-8 bg-[#0A5C66] text-white hover:bg-[#084c55] dark:bg-teal-600 dark:hover:bg-teal-500 font-semibold text-xs focus-visible:ring-2 focus-visible:ring-ring">
                 Solve Today&apos;s Question →
               </Button>
             </Link>
