@@ -11,6 +11,7 @@ import { nurviaApi } from "@/lib/api-client";
 import { ExamAttemptSummaryDto } from "@/lib/api-types";
 import { AttemptYearSeasonFilters } from "@/components/analytics/AttemptYearSeasonFilters";
 import { useAttemptYearSeasonFilters } from "@/hooks/useAttemptYearSeasonFilters";
+import { classifyAttemptPass } from "@/lib/analytics/performance-analytics";
 
 interface DisplayAttempt {
   id: string;
@@ -116,7 +117,12 @@ export default function AttemptHistoryPage() {
                       ? `${a.totalQuestions} Questions`
                       : "Ended",
                 status: a.status,
-                passed: a.passed,
+                passed: classifyAttemptPass({
+                  status: a.status,
+                  scorePercentage: a.scorePercentage,
+                  passingScorePercentage: a.passingScorePercentage,
+                  backendPassed: a.passed,
+                }),
                 canReview: a.canReview ?? a.allowReview !== false,
               };
             })
@@ -238,7 +244,13 @@ export default function AttemptHistoryPage() {
                           {a.mode}
                         </Badge>
                       </td>
-                      <td className="p-4 font-bold text-emerald-600 dark:text-emerald-400">
+                      <td
+                        className={`p-4 font-bold ${
+                          a.passed === false
+                            ? "text-rose-600 dark:text-rose-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
                         {a.score}
                       </td>
                       <td className="p-4 text-foreground-muted">{a.duration}</td>

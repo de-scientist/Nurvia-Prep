@@ -23,6 +23,7 @@ import {
   extractEntitledPathwaysFromStatus,
   filterAttemptsByEntitlements,
 } from '@/lib/analytics/performance-visibility';
+import { classifyAttemptPass } from '@/lib/analytics/performance-analytics';
 
 interface LexmaCastoExamResultRaw {
   id?: string | number;
@@ -195,6 +196,13 @@ function mapLexmaCastoResultToAttemptSummary(
     parseSeasonValue(item.examDetail?.season) ??
     parseSeasonValue(item.examDetail?.term);
 
+  const computedPassed = classifyAttemptPass({
+    status,
+    scorePercentage,
+    passingScorePercentage,
+    backendPassed: typeof item.passed === 'boolean' ? item.passed : null,
+  });
+
   return {
     attemptId,
     examId,
@@ -210,11 +218,7 @@ function mapLexmaCastoResultToAttemptSummary(
     ...(submittedAtUtc ? { submittedAtUtc } : {}),
     ...(scorePercentage !== undefined ? { scorePercentage } : {}),
     ...(passingScorePercentage !== null ? { passingScorePercentage } : {}),
-    ...(typeof item.passed === 'boolean'
-      ? { passed: item.passed }
-      : scorePercentage !== undefined && passingScorePercentage !== null
-        ? { passed: scorePercentage >= passingScorePercentage }
-        : {}),
+    ...(computedPassed !== null ? { passed: computedPassed } : {}),
     totalQuestions,
     ...(typeof item.totalCorrect === 'number' ? { totalCorrect: item.totalCorrect } : {}),
     ...(typeof item.totalWrong === 'number' ? { totalWrong: item.totalWrong } : {}),
