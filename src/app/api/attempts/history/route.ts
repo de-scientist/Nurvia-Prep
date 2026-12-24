@@ -14,7 +14,7 @@ import {
 } from '@/lib/lexmacasto/client';
 import { buildStrataEndpointPath } from '@/lib/lexmacasto/contracts';
 import { getAuthorizedStudyLibraryIndex } from '@/lib/lexmacasto/study-library-index';
-import { getAuthorizedAdmissionLibraryIndex } from '@/lib/lexmacasto/admission-library-index';
+import { getAdmissionStudyLibraryIndex } from '@/lib/lexmacasto/admission-library-index';
 import {
   extractYearSeasonAvailabilityFromRecords,
   filterAttemptsByYearAndSeason,
@@ -430,7 +430,7 @@ export async function GET(request: NextRequest) {
     try {
       const [index, admissionIndex] = await Promise.all([
         getAuthorizedStudyLibraryIndex(siteMeta, learner.session),
-        getAuthorizedAdmissionLibraryIndex(siteMeta, learner.session).catch(() => null),
+        getAdmissionStudyLibraryIndex(siteMeta, learner.session).catch(() => null),
       ]);
       const admissionById = new Map<string, Record<string, unknown>>();
       if (admissionIndex) {

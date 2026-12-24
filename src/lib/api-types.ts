@@ -226,7 +226,7 @@ export interface ExamDto {
   code: string;
   title: string;
   description: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   modeAllowed: ExamDeliveryMode;
   timeLimitMinutes: number;
@@ -535,7 +535,7 @@ export interface AttemptCategoryPerformanceDto {
 export interface ExamReviewContentDto {
   examId: string;
   examTitle: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   instructions: string;
   timeLimitMinutes: number;
@@ -777,7 +777,7 @@ export interface StudySetCardDto {
   code: string;
   title: string;
   description: string;
-  pathway: NursingPathway;
+  pathway: ExamProgramPathway;
   category: ExamCategory;
   modeAllowed: ExamDeliveryMode;
   timeLimitMinutes: number;

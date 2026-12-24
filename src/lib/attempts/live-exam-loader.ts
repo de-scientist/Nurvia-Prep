@@ -910,11 +910,11 @@ export async function fetchLiveExamFromBackend(
   let resolvedPathway = inferExamPathway(examRecord);
   if (resolvedPathway === 'Unknown' && opts.requestFn === undefined) {
     try {
-      const { getAuthorizedAdmissionLibraryIndex } = await import(
+      const { getAdmissionStudyLibraryIndex } = await import(
         '@/lib/lexmacasto/admission-library-index'
       );
-      const admIndex = await getAuthorizedAdmissionLibraryIndex(opts.siteMeta, opts.session);
-      const match = admIndex.allAdmissionExams.find((ex) => {
+      const admIndex = await getAdmissionStudyLibraryIndex(opts.siteMeta, opts.session);
+      const match = admIndex.allAdmissionExams.find((ex: Record<string, unknown>) => {
         const g = typeof ex.guidId === 'string' ? ex.guidId.trim().toLowerCase() : '';
         const idStr = ex.id !== undefined && ex.id !== null ? String(ex.id).trim().toLowerCase() : '';
         const target = examGuidId.trim().toLowerCase();
