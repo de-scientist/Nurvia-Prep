@@ -54,15 +54,15 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/logo/favicon.svg", type: "image/svg+xml" },
-      { url: "/logo/favicon-48x48.png", sizes: "48x48", type: "image/png" },
-      { url: "/logo/favicon-32x32.png", sizes: "32x32", type: "image/png" },
-      { url: "/logo/favicon-16x16.png", sizes: "16x16", type: "image/png" },
-      { url: "/logo/favicon.ico", sizes: "any" },
+      { url: "/brand/quiznurse/favicon.svg", type: "image/svg+xml" },
+      { url: "/brand/quiznurse/favicon-48x48.png", sizes: "48x48", type: "image/png" },
+      { url: "/brand/quiznurse/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+      { url: "/brand/quiznurse/favicon-16x16.png", sizes: "16x16", type: "image/png" },
+      { url: "/brand/quiznurse/favicon.ico", sizes: "any" },
     ],
-    shortcut: "/logo/favicon.ico",
+    shortcut: "/brand/quiznurse/favicon.ico",
     apple: [
-      { url: "/logo/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+      { url: "/brand/quiznurse/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
   },
   manifest: "/manifest.json",

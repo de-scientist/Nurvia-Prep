@@ -94,8 +94,8 @@ runTest(10, 'Social metadata identifies QuizNurse', () => {
   const layout = fs.readFileSync('src/app/layout.tsx', 'utf8');
   const seo = fs.readFileSync('src/lib/seo/quiznurse-seo.ts', 'utf8');
   assert.ok(layout.includes('siteName: QUIZNURSE_ORG_NAME') && seo.includes('QUIZNURSE_ORG_NAME = "QuizNurse"'), 'Root layout OpenGraph should use QuizNurse');
-  assert.ok(layout.includes('QUIZNURSE_OG_IMAGE_URL') && seo.includes('/social/quiznurse-og-image.png'), 'Root layout should reference QuizNurse OG banner');
-  assert.ok(fs.existsSync('public/social/quiznurse-og-image.png'), 'OG banner file must exist');
+  assert.ok(layout.includes('QUIZNURSE_OG_IMAGE_URL') && seo.includes('/brand/quiznurse/quiznurse-og-image.png'), 'Root layout should reference QuizNurse OG banner');
+  assert.ok(fs.existsSync('public/brand/quiznurse/quiznurse-og-image.png'), 'OG banner file must exist');
 });
 
 // ---------------------------------------------------------------------------
