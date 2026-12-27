@@ -87,9 +87,9 @@ test("Complete favicon and PWA icon package exists with exact dimensions", async
 
 test("Root layout metadata and PWA manifest reference valid new brand assets", () => {
   const layoutContent = fs.readFileSync(path.join(repoRoot, "src/app/layout.tsx"), "utf8");
-  assert.ok(layoutContent.includes("/logo/favicon.svg"), "layout.tsx must reference /logo/favicon.svg");
-  assert.ok(layoutContent.includes("/logo/favicon.ico"), "layout.tsx must reference /logo/favicon.ico");
-  assert.ok(layoutContent.includes("/logo/apple-touch-icon.png"), "layout.tsx must reference /logo/apple-touch-icon.png");
+  assert.ok(layoutContent.includes("/brand/quiznurse/favicon.svg"), "layout.tsx must reference /brand/quiznurse/favicon.svg");
+  assert.ok(layoutContent.includes("/brand/quiznurse/favicon.ico"), "layout.tsx must reference /brand/quiznurse/favicon.ico");
+  assert.ok(layoutContent.includes("/brand/quiznurse/apple-touch-icon.png"), "layout.tsx must reference /brand/quiznurse/apple-touch-icon.png");
   assert.ok(layoutContent.includes('themeColor: "#245558"'), "layout.tsx must set derived themeColor #245558");
 
   const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, "public/manifest.json"), "utf8"));

@@ -6,7 +6,7 @@ import ts from "typescript";
 import { describe, it } from "node:test";
 
 const ROOT = process.cwd();
-const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8").replace(/\r\n/g, "\n");
 
 registerHooks({
   resolve(specifier, context, nextResolve) {
