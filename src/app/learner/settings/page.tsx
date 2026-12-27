@@ -7,40 +7,64 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Shield, User, Bell } from "lucide-react";
+import { useOptionalThemeContext } from "@/lib/contexts/panel/layout/theme/PanelThemeContext";
+import {
+  readStoredPanelTheme,
+  resolveEffectiveTheme,
+  writeStoredPanelTheme,
+} from "@/lib/theme/theme-storage";
 
 type ThemeMode = "light" | "dark" | "system";
 
 function applyThemePreference(mode: ThemeMode) {
   if (typeof window === "undefined") return;
+  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+  const effective = resolveEffectiveTheme(mode, prefersDark);
+  let safeStorage: Storage | null = null;
   try {
-    localStorage.setItem("theme", mode);
+    safeStorage = window.localStorage;
   } catch {
-    // Ignore storage restriction
+    safeStorage = null;
   }
+  const current = readStoredPanelTheme(safeStorage);
+  writeStoredPanelTheme(safeStorage, { ...current, global: mode }, effective);
   const root = document.documentElement;
-  const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches;
-  const isDark = mode === "dark" || (mode === "system" && prefersDark);
-  root.classList.toggle("dark", isDark);
+  root.classList.toggle("dark", effective === "dark");
+  root.classList.toggle("light", effective === "light");
 }
 
 export default function SettingsPage() {
-  const [theme, setTheme] = React.useState<ThemeMode>("system");
+  const themeCtx = useOptionalThemeContext();
+  const [theme, setTheme] = React.useState<ThemeMode>("light");
   const [message, setMessage] = React.useState<string | null>(null);
 
   React.useEffect(() => {
+    if (themeCtx) {
+      const g = themeCtx.theme.global;
+      if (g === "light" || g === "dark" || g === "system") {
+        setTheme(g);
+      } else {
+        setTheme("light");
+      }
+      return;
+    }
     try {
-      const saved = localStorage.getItem("theme");
-      if (saved === "light" || saved === "dark" || saved === "system") {
-        setTheme(saved);
+      const stored = readStoredPanelTheme(window.localStorage);
+      if (stored.global === "light" || stored.global === "dark" || stored.global === "system") {
+        setTheme(stored.global);
       }
     } catch {
       // Ignore storage restriction
     }
-  }, []);
+  }, [themeCtx]);
 
   const handleThemeChange = (nextTheme: ThemeMode) => {
     setTheme(nextTheme);
-    applyThemePreference(nextTheme);
+    if (themeCtx) {
+      themeCtx.setTheme("global", nextTheme);
+    } else {
+      applyThemePreference(nextTheme);
+    }
     setMessage(`Display theme updated to ${nextTheme}.`);
   };
 

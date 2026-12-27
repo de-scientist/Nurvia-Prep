@@ -3,24 +3,37 @@
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { Button } from "./button";
+import { useOptionalThemeContext } from "@/lib/contexts/panel/layout/theme/PanelThemeContext";
+import {
+  readStoredPanelTheme,
+  resolveEffectiveTheme,
+  writeStoredPanelTheme,
+} from "@/lib/theme/theme-storage";
 
 export function ThemeToggle({ className }: { className?: string }) {
+  const themeCtx = useOptionalThemeContext();
   const [isDark, setIsDark] = React.useState<boolean>(false);
   const [mounted, setMounted] = React.useState<boolean>(false);
 
   React.useEffect(() => {
     setMounted(true);
-    const storedTheme = localStorage.getItem("nurvia_theme") || localStorage.getItem("theme");
-    // Authoritative default is light mode; system dark preference does NOT override default
-    const activeDark = storedTheme === "dark" || (typeof storedTheme === "string" && storedTheme.includes('"global":"dark"'));
 
-    setIsDark(activeDark);
-    if (activeDark) {
-      document.documentElement.classList.add("dark");
-      document.documentElement.classList.remove("light");
+    let safeStorage: Storage | null = null;
+    try {
+      safeStorage = window.localStorage;
+    } catch {
+      safeStorage = null;
+    }
+
+    if (!themeCtx) {
+      const stored = readStoredPanelTheme(safeStorage);
+      const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+      const activeDark = resolveEffectiveTheme(stored.global, prefersDark) === "dark";
+      setIsDark(activeDark);
+      document.documentElement.classList.toggle("dark", activeDark);
+      document.documentElement.classList.toggle("light", !activeDark);
     } else {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.classList.add("light");
+      setIsDark(document.documentElement.classList.contains("dark"));
     }
 
     const syncFromDom = () => {
@@ -38,19 +51,26 @@ export function ThemeToggle({ className }: { className?: string }) {
       observer.disconnect();
       window.removeEventListener("storage", syncFromDom);
     };
-  }, []);
+  }, [themeCtx]);
 
   const toggleTheme = () => {
     const nextDark = !isDark;
+    const nextMode = nextDark ? "dark" : "light";
     setIsDark(nextDark);
-    if (nextDark) {
-      document.documentElement.classList.add("dark");
-      document.documentElement.classList.remove("light");
-      localStorage.setItem("nurvia_theme", "dark");
+    document.documentElement.classList.toggle("dark", nextDark);
+    document.documentElement.classList.toggle("light", !nextDark);
+
+    if (themeCtx) {
+      themeCtx.setTheme("global", nextMode);
     } else {
-      document.documentElement.classList.remove("dark");
-      document.documentElement.classList.add("light");
-      localStorage.setItem("nurvia_theme", "light");
+      let safeStorage: Storage | null = null;
+      try {
+        safeStorage = window.localStorage;
+      } catch {
+        safeStorage = null;
+      }
+      const current = readStoredPanelTheme(safeStorage);
+      writeStoredPanelTheme(safeStorage, { ...current, global: nextMode }, nextMode);
     }
   };
 

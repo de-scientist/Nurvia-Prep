@@ -5,11 +5,19 @@ import React, {
   useContext,
   useState,
   useEffect,
+  useRef,
   ReactNode,
 } from "react";
+import {
+  DEFAULT_PANEL_THEME,
+  readStoredPanelTheme,
+  resolveEffectiveTheme,
+  writeStoredPanelTheme,
+  type ThemeTarget,
+  type ThemeValue,
+} from "@/lib/theme/theme-storage";
 
-export type ThemeTarget = "global" | "navbar" | "leftSidebar" | "rightSidebar" | "content" | "footer";
-export type ThemeValue = "default" | "light" | "dark" | "custom" | "system";
+export type { ThemeTarget, ThemeValue };
 
 // Add leftSidebar and rightSidebar to the type
 export type CustomColors = {
@@ -42,80 +50,71 @@ customColors: CustomColors | null;
   toggleTheme: (target: ThemeTarget) => void;
 }
 
-const defaultTheme: Record<ThemeTarget, ThemeValue> = {
-  global: "default",
-  navbar: "default",
-  leftSidebar: "default",
-  rightSidebar: "default",
-  content: "default",
-  footer: "default",
-};
+const defaultTheme: Record<ThemeTarget, ThemeValue> = { ...DEFAULT_PANEL_THEME };
 
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider = ({ children }: { children: ReactNode }) => {
   const [theme, setThemeState] = useState<Record<ThemeTarget, ThemeValue>>(defaultTheme);
-const [customColors, setCustomColorsState] =
-  useState<CustomColors | null>(null);
+  const [customColors, setCustomColorsState] = useState<CustomColors | null>(null);
+  const hasHydrated = useRef(false);
 
-  
-  const effectiveColors: CustomColors =
-  customColors ?? DEFAULT_THEME_COLORS;
+  const effectiveColors: CustomColors = customColors ?? DEFAULT_THEME_COLORS;
 
-  // Load persisted settings
+  // Load persisted settings and listen for cross-tab storage updates
   useEffect(() => {
-    // Safely parse a stored JSON value, ignoring corrupted / legacy values
-    // (e.g. a raw string like "light" written by an older version).
-    const safeParse = <T,>(raw: string | null): T | null => {
-      if (!raw) return null;
+    let safeStorage: Storage | null = null;
+    try {
+      safeStorage = window.localStorage;
+    } catch {
+      safeStorage = null;
+    }
+
+    const hydratedTheme = readStoredPanelTheme(safeStorage);
+    hasHydrated.current = true;
+    setThemeState(hydratedTheme);
+
+    if (safeStorage) {
       try {
-        const parsed = JSON.parse(raw);
-        return parsed && typeof parsed === "object" ? (parsed as T) : null;
+        const rawColors = safeStorage.getItem(USER_CUSTOM_COLORS_KEY);
+        if (rawColors) {
+          const parsed = JSON.parse(rawColors);
+          if (parsed && typeof parsed === "object") {
+            setCustomColorsState({ ...DEFAULT_THEME_COLORS, ...parsed });
+          }
+        }
       } catch {
-        return null;
+        // Ignore malformed custom colors or storage restrictions
+      }
+    }
+
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "theme" || e.key === "nurvia_theme" || e.key === null) {
+        try {
+          setThemeState(readStoredPanelTheme(window.localStorage));
+        } catch {
+          // Ignore storage restriction
+        }
       }
     };
-
-    const storedTheme = safeParse<Partial<Record<ThemeTarget, ThemeValue>>>(
-      localStorage.getItem("theme")
-    );
-    const storedUserColors = safeParse<Partial<CustomColors>>(
-      localStorage.getItem(USER_CUSTOM_COLORS_KEY)
-    );
-
-    if (storedTheme) {
-      // Merge so missing keys fall back to defaults; ignore invalid values
-      const merged = { ...defaultTheme };
-      (Object.keys(merged) as ThemeTarget[]).forEach((key) => {
-        const value = storedTheme[key];
-        if (typeof value === "string") merged[key] = value as ThemeValue;
-      });
-      setThemeState(merged);
-    }
-
-    if (storedUserColors) {
-      setCustomColorsState({ ...DEFAULT_THEME_COLORS, ...storedUserColors });
-    }
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
-
-  const getSystemTheme = (): ThemeValue => {
+  const getSystemPrefersDark = (): boolean => {
     if (typeof window !== "undefined" && window.matchMedia) {
-      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      return window.matchMedia("(prefers-color-scheme: dark)").matches;
     }
-    return "light";
+    return false;
   };
 
   // Save and apply theme
   useEffect(() => {
+    if (!hasHydrated.current) return;
+
     const root = document.documentElement;
-const effectiveTheme =
-  theme.global === "system"
-    ? getSystemTheme()
-    : theme.global === "default"
-      ? "light"
-      : theme.global;
+    const effectiveTheme = resolveEffectiveTheme(theme.global, getSystemPrefersDark());
 
     // Apply global theme classes
     root.classList.remove("light", "dark");
@@ -177,8 +176,12 @@ const componentTheme =
     root.style.setProperty("--content-text", resolvedText);
 
 
-    // Save to localStorage
-    localStorage.setItem("theme", JSON.stringify(theme));
+    // Save to localStorage (canonical "theme" + synchronized "nurvia_theme")
+    try {
+      writeStoredPanelTheme(window.localStorage, theme, effectiveTheme);
+    } catch {
+      // Ignore storage restriction
+    }
 }, [theme, customColors, effectiveColors]);
 
   const setTheme = (target: ThemeTarget, value: ThemeValue) => {
@@ -188,21 +191,32 @@ const componentTheme =
   const setCustomColors = (colors: Partial<CustomColors>) => {
   setCustomColorsState((prev) => {
     const updated = { ...(prev ?? DEFAULT_THEME_COLORS), ...colors };
-    localStorage.setItem(USER_CUSTOM_COLORS_KEY, JSON.stringify(updated));
+    try {
+      localStorage.setItem(USER_CUSTOM_COLORS_KEY, JSON.stringify(updated));
+    } catch {
+      // Ignore storage restriction
+    }
     return updated;
   });
 };
 
 
 const resetCustomColors = () => {
-  localStorage.removeItem(USER_CUSTOM_COLORS_KEY);
+  try {
+    localStorage.removeItem(USER_CUSTOM_COLORS_KEY);
+  } catch {
+    // Ignore storage restriction
+  }
   setCustomColorsState(null);
 };
 
 
   const toggleTheme = (target: ThemeTarget) => {
     const current = theme[target];
-    const next = current === "dark" ? "light" : "dark";
+    const effective = target === "global"
+      ? resolveEffectiveTheme(current, getSystemPrefersDark())
+      : current;
+    const next = effective === "dark" ? "light" : "dark";
     setTheme(target, next);
   };
 
@@ -220,6 +234,10 @@ const resetCustomColors = () => {
       {children}
     </ThemeContext.Provider>
   );
+};
+
+export const useOptionalThemeContext = (): ThemeContextType | undefined => {
+  return useContext(ThemeContext);
 };
 
 export const useThemeContext = (): ThemeContextType => {
