@@ -11,7 +11,9 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL_ASSETS))
+      .then((cache) =>
+        Promise.allSettled(SHELL_ASSETS.map((asset) => cache.add(asset)))
+      )
       .catch(() => undefined)
   );
   self.skipWaiting();
