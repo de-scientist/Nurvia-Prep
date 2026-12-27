@@ -66,14 +66,16 @@ export function PwaInstallProvider({ children }: { children: React.ReactNode }) 
       return Boolean(standaloneMatch || iosStandalone);
     };
 
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .catch(() => undefined);
+    }
+
     if (checkInstalled()) {
       isInstalledRef.current = true;
       setIsInstalled(true);
       return;
-    }
-
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
     }
 
     let safeStorage: Storage | null = null;

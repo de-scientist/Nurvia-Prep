@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { LeftSidebarProvider } from "@/lib/contexts/panel/layout/includes/sidebar/LeftSidebarContext";
 import { RightSidebarProvider } from "@/lib/contexts/panel/layout/includes/sidebar/RightSidebarContext";
 import { ThemeProvider } from "@/lib/contexts/panel/layout/theme/PanelThemeContext";
+import { THEME_PREHYDRATION_SCRIPT } from "@/lib/theme/theme-storage";
 import { AuthProvider } from "@/components/auth/auth-provider";
 import { AiTutorProvider } from "@/components/ai-tutor/AiTutorContext";
 import { PwaInstallProvider } from "@/components/pwa/PwaInstallProvider";
@@ -105,6 +106,9 @@ export default function RootLayout({
 
   return (
     <html lang="en" suppressHydrationWarning className={`light ${plusJakartaSans.variable} ${inter.variable}`}>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_PREHYDRATION_SCRIPT }} />
+      </head>
       <body className="antialiased bg-background text-foreground selection:bg-[#245558] selection:text-white transition-colors duration-200">
         <script
           type="application/ld+json"

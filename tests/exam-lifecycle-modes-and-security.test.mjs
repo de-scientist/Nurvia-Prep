@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { attemptStore } from '../src/lib/attempts/attempt-store.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const readRel = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const readRel = (rel) => fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\r\n/g, '\n');
 
 function createTestAttempt(overrides = {}) {
   const attemptId = `test-sec-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
